@@ -18,6 +18,11 @@
   "profile.logout": "Sair",
   "login.kicker": "Sistema de Gestão Hoteleira",
   "login.features": "Reservas, pernoites e meias-diárias num só calendário. Recepção com check-in e check-out em tempo real, cadastro de hóspedes e empresas, tarifas por temporada, controle financeiro com vouchers e orçamentos, equipe e permissões por cargo, tudo integrado num único painel.",
+  "login.morning": "Bom dia.",
+  "login.afternoon": "Boa tarde.",
+  "login.evening": "Boa noite.",
+  "login.pitch": "Mais Hospedagem cuida dos quartos, das reservas e do caixa da sua pousada em um só lugar.",
+  "login.forgotHelp": "Peça ao gerente para redefinir sua senha.",
   "login.welcome": "Bem-vindo de volta",
   "login.subtitle": "Entre com seu usuário e senha.",
   "login.username": "Usuário",
@@ -96,8 +101,7 @@
       "title": "Tema",
       "description": "Escolha a aparência do sistema neste navegador.",
       "light": "Claro",
-      "dark": "Escuro",
-      "neon": "Azul escuro neon"
+      "dark": "Escuro"
     }
   },
   "Hospedar como empresa": "Hospedar como empresa",

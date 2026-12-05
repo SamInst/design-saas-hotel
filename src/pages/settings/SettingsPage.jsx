@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Languages, Check, Sun, Moon, Sparkles, Palette, CalendarDays, GanttChartSquare, CalendarRange } from 'lucide-react';
+import { Languages, Check, Sun, Moon, Palette, CalendarDays, GanttChartSquare, CalendarRange } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LANGUAGES } from '../../i18n';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -70,7 +70,7 @@ export default function SettingsPage({ tema = 'light', onTema }) {
           </div>
 
           <div className={styles.options} role="radiogroup" aria-label={t('settings.theme.title', 'Tema')}>
-            {[['light', t('settings.theme.light', 'Claro'), Sun], ['dark', t('settings.theme.dark', 'Escuro'), Moon], ['neon', t('settings.theme.neon', 'Azul escuro neon'), Sparkles]].map(([modo, label, Icone]) => {
+            {[['light', t('settings.theme.light', 'Claro'), Sun], ['dark', t('settings.theme.dark', 'Escuro'), Moon]].map(([modo, label, Icone]) => {
               const active = tema === modo;
               return (
                 <button

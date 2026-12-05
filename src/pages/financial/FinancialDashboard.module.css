@@ -908,22 +908,8 @@
   .listTopoEscuro, .listCorpo { padding: 12px; }
 }
 
-/* Tema escuro grafite */
-[data-theme='dark'][data-tone='grafite'] .page {
-  --l-bg:           oklch(0.212 0.006 286);
-  --l-card:         oklch(0.271 0.006 286);
-  --l-fg:           oklch(0.984 0.006 286);
-  --l-muted-fg:     oklch(0.704 0.006 286);
-  --l-secondary:    oklch(0.324 0.006 286);
-  --l-secondary-fg: oklch(0.984 0.006 286);
-  --l-accent:       oklch(0.324 0.006 286);
-  --l-accent-fg:    oklch(0.984 0.006 286);
-  --l-ring:         oklch(0.551 0.006 286);
-  --l-hero:     oklch(0.362 0.006 286);
-}
-[data-theme='dark'][data-tone='grafite'] .page {
-  --c-lucro: oklch(0.7 0.006 286);
-}
+
+
 
 /* ═════════════════════════════════════════════════════════════
    Padrão de design do sistema (tokens globais em styles/globals.css),
@@ -939,7 +925,7 @@
   --l-hero: var(--brand);
   --l-hero-in: var(--brand-claro);
 }
-[data-theme='dark'] .page, [data-theme='dark'][data-tone='grafite'] .page {
+[data-theme='dark'] .page {
   --l-primary: var(--brand);
   --l-ring: var(--brand);
   --l-hero: oklch(0.3 0.04 165);
@@ -1001,3 +987,13 @@
 .fichaTab:first-child::before, .fichaTab.fichaTabAtiva:last-child::after { display: block; }
 @media (max-width: 1023px) { .fichaTabs { --ficha-pad: 14px; } }
 .fichaTabs .fichaTab { display: inline-flex; align-items: center; height: 40px; padding: 0 18px 4px; line-height: 1; }
+
+
+.lancGaveta.lancGaveta, [data-theme='dark'] .lancGaveta.lancGaveta { border: 0; border-radius: 30px; background: rgb(var(--paper) / 0.86); -webkit-backdrop-filter: blur(34px) saturate(2.3); backdrop-filter: blur(34px) saturate(2.3); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.6), 0 30px 60px -24px rgb(20 50 55 / 0.5); }
+.lancGaveta .lgHead.lgHead { background: transparent; border-color: var(--line); }
+.lancGaveta .lgRodape button { border-radius: 999px; }
+
+.lancGaveta {
+  background: var(--vidro-bg) !important; box-shadow: var(--vidro-aro) !important; border: 0 !important;
+  -webkit-backdrop-filter: var(--vidro-blur) !important; backdrop-filter: var(--vidro-blur) !important;
+}

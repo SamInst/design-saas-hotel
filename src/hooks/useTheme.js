@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'theme'; // 'light' | 'dark' | 'neon'
-const MODOS = ['light', 'dark', 'neon'];
+const STORAGE_KEY = 'theme'; // 'light' | 'dark'
 
 export function useTheme() {
   const [mode, setMode] = useState(() => {
     const salvo = localStorage.getItem(STORAGE_KEY);
-    return MODOS.includes(salvo) ? salvo : 'light';
+    return salvo && salvo !== 'light' ? 'dark' : 'light';
   });
 
   useEffect(() => {
-    const raiz = document.documentElement;
-    raiz.setAttribute('data-theme', mode === 'light' ? 'light' : 'dark');
-    if (mode === 'dark') raiz.setAttribute('data-tone', 'grafite');
-    else if (mode === 'neon') raiz.setAttribute('data-tone', 'neon');
-    else raiz.removeAttribute('data-tone');
+    document.documentElement.setAttribute('data-theme', mode);
     localStorage.setItem(STORAGE_KEY, mode);
   }, [mode]);
 
-  const isDark = mode !== 'light';
+  const isDark = mode === 'dark';
   const toggleTheme = () => setMode((m) => (m === 'light' ? 'dark' : 'light'));
 
   return { mode, setMode, isDark, toggleTheme };

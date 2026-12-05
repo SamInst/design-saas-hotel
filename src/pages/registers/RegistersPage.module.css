@@ -1757,21 +1757,8 @@
   .listTopoEscuro, .listCorpo { padding: 12px; }
 }
 
-/* Tema escuro grafite */
 /* Modo escuro do protótipo (bloco .dark do styles.css). */
-[data-theme='dark'][data-tone='grafite'] .page {
-  --l-bg:           oklch(0.212 0.006 286);
-  --l-card:         oklch(0.271 0.006 286);
-  --l-fg:           oklch(0.984 0.006 286);
-  --l-muted:        oklch(0.324 0.006 286);
-  --l-muted-fg:     oklch(0.704 0.006 286);
-  --l-primary-fg:   oklch(0.985 0.006 286);
-  --l-secondary:    oklch(0.324 0.006 286);
-  --l-secondary-fg: oklch(0.984 0.006 286);
-  --l-accent:       oklch(0.324 0.006 286);
-  --l-accent-fg:    oklch(0.984 0.006 286);
-  --l-ring:         oklch(0.551 0.006 286);
-}
+
 
 /* ═════════════════════════════════════════════════════════════
    Padrão de design do sistema (tokens globais em styles/globals.css),
@@ -1785,7 +1772,7 @@
   --l-secondary: var(--brand-bg); --l-secondary-fg: var(--l-fg);
   --l-accent: var(--brand-suave); --l-accent-fg: var(--brand-hover);
 }
-[data-theme='dark'] .page, [data-theme='dark'][data-tone='grafite'] .page {
+[data-theme='dark'] .page {
   --l-primary: var(--brand);
   --l-ring: var(--brand);
 }

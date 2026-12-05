@@ -18,6 +18,11 @@
   "profile.logout": "Log out",
   "login.kicker": "Hotel Management System",
   "login.features": "Bookings, overnight stays and half-day stays in a single calendar. Front desk with real-time check-in and check-out, guest and company records, seasonal rates, financial control with vouchers and quotes, staff and role-based permissions, all integrated in one dashboard.",
+  "login.morning": "Good morning.",
+  "login.afternoon": "Good afternoon.",
+  "login.evening": "Good evening.",
+  "login.pitch": "Mais Hospedagem looks after your rooms, bookings and cash flow in one place.",
+  "login.forgotHelp": "Ask your manager to reset your password.",
   "login.welcome": "Welcome back",
   "login.subtitle": "Sign in with your username and password.",
   "login.username": "Username",
@@ -1858,8 +1863,7 @@
       "title": "Theme",
       "description": "Choose how the system looks in this browser.",
       "light": "Light",
-      "dark": "Dark",
-      "neon": "Dark blue neon"
+      "dark": "Dark"
     }
   },
   "Hospedar como empresa": "Book as company",

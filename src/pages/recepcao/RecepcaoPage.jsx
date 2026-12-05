@@ -4587,8 +4587,8 @@ export default function RecepcaoPage() {
         handleCancelar={handleCancelar}
       />
     </div>
-    <div ref={setSlotDir} className={cal.slotDireita} />
     </div>
+    <div ref={setSlotDir} className={cal.slotDireita} />
     </div>
     </ModalGavetaCtx.Provider>
     </JanelaCtx.Provider>

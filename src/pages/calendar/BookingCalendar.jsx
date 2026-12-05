@@ -1,9 +1,8 @@
+import { Liquid } from '../../components/ui/Liquid';
 import { useState, useCallback, useEffect, useRef, useMemo, Fragment, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  BedDouble, ChevronLeft, ChevronRight, Plus, Pencil, Trash2,
-  ChevronDown, Loader2, X, XCircle, Users, Search, CalendarDays, Bell, Check, FileDown, FileText, SlidersHorizontal, DollarSign, MoreVertical, UserX,
-  CalendarCheck2, CopyPlus, Sparkles, Tag, Clock, Crown, AlertTriangle, Building2, ArrowRight, CheckCircle2, Moon, DoorOpen, DoorClosed, Inbox,
+  BedDouble, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, ChevronDown, Loader2, X, XCircle, Users, Search, CalendarDays, Bell, Check, FileDown, FileText, SlidersHorizontal, DollarSign, MoreVertical, UserX, CalendarCheck2, CopyPlus, Sparkles, Tag, Clock, Crown, AlertTriangle, Building2, ArrowRight, CheckCircle2, Moon, DoorOpen, DoorClosed, Inbox, User, ArrowDownLeft, ArrowUpRight, Layers, Phone, MessageCircle, Mail
 } from 'lucide-react';
 import { Button }        from '../../components/ui/Button';
 import { Modal }         from '../../components/ui/Modal';
@@ -213,11 +212,11 @@ export const normalizeReserva = (r) => {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const DAY_CELL_W   = 185;
-const ROOM_H       = 52;
-const CAT_H        = 30;
-const HDR_H        = 54;
-const LEFT_W       = 86;
-const LEFT_W_NARROW = 86;
+const ROOM_H       = 48;
+const CAT_H        = 28;
+const HDR_H        = 52;
+const LEFT_W       = 104;
+const LEFT_W_NARROW = 104;
 const LEFT_W_MOBILE = 80;  // celular: só "Apt. 11" e a lotação
 const BAR_INSET    = 3; // folga lateral da faixa flutuante
 const VISIBLE_DAYS = 31;
@@ -791,8 +790,12 @@ function GavetaDir({ classe = '', children, footer = null }) {
 
 // Ação da criação (pagamento, desconto): gaveta à esquerda da gaveta de criação.
 // Aceita as props de um Modal para servir de "as" do PriceAdjustmentModal.
+const JanelaSheetCtx = createContext(null);
+
 function GavetaLado({ open = true, onClose, title, footer, children, size, ...modal }) {
-  const dir = useContext(JanelaDirCtx);
+  const lado = useContext(JanelaDirCtx);
+  const folha = useContext(JanelaSheetCtx);
+  const dir = folha ?? lado;
   if (!dir) return <Modal open={open} onClose={onClose} title={title} footer={footer} size={size} {...modal}>{children}</Modal>;
   if (!open) return null;
   return createPortal(
@@ -812,11 +815,13 @@ function GavetaLado({ open = true, onClose, title, footer, children, size, ...mo
 
 // Nova reserva / novo orçamento: gaveta à direita, como a view da reserva.
 function JanelaGaveta({ open, onClose, title, children, footer, bodyStyle, criando = false, criandoTxt = '', ...modal }) {
-  const dir = useContext(JanelaDirCtx);
+  const lado = useContext(JanelaDirCtx);
+  const folha = useContext(JanelaSheetCtx);
+  const dir = folha ?? lado;
   if (!dir) return <Modal open={open} onClose={onClose} title={title} footer={footer} bodyStyle={bodyStyle} {...modal}>{children}</Modal>;
   if (!open) return null;
-  return createPortal(
-    <div className={styles.rvGavetaCriar}>
+  const caixa = (
+    <div className={[styles.rvGavetaCriar, folha ? styles.folha : ''].join(' ')} role="dialog" aria-modal={folha ? true : undefined}>
       <header className={styles.janelaHead}>
         <div className={styles.janelaTit}>{title}</div>
         <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
@@ -835,9 +840,9 @@ function JanelaGaveta({ open, onClose, title, children, footer, bodyStyle, crian
           </div>
         </div>
       )}
-    </div>,
-    dir,
+    </div>
   );
+  return createPortal(folha ? <div className={styles.folhaFundo} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>{caixa}</div> : caixa, dir);
 }
 
 function CabecalhoGaveta({ titulo, chips = [], meta, onClose }) {
@@ -912,7 +917,7 @@ function RodapeOpcoes({ itens }) {
             </div>
           </>
         )}
-        <button ref={btnRef} type="button" className={styles.rvRodapeBtn} onClick={() => setAberto((v) => !v)}
+        <button ref={btnRef} type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}
           aria-haspopup="menu" aria-expanded={aberto}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
         </button>
@@ -946,7 +951,7 @@ function MenuOpcoes({ itens }) {
             </div>
           </>
         )}
-        <button type="button" className={styles.rvAcoesBtn} onClick={() => setAberto((v) => !v)}>
+        <button type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
         </button>
       </div>
@@ -1154,9 +1159,17 @@ function BalaoConfirma({ label, mensagem, confirmar, perigo = false, className, 
 }
 
 // No desktop o detalhe da reserva abre numa gaveta à direita, por cima do calendário.
-function PainelReserva({ inline, acao = false, pag = false, sobre = false, estreito = false, diarias = false, largo = false, naView = false, pagamentos = false, fecharX = false, saindo = false, sobreGrupo = false, lateral = null, footer, children, ...modal }) {
+function PainelReserva({ folha = false, inline, acao = false, pag = false, sobre = false, estreito = false, diarias = false, largo = false, naView = false, pagamentos = false, fecharX = false, saindo = false, sobreGrupo = false, lateral = null, footer, children, ...modal }) {
   const slot = useContext(JanelaCtx);
   if (!inline || !slot) return <Modal {...modal} footer={footer}>{children}</Modal>;
+  if (folha) return createPortal(
+    <div className={[styles.bkFolha, saindo ? styles.bkFolhaSai : ''].join(' ')} role="dialog">
+      {children}
+      {footer && <footer className={styles.bkPe}>{footer}</footer>}
+      {lateral}
+    </div>,
+    slot,
+  );
   return createPortal(
     <div className={[styles.rvGaveta, acao ? styles.rvGavetaAcao : styles.rvGavetaReserva, sobreGrupo ? styles.rvGavetaSobreGrupo : '', sobre ? styles.rvGavetaSobre : '', naView ? styles.rvGavetaNaView : '', pagamentos ? styles.rvGavetaPagamentos : '', pag ? styles.rvGavetaPag : '', estreito ? styles.rvGavetaEstreita : '', diarias ? styles.rvGavetaDiarias : '', largo ? styles.rvGavetaLarga : '', saindo ? styles.rvGavetaSai : ''].join(' ')}>
       {modal.title && !modal.hideHeader && (
@@ -2085,7 +2098,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         confirmar={tr('Com consumos')} onConfirmar={() => { fecharBalao(); handleDownloadVoucher(true); }} />
     </>;
     else if (b.tipo === 'contato') {
-      const tel = String(b.pessoa.telefone ?? '').replace(/D/g, '');
+      const tel = String(b.pessoa.telefone ?? '').replace(/\D/g, '');
       const wa  = tel ? (tel.length <= 11 ? `55${tel}` : tel) : '';
       corpo = <>
         {msg(<>{tr('Falar com')} <b>{b.pessoa.nome}</b> {tr('por:')}</>)}
@@ -3206,26 +3219,15 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
             </div>
           </>
         )}
-        <button ref={setaRef} type="button" className={styles.rvRodapeBtn}
+        <button ref={setaRef} type="button" className={styles.opcoesTxt}
           onClick={() => setAcoesOpen((v) => !v)} aria-haspopup="menu" aria-expanded={acoesOpen}>
           {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
         </button>
       </div>
     </div>
   ) : temOpcoes ? (
-    <div className={styles.rvRodape}>
-      <button type="button" className={styles.rvRodapeBtn} disabled={pagamentoDeGrupo}
-        title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
-        onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
-        {tr('Pagamento')}
-      </button>
-      <button type="button" className={[styles.rvRodapeBtn, styles.rvRodapeHospedar].join(' ')}
-        disabled={!canCheckin || voucherLoading}
-        title={!canCheckin ? tr('Check-in: {{v0}}', { v0: fmtDateBR(reserva.dataInicio) }) : undefined}
-        onClick={(e) => { setAcoesOpen(false); setBalao({ tipo: 'hospedar', anchor: e.currentTarget }); }}>
-        {tr('Hospedar')}
-      </button>
-      <div className={styles.rvRodapeMais}>
+    <div className={[styles.rvRodape, styles.bkRodape].join(' ')}>
+      <div className={[styles.rvRodapeMais, styles.bkOpcoes].join(' ')}>
         {acoesOpen && (
           <>
             <div className={styles.rvAcoesBackdrop} onClick={() => setAcoesOpen(false)} />
@@ -3234,11 +3236,25 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 onClick={() => { setAcoesOpen(false); handleVoucherClick(setaRef.current); }}>
                 <FileDown size={15}/> {tr('Voucher')}
               </button>
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('diarias'); setEditActiveTab('dados'); setEditing(true); }}>
+              {reserva.status === 'confirmada' && (
+              <button className={styles.rvAcoesItem}
+                onClick={() => { setAcoesOpen(false); setBalao({ tipo: 'ausente', anchor: setaRef.current }); }}>
+                <UserX size={15}/> {tr('Marcar como ausente')}
+              </button>
+              )}
+              <div className={styles.rvAcoesDiv} />
+              <button className={styles.rvAcoesItem}
+                disabled={pagamentoDeGrupo}
+                title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
+                onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
+                <DollarSign size={15}/> {tr('Pagamento')}
+              </button>
+              <button className={styles.rvAcoesItem}
+                onClick={() => { setAcoesOpen(false); setAbaView('diarias'); setEditActiveTab('dados'); setEditing(true); }}>
                 <Pencil size={15}/> {tr('Editar diárias')}
               </button>
-              <div className={styles.rvAcoesDiv} />
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); }}>
+              <button className={styles.rvAcoesItem}
+                onClick={() => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); }}>
                 <Users size={15}/> {tr('Editar pessoas')}
               </button>
               <button className={styles.rvAcoesItem}
@@ -3247,126 +3263,63 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); }}>
                 <DollarSign size={15}/> {tr('Editar pagamentos')}
               </button>
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>
+              <button className={styles.rvAcoesItem}
+                onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>
                 <Tag size={15}/> {tr('Editar preços')}
-              </button>
-              <div className={styles.rvAcoesDiv} />
-              {reserva.status === 'confirmada' && (
-                <button className={styles.rvAcoesItem}
-                  onClick={() => { setAcoesOpen(false); setBalao({ tipo: 'ausente', anchor: setaRef.current }); }}>
-                  <UserX size={15}/> {tr('Marcar como ausente')}
-                </button>
-              )}
-              <button className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
-                onClick={() => { setAcoesOpen(false); setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: setaRef.current }); }}>
-                <Trash2 size={14}/> {tr('Cancelar reserva')}
               </button>
             </div>
           </>
         )}
-        <button ref={setaRef} type="button" className={styles.rvRodapeBtn}
-          onClick={() => setAcoesOpen((v) => !v)} aria-haspopup="menu" aria-expanded={acoesOpen}>
+        <button ref={setaRef} type="button" className={styles.opcoesTxt}
+          onClick={() => setAcoesOpen((v) => !v)} aria-haspopup="menu" aria-expanded={acoesOpen} >
           {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
         </button>
       </div>
+      <button type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setAcoesOpen(false); setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>
+        {tr('Cancelar reserva')}
+      </button>
+      <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')}
+        disabled={!canCheckin || voucherLoading}
+        title={!canCheckin ? tr('Check-in: {{v0}}', { v0: fmtDateBR(reserva.dataInicio) }) : undefined}
+        onClick={(e) => { setAcoesOpen(false); setBalao({ tipo: 'hospedar', anchor: e.currentTarget }); }}>
+        {tr('Hospedar')}
+      </button>
     </div>
   ) : soVoucher ? (
     <div className={styles.rvRodape}>
-      <button type="button" className={styles.rvRodapeBtn} disabled={voucherLoading} onClick={handleVoucherClick}>
+      <button type="button" className={[styles.rvRodapeBtn, styles.bkBtn].join(' ')} disabled={voucherLoading} onClick={handleVoucherClick}>
         {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <FileDown size={15}/>} {voucherLoading ? tr('Gerando...') : tr('Voucher')}
       </button>
     </div>
   ) : null;
 
-  const resumoFinEl = (pagamentos.length > 0 || effectiveDetalhes.length > 0 || cardTotal > 0 || groupInfo) && (() => {
-            // Mesmo desenho da aba Pagamentos: lançamentos, diárias agrupadas, total e pendente.
-            const ajuste    = baseTotal > 0 ? cardTotal - baseTotal : 0;
-            const grupos    = groupDiarias(effectiveDetalhes, isDiariaAdj ? () => diariaAdjValor : null);
-            const pendente  = Math.max(0, cardTotal - totalPago);
-            const pagosLista = pagamentoDeGrupo ? [] : pagamentos.filter((p) => !p.cancelado);
-            const pctPago    = cardTotal > 0 ? Math.min(100, Math.round((totalPago / cardTotal) * 100)) : 0;
-            void pctPago;
-            return (
-              <section className={styles.rf}>
-                {grupos.map((g) => {
-                  const hospedes = ocupComValorCriancas(g.hosp, g.criancas);
-                  return (
-                    <div key={g.key} className={[styles.rfLinha, styles.rfDia].join(' ')}>
-                      <span className={styles.rfTxt}>
-                        {g.meia ? tr('Meia diária') : g.qtd > 1 ? tr('Diárias') : grupos.length > 1 ? tr('{{n}}ª Diária', { n: g.numeros[0] }) : tr('Diária')}
-                        {hospedes && <small>{hospedes}</small>}
-                        {g.saz && (
-                          <span className={styles.gdSaz}>
-                            <AlertTriangle size={14} className={styles.gdSazIco} />
-                            {sazTexto(g.saz, g.valorOriginal, g.acr, g.qtd)}
-                          </span>
-                        )}
-                      </span>
-                      <span className={styles.rfVal}>{g.qtd > 1 ? <>{g.qtd} × {g.saz && <SazAntes valor={g.valorOriginal} acr={g.acr} />}{fmtBRL(g.valor)}</> : <>{g.saz && <SazAntes valor={g.valorOriginal} acr={g.acr} />}{fmtBRL(g.valor)}</>}</span>
-                    </div>
-                  );
-                })}
-                {grupos.length === 0 && (
-                  <div className={styles.rfLinha}><span className={styles.rfTxt}>{tr('Diárias')}</span><span className={styles.rfVal}>{fmtBRL(cardTotal)}</span></div>
-                )}
-                {priceAdj && !isDiariaAdj && Math.abs(ajuste) >= 0.005 && (
-                  <div className={styles.rfLinha}>
-                    <span className={styles.rfTxt}>{describeAdjustment(priceAdj)}</span>
-                    <span className={styles.rfVal}>{ajuste > 0 ? '+ ' : '− '}{fmtBRL(Math.abs(ajuste))}</span>
-                  </div>
-                )}
-                <div className={[styles.rfLinha, styles.rfTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(cardTotal)}</b></div>
-                {pagosLista.map((p) => (
-                  <div key={p.id} className={[styles.rfLinha, styles.rfPag].join(' ')}>
-                    <span className={styles.rfTxt}>
-                      {rotuloPagamento(p.formaPagamento, p.descricao)}
-                      {p.dataRegistro && <small>{fmtDataHoraPag(p.dataRegistro)}</small>}
-                    </span>
-                    <b className={styles.rfVal}>− {fmtBRL(p.valor)}</b>
-                  </div>
-                ))}
-                {!pagamentoDeGrupo && reserva.status !== 'orcamento' && (
-                  <>
-                    <div className={[styles.rfLinha, styles.rfPend, pagoIntegral ? styles.rfPendOk : pendente > 0.005 ? styles.rfPendAberto : ''].join(' ')}>
-                      <span>{tr('Pendente')}</span><b>{fmtBRL(pagoIntegral ? 0 : pendente)}</b>
-                    </div>
-                    {pagoIntegral && <p className={styles.rfOk}><CheckCircle2 size={14} /> {tr('Pagamento total efetuado')}</p>}
-                  </>
-                )}
-
-          {groupInfo && (() => {
-            const grpQuitado = groupInfo.total > 0 && groupInfo.pago >= groupInfo.total - 0.005;
-            const aptsLabel  = `${groupInfo.count} apt${groupInfo.count !== 1 ? 's' : ''}`;
-            return (
-              <div className={[styles.rcResumoList, styles.rcResumoGrupo].join(' ')}>
-                {grpQuitado ? (
-                  <div className={[styles.rcResumoRow, styles.rcResumoGreen].join(' ')}>
-                    <span>{tr('Total pago · grupo (')}{aptsLabel})</span><span>{fmtBRL(groupInfo.pago)}</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className={styles.rcResumoRow}>
-                      <span>{tr('Total · grupo (')}{aptsLabel})</span><span>{fmtBRL(groupInfo.total)}</span>
-                    </div>
-                    {groupInfo.pago > 0.005 && (
-                      <div className={[styles.rcResumoRow, styles.rcResumoGreen].join(' ')}>
-                        <span>{tr('Pago · grupo')}</span><span>{fmtBRL(groupInfo.pago)}</span>
-                      </div>
-                    )}
-                    {groupInfo.pendente > 0.005 && (
-                      <div className={[styles.rcResumoRow, styles.rcResumoDanger].join(' ')}>
-                        <span>{tr('Pendente · grupo')}</span><span>{fmtBRL(groupInfo.pendente)}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            );
-          })()}
-
-              </section>
-            );
-          })();
+  const linhaValor = (rotulo, valor, classe) => (
+    <div className={classe}><span>{rotulo}</span><span>{valor}</span></div>
+  );
+  const resumoFinEl = (effectiveDetalhes.length > 0 || cardTotal > 0 || groupInfo) && (() => {
+    const criancas = effectiveDetalhes.reduce((t, d) => t + (d.valor_criancas > 0 ? d.valor_criancas : 0), 0);
+    const ajuste = baseTotal > 0 ? cardTotal - baseTotal : 0;
+    const noites = effectiveDetalhes.length || dias;
+    return (
+      <div className={styles.bkValores}>
+        {linhaValor(noites === 1 ? tr('1 diária') : tr('{{n}} diárias', { n: noites }), fmtBRL((baseTotal || cardTotal) - criancas))}
+        {criancas > 0 && linhaValor(tr('Crianças'), fmtBRL(criancas))}
+        {Math.abs(ajuste) >= 0.005 && linhaValor(ajuste > 0 ? tr('Acréscimo') : tr('Desconto'), `${ajuste > 0 ? '' : '- '}${fmtBRL(Math.abs(ajuste))}`)}
+        <hr />
+        {linhaValor(tr('Total'), fmtBRL(cardTotal), styles.bkTotal)}
+        {!pagamentoDeGrupo && reserva.status !== 'orcamento' && <>
+          {linhaValor(tr('Pago'), fmtBRL(totalPago))}
+          {linhaValor(tr('Pendente'), fmtBRL(pagoIntegral ? 0 : Math.max(0, cardTotal - totalPago)))}
+        </>}
+        {groupInfo && <>
+          <hr />
+          {linhaValor(tr('Total do grupo'), fmtBRL(groupInfo.total))}
+          {linhaValor(tr('Pago · grupo'), fmtBRL(groupInfo.pago))}
+          {linhaValor(tr('Pendente · grupo'), fmtBRL(groupInfo.pendente))}
+        </>}
+      </div>
+    );
+  })();
 
   const rotuloTitular = reserva.status === 'solicitacao' ? tr('Solicitante') : tr('Titular');
   const pessoaLinha = (h, papel, acoes) => {
@@ -3392,11 +3345,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   // Abaixo do período, o resto da reserva fica em abas.
   const abasView = [
     ['resumo', tr('Resumo')],
-    ['hospedes', tr('Hóspedes')],
+    ['hospedes', `${tr('Pessoas')} ${guestList.length}`],
+    ...(effectiveDetalhes.length > 0 || abaEdicao === 'diarias' ? [['diarias', tr('Valores')]] : []),
     ...(reserva.status !== 'orcamento' && (!pagamentoDeGrupo || abaEdicao === 'pagamentos') ? [['pagamentos', tr('Pagamentos')]] : []),
-    ...(effectiveDetalhes.length > 0 || abaEdicao === 'diarias' ? [['diarias', tr('Diárias')]] : []),
-    ...((reserva.status === 'cancelado' && reserva.motivoCancelamento) || reserva.observacao || temOpcoes
-      ? [['observacao', reserva.status === 'cancelado' && reserva.motivoCancelamento ? tr('Cancelamento') : tr('Observação')]] : []),
   ];
   const abaAtiva = abasView.some(([k]) => k === abaView) ? abaView : 'resumo';
   // Em edição, trocar de aba leva a edição junto quando a aba tem edição própria.
@@ -3405,10 +3356,150 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     if (edicao && EDICAO_ABA[k] && EDICAO_ABA[k] !== editActiveTab) { setShowPayModal(false); setPagRegistrado(null); setEditActiveTab(EDICAO_ABA[k]); }
   };
 
+  const obsEl = (
+    <div className={styles.bkObsBloco}>
+              <label className={styles.bkObs}>
+                <span>{tr('Observação')}</span>
+                <textarea rows={2} readOnly={!temOpcoes} data-busca=""
+                  placeholder={tr('Observação sobre a reserva')}
+                  value={obsAberta ? obsTexto : (reserva.observacao ?? '')}
+                  onFocus={() => { if (temOpcoes && !obsAberta) { setAcoesOpen(false); setObsTexto(reserva.observacao ?? ''); setObsAberta(true); } }}
+                  onChange={(e) => setObsTexto(e.target.value)} />
+              </label>
+              {obsAberta && obsTexto.trim() !== (reserva.observacao ?? '').trim() && (
+                <button type="button" className={styles.bkSalvar} disabled={obsSaving} onClick={handleSaveObs}>
+                  {obsSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar observação')}
+                </button>
+              )}
+            </div>
+  );
+  const resumoViewEl = (() => {
+            const titular = guestList[0] ?? { nome: reserva.titularNome ?? '—' };
+            const digitos = String(titular.telefone ?? '').replace(/\D/g, '');
+            const wa = digitos ? (digitos.length <= 11 ? `55${digitos}` : digitos) : '';
+            const entrada = new Date(`${reserva.dataInicio}T00:00:00`);
+            const qtdCriancas = guestList.filter((h) => { const idade = idadeEm(h.dataNascimento, entrada); return idade != null && idade < 18; }).length;
+            const qtdAdultos = (guestList.length || 1 + (reserva.quantidadeAcompanhantes ?? 0)) - qtdCriancas;
+            const registro = String(reserva.dataHoraRegistro ?? '');
+            const diaRegistro = [/^\d{4}-/.test(registro) ? fmtDiaMes(registro) : registro.slice(0, 5), registro.match(/\d{2}:\d{2}/)?.[0]]
+              .filter(Boolean).join(` ${tr('às')} `);
+            const campos = [
+              [tr('Check-in'), `${toBrDate(reserva.dataInicio)}, ${tr('previsto')} ${checkinTime}`],
+              [tr('Check-out'), `${toBrDate(reserva.dataFim)}, ${tr('até')} ${checkoutTime}`],
+              [tr('Pessoas'), `${qtdAdultos} ${qtdAdultos === 1 ? tr('adulto') : tr('adultos')}, ${qtdCriancas} ${qtdCriancas === 1 ? tr('criança') : tr('crianças')}`],
+              [tr('Empresa'), reserva.empresaNome || '-'],
+              ...(reserva.funcionario ? [[tr('Registrada por'), diaRegistro ? `${reserva.funcionario} ${tr('em')} ${diaRegistro}` : reserva.funcionario]] : []),
+            ];
+            return (
+              <div className={styles.bkResumo}>
+                <div className={styles.bkPessoa}>
+                  <span className={styles.bkAvatar}>{String(titular.nome).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase()}</span>
+                  <div>
+                    <b>{titular.nome}</b>
+                    {(titular.telefone || titular.email) && <small>{[titular.telefone && fmtPhone(titular.telefone), titular.email].filter(Boolean).join(' · ')}</small>}
+                  </div>
+                  {digitos && <a className={styles.bkRedondo} href={`tel:${digitos}`} aria-label={tr('Ligar')} title={tr('Ligar')}><Phone size={16} /></a>}
+                  {wa && <a className={styles.bkRedondo} href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"><MessageCircle size={16} /></a>}
+                  {titular.email && <a className={styles.bkRedondo} href={`mailto:${titular.email}`} aria-label={tr('E-mail')} title={tr('E-mail')}><Mail size={16} /></a>}
+                </div>
+                <dl className={styles.bkDados}>
+                  {campos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+                {carregandoView ? <EsqueletoValores /> : resumoFinEl && <div className={styles.bkCartao}>{resumoFinEl}</div>}
+              </div>
+            );
+          });
+
+  const folha = inline && !editing && !isOvernight && !pernoite;
+  const iniciais = (nome) => String(nome).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase();
+  const editarAba = (aba, tipo, pagar = false) => { setAcoesOpen(false); setAbaView(aba); setEditActiveTab(tipo); setEditing(true); if (pagar) setShowPayModal(true); };
+  const rodapeFolha = () => {
+    if (temOpcoes || soVoucher) return rodapeEl;
+    const botoes = [
+      limpezaBtnInfo && <button key="limpeza" type="button" className={styles.bkBtn} onClick={() => limpezaBtnInfo.onFinalizar()}>{tr('Finalizar Limpeza')}</button>,
+      reserva.status === 'orcamento' && <button key="cancelar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</button>,
+      reserva.status === 'solicitada' && <button key="rejeitar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} disabled={saving} onClick={async () => { setSaving(true); try { await onReject?.(reserva.id); onClose(); } finally { setSaving(false); } }}>{tr('Rejeitar')}</button>,
+      reserva.status === 'solicitada' && <button key="aprovar" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={saving} onClick={async () => { if (onAprovarSolicitacao) { onAprovarSolicitacao([reserva], reserva.grupo_id ?? null); return; } setSaving(true); try { await onApprove?.(reserva.id, reserva.quarto); onClose(); } finally { setSaving(false); } }}>{tr('Aprovar')}</button>,
+    ].filter(Boolean);
+    return botoes.length ? botoes : null;
+  };
+  const folhaEl = () => (
+    <>
+      <header className={styles.bkTopo}>
+        {onVoltar && <button type="button" className={styles.bkRedondoP} onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
+        <div>
+          <h2>{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</h2>
+          <div className={styles.bkSub}>
+            <span className={styles.bkStatus} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
+            <span>{tr('Apto')} {fmtRoom(reserva.quarto)}{catNome ? `, ${catNome}` : ''}</span>
+            <span>{fmtDiaMes(reserva.dataInicio)} {tr('a')} {fmtDiaMes(reserva.dataFim)}</span>
+          </div>
+        </div>
+        {!onVoltar && <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></button>}
+      </header>
+      <div className={styles.bkMiolo}>
+        <div className={styles.bkAbas} role="group" aria-label={tr('Seções da reserva')}>
+          {abasView.map(([k, rotulo]) => <button key={k} type="button" aria-pressed={abaAtiva === k} onClick={() => trocaAba(k)}>{rotulo}</button>)}
+        </div>
+        <div className={styles.bkConteudo}>
+          {abaAtiva === 'resumo' && <>
+            {resumoViewEl()}
+            {reserva.status === 'cancelado' && reserva.motivoCancelamento
+              ? <div className={styles.bkCartao}><small>{tr('Motivo do cancelamento')}</small><div>{reserva.motivoCancelamento}</div></div>
+              : (reserva.observacao || temOpcoes) && obsEl}
+          </>}
+          {abaAtiva === 'hospedes' && <div>
+            {guestList.map((h, i) => (
+              <div key={h.id ?? h.nome} className={styles.bkLinha}>
+                <span className={styles.bkAvatar} data-menor="">{iniciais(h.nome)}</span>
+                <span><b>{h.nome}</b><small>{[i === 0 ? rotuloTitular : tr('Acompanhante'), h.cpf && fmtCpf(h.cpf)].filter(Boolean).join(' · ')}</small></span>
+                {temOpcoes && i > 0 && acoesPessoa(h)}
+              </div>
+            ))}
+            {temOpcoes && <div className={styles.bkAcao}><button type="button" className={styles.bkBtn} onClick={abreEdicaoPessoas}>{tr('Adicionar pessoa')}</button></div>}
+          </div>}
+          {abaAtiva === 'diarias' && <>
+            <table className={styles.bkTabela}>
+              <thead><tr><th>{tr('Diária')}</th><th>{tr('Temporada')}</th><th>{tr('Valor')}</th></tr></thead>
+              <tbody>
+                {effectiveDetalhes.map((d, i) => (
+                  <tr key={i}>
+                    <td>{fmtDiaMes(addDaysStr(reserva.dataInicio, i))}</td>
+                    <td>{d.sazonalidade?.descricao ?? '—'}</td>
+                    <td>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {resumoFinEl && <div className={styles.bkCartao}>{resumoFinEl}</div>}
+            {temOpcoes && <div className={styles.bkAcao}>
+              <button type="button" className={styles.bkBtn} onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>{tr('Editar preços')}</button>
+              <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => editarAba('diarias', 'dados')}>{tr('Editar diárias')}</button>
+            </div>}
+          </>}
+          {abaAtiva === 'pagamentos' && <div>
+            {pagamentos.map((p) => (
+              <button key={p.id} type="button" className={styles.bkLinha} data-cancelado={p.cancelado ? '' : undefined} onClick={() => setViewPagamento(p)} title={tr('Ver detalhes')}>
+                <span><b>{rotuloPagamento(p.formaPagamento, p.descricao)} · {fmtBRL(p.valor)}</b><small>{[p.nomePagador, fmtDataHoraPag(p.dataRegistro), p.cancelado && tr('Cancelado')].filter(Boolean).join(', ')}</small></span>
+              </button>
+            ))}
+            {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
+            {temOpcoes && <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => editarAba('pagamentos', 'pagamentos', true)}>{tr('Registrar pagamento')}</button></div>}
+          </div>}
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <>
       {/* Card único no mesmo desenho do passo "Resumo & Pagamento" da criação. */}
-      {!(showAdjPreco && inline) && (
+      {!(showAdjPreco && inline) && folha && (
+      <PainelReserva folha inline saindo={saindo} footer={rodapeEl && carregandoView ? <div className={styles.rvBloqueado} aria-busy="true">{rodapeFolha()}</div> : rodapeFolha()}>
+        {folhaEl()}
+      </PainelReserva>
+      )}
+      {!(showAdjPreco && inline) && !folha && (
       <PainelReserva inline={inline} saindo={saindo} sobreGrupo={!!onVoltar} open onClose={handleClose} size="lg" hideHeader closeOnBackdrop
         footer={edicao ? edicao.rodape : (rodapeEl && carregandoView ? <div className={styles.rvBloqueado} aria-busy="true">{rodapeEl}</div> : rodapeEl)} lateral={edicao?.lateral ?? null}
         bodyStyle={{ padding: '14px 16px 16px', gap: 12 }}
@@ -3417,7 +3508,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         <div className={[styles.rcCard, reserva.status === 'cancelado' ? styles.rvCancelado : '', carregandoView ? styles.rvCarregando : ''].join(' ')}>
 
           {/* ── Apartamento ── */}
-          <div className={styles.rcHead}>
+          <div className={[styles.rcHead, styles.bkHead].join(' ')}>
             {onVoltar && (
               <button type="button" className={styles.janelaVoltar} onClick={handleClose}
                 title={tr('Voltar')} aria-label={tr('Voltar')}>
@@ -3425,26 +3516,22 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               </button>
             )}
             <div className={styles.rcHeadLeft}>
-              <div className={styles.rcHeadTop}>
-                <span className={styles.rcTitle}>{tr('Apartamento')} {fmtRoom(reserva.quarto)}</span>
-                {reserva.status === 'cancelado' && (
-                  <span className={[styles.rcChip, styles.rcChipRed].join(' ')}>{tr('Cancelada')}</span>
-                )}
-              </div>
-              <span className={styles.rcHeadMeta}>
-                {tr('Reserva')} #{reserva.id}{reserva.funcionario && <> · {tr('registrada por')} {reserva.funcionario}</>}
+              <span className={styles.rcTitle}>{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</span>
+              <span className={styles.bkSub}>
+                <span className={styles.bkStatus} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
+                <span>{tr('Apto')} {fmtRoom(reserva.quarto)}{catNome ? `, ${catNome}` : ''}</span>
+                <span>{fmtDiaMes(reserva.dataInicio)} {tr('a')} {fmtDiaMes(reserva.dataFim)}</span>
               </span>
             </div>
-            <div className={styles.rcHeadRight}>
-              {!onVoltar && (
-                <button type="button" className={styles.rcCloseBtn} onClick={handleClose} aria-label={tr('Fechar')}>
-                  <X size={17} />
-                </button>
-              )}
-            </div>
+            {!onVoltar && (
+              <button type="button" className={styles.rcCloseBtn} onClick={handleClose} aria-label={tr('Fechar')}>
+                <X size={17} />
+              </button>
+            )}
           </div>
 
           {/* ── Período — acima dos hóspedes, em linha cheia ── */}
+          {edicao?.valores && (
           <div className={[styles.rcSection, styles.rvPeriodoSecao].join(' ')}>
             <div className={styles.rvPeriodoCard}>
               {edicao?.valores ? (() => {
@@ -3515,7 +3602,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               </div>
             </div>
           </div>
-
+          )}
 
           <div className={styles.rvTabs} role="tablist">
             {abasView.map(([k, label]) => (
@@ -3528,31 +3615,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           </div>
 
           {edicao && abaAtiva === abaEdicao ? edicao.conteudo : (<>
-          {/* ── Resumo: pessoas em "rótulo: valor", seguidas do resumo financeiro ── */}
-          {abaAtiva === 'resumo' && (
-            <div className={[styles.rcSection, styles.vwAba].join(' ')}>
-              <div className={styles.vwPessoas}>
-                {pessoaLinha(guestList[0] ?? { id: 0, nome: '—' }, rotuloTitular, contatoTitular)}
-                {guestList.slice(1).map((h) => pessoaLinha(h, tr('Acompanhante'), null))}
-              </div>
-              {carregandoView ? <EsqueletoValores /> : resumoFinEl}
-            </div>
-          )}
-          {abaAtiva === 'resumo' && reserva.status === 'cancelado' && reserva.motivoCancelamento && (
-            <div className={[styles.rcSection, styles.rvCancelSection].join(' ')}>
-              <div className={styles.rcSectionHead}>
-                <span className={[styles.rcSectionLabel, styles.rvCancelLabel].join(' ')}>
-                  <XCircle size={12} style={{ flexShrink: 0 }} /> {tr('Motivo do cancelamento')}
-                </span>
-              </div>
-              <div className={styles.rvObsText}>{reserva.motivoCancelamento}</div>
-              {(reserva.funcMotivo || reserva.dataMotivo) && (
-                <div className={styles.rvCancelMeta}>
-                  {[reserva.funcMotivo && `por ${reserva.funcMotivo}`, reserva.dataMotivo].filter(Boolean).join(' · ')}
-                </div>
-              )}
-            </div>
-          )}
+          {abaAtiva === 'resumo' && resumoViewEl()}
 
           {/* ── Hóspedes ── */}
           {abaAtiva === 'hospedes' && (
@@ -3678,7 +3741,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           )}
 
           {/* ── Cancelamento / Observação ── */}
-          {abaAtiva === 'observacao' && (reserva.status === 'cancelado' && reserva.motivoCancelamento ? (
+          {abaAtiva === 'resumo' && (reserva.status === 'cancelado' && reserva.motivoCancelamento ? (
             <div className={[styles.rcSection, styles.rvCancelSection].join(' ')}>
               <div className={styles.rcSectionHead}>
                 <span className={[styles.rcSectionLabel, styles.rvCancelLabel].join(' ')}>
@@ -3694,32 +3757,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               )}
             </div>
           ) : (reserva.observacao || temOpcoes) ? (
-            <div className={styles.rcSection}>
-              <div className={[styles.rcSectionHead, styles.rcSectionHeadSemTit].join(' ')}>
-                {temOpcoes && !obsAberta && (
-                  <button type="button" className={styles.rvSecBtn}
-                    onClick={() => { setAcoesOpen(false); setObsTexto(reserva.observacao ?? ''); setObsAberta(true); }}>
-                    {tr('Alterar observação')}
-                  </button>
-                )}
-              </div>
-              {obsAberta ? (
-                <div className={styles.rvObsEdit}>
-                  <textarea className={styles.motivoTextarea} rows={3} autoFocus
-                    placeholder={tr('Observação sobre a reserva...')}
-                    value={obsTexto} onChange={(e) => setObsTexto(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setObsAberta(false); } }} />
-                  <div className={styles.footerRight}>
-                    <Button variant="secondary" disabled={obsSaving} onClick={() => setObsAberta(false)}>{tr('Cancelar')}</Button>
-                    <Button variant="primary" disabled={obsSaving || obsTexto.trim() === (reserva.observacao ?? '').trim()} onClick={handleSaveObs}>
-                      {obsSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar')}
-                    </Button>
-                  </div>
-                </div>
-              ) : reserva.observacao
-                ? <div className={styles.rvObsText}>{reserva.observacao}</div>
-                : <div className={styles.pagEmpty}>{tr('Sem observação')}</div>}
-            </div>
+            {obsEl}
           ) : null)}
           </>)}
 
@@ -3771,7 +3809,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                     </div>
                   </>
                 )}
-                <button className={styles.rvAcoesBtn} onClick={() => setAcoesOpen((v) => !v)}>
+                <button className={styles.opcoesTxt} onClick={() => setAcoesOpen((v) => !v)}>
                   {tr('Opções')} <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
                 </button>
               </div>
@@ -4200,31 +4238,6 @@ function LbTopo({ titulo, sub, onClose }) {
   );
 }
 
-function LbDataChip({ dateStr, onClose }) {
-  const d = new Date(dateStr + 'T00:00:00');
-  const mes = d.toLocaleDateString(locale(), { month: 'short' }).replace('.', '');
-  const semana = d.toLocaleDateString(locale(), { weekday: 'long' }).split('-')[0];
-  return (
-    <>
-      <span className={styles.lbDataWrap}>
-      <span className={styles.lbDataCard}>
-        <span className={styles.lbDataBarra} aria-hidden="true" />
-        {(d.getMonth() !== new Date().getMonth() || d.getFullYear() !== new Date().getFullYear()) && <span className={styles.lbDataMes}>{mes}</span>}
-        <b className={styles.lbDataDia}>{d.getDate()}</b>
-        <span className={styles.lbDataSemana}>{semana.charAt(0).toUpperCase() + semana.slice(1)}</span>
-      </span>
-        {onClose && (
-          <button type="button" className={styles.lbDataFechar} onClick={onClose}
-            title={tr('Fechar')} aria-label={tr('Fechar')}>
-            <X size={11} strokeWidth={2.5} />
-          </button>
-        )}
-      </span>
-      <span className={styles.lbDataDiv} aria-hidden="true" />
-    </>
-  );
-}
-
 function LbLinhaReserva({ r, onClick, semQuarto = false }) {
   const mostraStatus = r.status !== 'confirmada';
   return (
@@ -4245,21 +4258,59 @@ function LbLinhaReserva({ r, onClick, semQuarto = false }) {
   );
 }
 
-// Aba Reservas da barra lateral: ocupação de hoje e as movimentações do dia.
-function HojeLateral({ dateStr, lista, loading, categorias, onSelectReserva, onAbrirGrupo, grupoNomes, onFechar = null }) {
+function LbLinhaDia({ r, onClick, corGrupo = null, semQuarto = false }) {
+  const pessoas = r.hospedes?.length || (1 + (r.quantidadeAcompanhantes || 0));
+  return (
+    <button type="button" className={[styles.glLinha, semQuarto ? styles.glSemQuarto : '', r.status === 'finalizado' ? styles.glFeita : ''].join(' ')} onClick={onClick}
+      style={corGrupo ? { boxShadow: `inset 3px 0 0 ${corGrupo}` } : undefined}>
+      {!semQuarto && <b className={styles.glQuarto}>{fmtRoom(r.quarto)}</b>}
+      <span className={styles.glInfo}>
+        <b>{r.titularNome}</b>
+        <span>
+          {fmtDiaMes(r.dataInicio)} → {fmtDiaMes(r.dataFim)}
+          <span className={styles.glPessoas}><User size={13} aria-hidden="true" />{pessoas}</span>
+        </span>
+      </span>
+      {r.status === 'hospedado' ? <span className={styles.glHsp} title={tr('Hospedado')}>HSP</span>
+        : r.status === 'confirmada' ? <ChevronRight size={16} className={styles.lbSeta} />
+        : <span className={styles.glStatus}>{STATUS_LABEL[r.status] ?? r.status}</span>}
+    </button>
+  );
+}
 
+function HojeLateral({ dateStr, lista, loading, categorias, onSelectReserva, onFechar = null }) {
+  const ocupados = new Set(lista.map((r) => r.quarto)).size;
+  const livres = Math.max(0, categorias.flatMap((c) => c.quartos).length - ocupados);
+  const data = new Date(dateStr + 'T00:00:00').toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const secoes = [
+    { k: 'chegadas', titulo: tr('Chegadas'), Icone: ArrowDownLeft, cor: '#3567a8', list: lista.filter((r) => r.dataInicio === dateStr) },
+    { k: 'saidas', titulo: tr('Saídas'), Icone: ArrowUpRight, cor: '#a56a12', list: lista.filter((r) => r.dataFim === dateStr) },
+    { k: 'permanecem', titulo: tr('Permanecem'), Icone: null, cor: null, list: lista.filter((r) => r.dataInicio !== dateStr && r.dataFim !== dateStr) },
+  ];
   return (
     <>
-      <div className={styles.lbFixo}>
-        <div className={[styles.lbResumo, styles.lbResumoData].join(' ')}>
-          <LbDataChip dateStr={dateStr} onClose={onFechar} />
-          <ResumoDia itens={resumoDoDia(lista, categorias).filter((_, i) => i !== 1 && i !== 3)} loading={loading} />
-        </div>
+      <div className={styles.glTopo}>
+        {onFechar && <button type="button" className={styles.lbTopoFechar} onClick={onFechar} aria-label={tr('Fechar')} style={{ float: 'right' }}><X size={16} /></button>}
+        <h2>{data}</h2>
+        <p>{loading ? tr('Carregando...') : `${ocupados} ${tr('Ocupados').toLowerCase()} · ${livres} ${tr('Livres').toLowerCase()}`}</p>
       </div>
-
-      <div className={styles.lbListaAntiga}>
-        <ListaDia dateStr={dateStr} lista={lista} loading={loading} onSelectReserva={onSelectReserva} grupoNomes={grupoNomes} onAbrirGrupo={onAbrirGrupo} />
-      </div>
+      {loading ? <Esqueleto /> : secoes.map(({ k, titulo, Icone, cor, list }) => (
+        <section key={k} className={styles.glSecao}>
+          <div className={styles.glSecaoTit} style={{ color: list.length && cor ? cor : undefined }}>
+            {Icone && <Icone size={16} strokeWidth={2.4} aria-hidden="true" style={{ color: cor }} />}
+            <h3>{titulo}</h3>
+            <span>{list.length}</span>
+          </div>
+          {list.length > 0 && (
+            <div className={styles.glGrupo}>
+              {list.map((r) => (
+                <LbLinhaDia key={r.id} r={r} corGrupo={r.grupo_id != null ? grupoColor(r.grupo_id) : null}
+                  onClick={() => onSelectReserva(r)} />
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
     </>
   );
 }
@@ -4271,10 +4322,24 @@ function LbAbas({ aba, onAba, nRes, nOrc, nSol }) {
     ['orc', tr('Orçamentos'), nOrc],
     ['sol', tr('Solicitações'), nSol],
   ];
+  const navRef = useRef(null);
+  const [sobre, setSobre] = useState(null);
+  const [gota, setGota] = useState(null);
+  const [traco, setTraco] = useState(null);
+  useEffect(() => {
+    const medir = (k) => {
+      const el = navRef.current?.querySelector('[data-aba="' + k + '"]');
+      return el ? { left: el.offsetLeft, width: el.offsetWidth } : null;
+    };
+    setGota(medir(sobre ?? aba));
+    setTraco(medir(aba));
+  }, [aba, sobre, nRes, nOrc, nSol]);
   return (
-    <nav className={styles.lbAbas} aria-label={tr('Listas')} role="tablist">
+    <nav ref={navRef} className={styles.lbAbas} aria-label={tr('Listas')} role="tablist" onMouseLeave={() => setSobre(null)}>
+      {gota && <span className={[styles.abaGota, sobre ? styles.abaGotaViva : ''].join(' ')} style={gota} aria-hidden="true" />}
+      {traco && <span className={styles.abaTraco} style={traco} aria-hidden="true" />}
       {abas.map(([k, rot]) => (
-        <button key={k} type="button" role="tab" aria-selected={aba === k}
+        <button key={k} type="button" role="tab" aria-selected={aba === k} data-aba={k} onMouseEnter={() => setSobre(k)}
           className={[styles.lbAba, aba === k ? styles.lbAbaOn : ''].join(' ')} onClick={() => onAba(k)}>
           {rot}
         </button>
@@ -5191,56 +5256,13 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
     : grupos;
   const rotSituacao = { abertos: tr('em aberto'), finalizados: tr('finalizados'), cancelados: tr('cancelados') };
 
-  const filtrosGrupos = (
-    <div className={styles.grpFiltros}>
-      <div className={styles.searchWrap}>
-        <Search size={13} className={styles.searchIcon} />
-        <input className={styles.searchInput} value={busca} onChange={(e) => setBusca(e.target.value)}
-          placeholder={tr('Buscar grupo pelo nome...')} aria-label={tr('Buscar grupo pelo nome...')} />
-        {busca && (
-          <button type="button" className={styles.clearSearch} aria-label={tr('Limpar busca')} onClick={() => setBusca('')}><X size={12} /></button>
-        )}
-      </div>
-      <div className={styles.grpSituacao} role="radiogroup" aria-label={tr('Situação')}>
-        {[['abertos', tr('Em aberto')], ['finalizados', tr('Finalizados')], ['cancelados', tr('Cancelados')]].map(([k, rot]) => (
-          <button key={k} type="button" role="radio" aria-checked={situacao === k}
-            className={[styles.grpSituacaoBtn, situacao === k ? styles.grpSituacaoOn : ''].join(' ')}
-            onClick={() => setSituacao(k)}>{rot}</button>
-        ))}
-      </div>
-    </div>
-  );
-
   const aplicarNome = (gid, nome) => {
     setGrupos((prev) => prev.map((g) => (g.grupo_id === gid ? { ...g, descricao: nome } : g)));
     setDetalhe((prev) => (prev && prev.grupo_id === gid ? { ...prev, descricao: nome } : prev));
   };
 
-  const listaGrupos = loading ? (
-    <Esqueleto />
-  ) : gruposVis.length === 0 ? (
-    <div className={styles.emptyState}>{termo ? tr('Nenhum grupo encontrado.') : `${tr('Nenhum grupo')} ${rotSituacao[situacao]}.`}</div>
-  ) : (
-    <div className={styles.dayRoomList}>
-      {gruposVis.map((g) => {
-        const qtd  = g.count ?? g.quantidade ?? 0;
-        const nome = nomeGrupo(g);
-        return (
-          <div key={g.grupo_id} className={styles.dayRoomRow} onClick={() => setDetalhe(g)}>
-            <span className={styles.grpListaDot} style={{ background: grupoColor(g.grupo_id) }} aria-hidden="true" />
-            <div className={styles.searchDropInfo}>
-              <div className={styles.searchDropName}>{nome}</div>
-              <div className={styles.searchDropMeta}>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}</div>
-            </div>
-            <ChevronRight size={15} style={{ color: 'var(--text-2)', flexShrink: 0 }} />
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  if (naDireita && dir) {
-    return detalhe ? (
+  if (naDireita && dir && detalhe) {
+    return (
       <GrupoDetalheModal key={detalhe.grupo_id}
         grupo={detalhe}
         refreshKey={refreshKey}
@@ -5253,15 +5275,49 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
         onAprovarGrupo={onAprovarGrupo}
         onPeriodoAlterado={onPeriodoAlterado}
       />
-    ) : (
-      <GavetaDir classe={styles.rvGavetaGrupo}>
-        <div className={styles.rcCard}>
-          <CabecalhoGaveta titulo={tr('Reservas em grupo')}
-            meta={!loading && grupos.length > 0 ? `${grupos.length} ${rotSituacao[situacao]}` : null} onClose={onClose} />
-          {filtrosGrupos}
-          {listaGrupos}
+    );
+  }
+
+  if (naDireita) {
+    return (
+      <Janela open onClose={onClose} hideHeader>
+        <LbTopo titulo={tr('Grupos')}
+          sub={loading ? '…' : `${gruposVis.length} ${rotSituacao[situacao]}`} onClose={onClose} />
+        <div className={styles.nrSegmentos} role="group" aria-label={tr('Situação')}>
+          {[['abertos', tr('Em aberto')], ['finalizados', tr('Finalizados')], ['cancelados', tr('Cancelados')]].map(([k, rot]) => (
+            <button key={k} type="button" aria-pressed={situacao === k} onClick={() => setSituacao(k)}>{rot}</button>
+          ))}
         </div>
-      </GavetaDir>
+        <div className="busca-linha busca-cheia" data-texto={busca ? '' : undefined}>
+          <div className={styles.glBuscaCheia} data-busca="">
+            <Search size={18} aria-hidden="true" />
+            <input type="search" value={busca} placeholder={tr('Buscar grupo pelo nome...')} aria-label={tr('Buscar grupo pelo nome...')}
+              onChange={(e) => setBusca(e.target.value)} />
+            <BuscaFechar onLimpar={() => setBusca('')} />
+          </div>
+        </div>
+        <div className={styles.glRola}>
+          {loading ? <Esqueleto linhas={6} /> : gruposVis.length === 0 ? (
+            <p className={styles.sideVazio}>{termo ? tr('Nenhum grupo encontrado.') : `${tr('Nenhum grupo')} ${rotSituacao[situacao]}.`}</p>
+          ) : (
+            <div className={styles.glGrupo}>
+              {gruposVis.map((g) => {
+                const qtd = g.count ?? g.quantidade ?? 0;
+                return (
+                  <button key={g.grupo_id} type="button" className={styles.glLinha} onClick={() => setDetalhe(g)}>
+                    <i className={styles.glPonto} style={{ background: grupoColor(g.grupo_id) }} aria-hidden="true" />
+                    <span className={styles.glInfo}>
+                      <b>{nomeGrupo(g)}</b>
+                      <span>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}</span>
+                    </span>
+                    <ChevronRight size={16} className={styles.lbSeta} />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </Janela>
     );
   }
 
@@ -5370,41 +5426,36 @@ function RoomModal({ room, onClose, categorias, onSelectReserva }) {
   const naEsquerda = !!useContext(JanelaCtx);
 
   if (naEsquerda) {
+    const quando = modo === 'mes' ? tr('em {{mes}}', { mes: ROOM_MES_NOMES[mes - 1] }) : modo === 'anteriores' ? tr('anteriores') : tr('próximas');
+    const qtd = `${res.totalElements} ${res.totalElements === 1 ? tr('reserva') : tr('reservas')} ${quando}`;
     return (
       <Janela open onClose={onClose} hideHeader>
-        <div className={styles.lbFixo}>
-        <LbTopo titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>} sub={cat?.nome} onClose={onClose} />
-        <nav className={[styles.lbAbas, styles.lbAbasSub].join(' ')} role="tablist" aria-label={tr('Período')}>
+        <LbTopo titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>}
+          sub={[cat?.nome, loading ? '…' : qtd].filter(Boolean).join(' · ')} onClose={onClose} />
+        <div className={styles.nrSegmentos} role="group" aria-label={tr('Período')}>
           {FILTROS.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={modo === id}
-              className={[styles.lbAba, modo === id ? styles.lbAbaOn : ''].join(' ')} onClick={() => changeModo(id)}>
-              {label}
-            </button>
+            <button key={id} type="button" aria-pressed={modo === id} onClick={() => changeModo(id)}>{label}</button>
           ))}
-        </nav>
+        </div>
         {modo === 'mes' && (
-          <div className={styles.lbMes}>
-            <button type="button" onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={16} /></button>
+          <div className={styles.glMes}>
+            <button type="button" onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={18} /></button>
             <b>{ROOM_MES_NOMES[mes - 1]} {ano}</b>
-            <button type="button" onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={16} /></button>
+            <button type="button" onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={18} /></button>
           </div>
         )}
-        </div>
-        {loading ? <Esqueleto /> : (
-          <section className={styles.lbSecao}>
-            <div className={styles.lbSecaoHead}>
-              <h2>{res.totalElements === 1 ? tr('Reserva') : tr('Reservas')}</h2>
-              <span>{modo === 'mes' ? tr('em {{mes}}', { mes: ROOM_MES_NOMES[mes - 1] }) : modo === 'anteriores' ? tr('anteriores') : tr('próximas')}</span>
-              <span className={styles.lbQtd}>{res.totalElements}</span>
+        <div className={styles.glRola}>
+          {loading ? <Esqueleto linhas={6} /> : res.content.length === 0 ? (
+            <p className={styles.sideVazio}>
+              {modo === 'mes' ? tr('Nenhuma reserva neste mês.') : modo === 'anteriores' ? tr('Nenhuma reserva anterior.') : tr('Nenhuma reserva futura.')}
+            </p>
+          ) : (
+            <div className={styles.glGrupo}>
+              {res.content.map((r) => <LbLinhaDia key={r.id} r={r} semQuarto onClick={() => onSelectReserva(r)} />)}
             </div>
-            {res.content.length === 0 ? (
-              <p className={styles.sideVazio}>
-                {modo === 'mes' ? tr('Nenhuma reserva neste mês.') : modo === 'anteriores' ? tr('Nenhuma reserva anterior.') : tr('Nenhuma reserva futura.')}
-              </p>
-            ) : res.content.map((r) => <LbLinhaReserva key={r.id} r={r} semQuarto onClick={() => onSelectReserva(r)} />)}
-            {res.totalPages > 1 && <Paginacao pagina={page} total={res.totalPages} onIr={setPage} />}
-          </section>
-        )}
+          )}
+          {res.totalPages > 1 && <Paginacao pagina={page} total={res.totalPages} onIr={setPage} />}
+        </div>
       </Janela>
     );
   }
@@ -5470,12 +5521,23 @@ const STATUS_FILTER_OPTIONS = [
   ['finalizado',          tr('Finalizado')],
   ['cancelado',           tr('Cancelada')],
   ['ausente',             tr('Ausente')],
-  ['pernoite_cancelado',  tr('Pernoite Cancelado')],
   ['pagamento_pendente',  tr('Pagamento Pendente')],
 ];
 const STATUS_PAGE_SIZE = 10;
 
-function StatusFilterModal({ status, label, onClose, onSelectReserva, busca = '' }) {
+function BuscaFechar({ onLimpar }) {
+  return (
+    <button type="button" className="busca-x" aria-label={tr('Fechar busca')}
+      onMouseDown={(e) => e.preventDefault()} onClick={() => { onLimpar(); document.activeElement?.blur(); }}>
+      <X size={16} />
+    </button>
+  );
+}
+
+function StatusFilterModal({ status: statusInicial, label: rotuloInicial, onClose, onSelectReserva, busca = '' }) {
+  const [status, setStatus] = useState(statusInicial);
+  const [texto, setTexto] = useState(busca);
+  const label = STATUS_FILTER_OPTIONS.find(([k]) => k === status)?.[1] ?? rotuloInicial;
   const [page,    setPage]    = useState(1);
   const [list,    setList]    = useState([]);
   const [loading, setLoading] = useState(true);
@@ -5489,7 +5551,9 @@ function StatusFilterModal({ status, label, onClose, onSelectReserva, busca = ''
     pernoite_cancelado: 'PERNOITE_CANCELADO',
     pagamento_pendente: 'PERNOITE_FINALIZADO_PAGAMENTO_PENDENTE',
   };
-  const termo = busca.trim().length >= 2 ? busca.trim() : '';
+  const digitado = texto.trim();
+  const porApto = /^d+$/.test(digitado);
+  const termo = porApto ? '' : digitado;
   useEffect(() => {
     let vivo = true;
     setLoading(true);
@@ -5510,10 +5574,11 @@ function StatusFilterModal({ status, label, onClose, onSelectReserva, busca = ''
     return () => { vivo = false; clearTimeout(t); };
   }, [status, termo]); // eslint-disable-line
 
-  const total = list.length;
+  const visiveis = porApto ? list.filter((r) => String(fmtRoom(r.quarto)).includes(digitado)) : list;
+  const total = visiveis.length;
   const pages = Math.max(1, Math.ceil(total / STATUS_PAGE_SIZE));
   const safePage = Math.min(page, pages);
-  const slice = list.slice((safePage - 1) * STATUS_PAGE_SIZE, safePage * STATUS_PAGE_SIZE);
+  const slice = visiveis.slice((safePage - 1) * STATUS_PAGE_SIZE, safePage * STATUS_PAGE_SIZE);
 
   const naEsquerda = !!useContext(JanelaCtx);
   const paginacao = !loading && pages > 1 && (
@@ -5523,17 +5588,30 @@ function StatusFilterModal({ status, label, onClose, onSelectReserva, busca = ''
   if (naEsquerda) {
     return (
       <Janela open onClose={onClose} hideHeader>
-        <div className={styles.lbFixo}>
-          <LbTopo titulo={label} sub={loading ? '…' : `${total} ${total === 1 ? tr('reserva') : tr('reservas')}${termo ? ` ${tr('para')} "${termo}"` : ''}`} onClose={onClose} />
+        <LbTopo titulo={tr('Reservas por status')} sub={loading ? '…' : `${total} ${total === 1 ? tr('reserva') : tr('reservas')}`} onClose={onClose} />
+        <div className={styles.nrSegmentos} role="group" aria-label={tr('Status')} style={{ flexWrap: 'wrap' }}>
+          {STATUS_FILTER_OPTIONS.map(([k, rot]) => (
+            <button key={k} type="button" aria-pressed={status === k} onClick={() => setStatus(k)}>{rot}</button>
+          ))}
         </div>
-        {loading ? <Esqueleto linhas={6} /> : (
-          <section className={[styles.lbSecao, styles.lbSecaoTopo].join(' ')}>
-            {total === 0 ? (
-              <p className={styles.sideVazio}>{termo ? tr('Nenhuma reserva "{{label}}" para "{{termo}}".', { label, termo }) : tr('Nenhuma reserva com status "{{label}}".', { label })}</p>
-            ) : slice.map((r) => <LbLinhaReserva key={r.id} r={r} onClick={() => onSelectReserva(r)} />)}
-            {paginacao}
-          </section>
-        )}
+        <div className="busca-linha busca-cheia" data-texto={texto ? '' : undefined}>
+        <div className={styles.glBuscaCheia} data-busca="">
+          <Search size={18} aria-hidden="true" />
+          <input type="search" value={texto} placeholder={tr('Buscar nome ou apto')} aria-label={tr('Buscar nome ou apto')}
+            onChange={(e) => { setTexto(e.target.value); setPage(1); }} />
+          <BuscaFechar onLimpar={() => { setTexto(''); setPage(1); }} />
+        </div>
+        </div>
+        <div className={styles.glRola}>
+          {loading ? <Esqueleto linhas={6} /> : total === 0 ? (
+            <p className={styles.sideVazio}>{tr('Nenhuma reserva com status "{{label}}".', { label })}</p>
+          ) : (
+            <div className={styles.glGrupo}>
+              {slice.map((r) => <LbLinhaDia key={r.id} r={r} onClick={() => onSelectReserva(r)} />)}
+            </div>
+          )}
+          {paginacao}
+        </div>
       </Janela>
     );
   }
@@ -6713,6 +6791,36 @@ function RoomCombobox({ value, onChange, availableRooms, categorias, roomDescMap
 // Hóspedes sem cadastro (orçamento/solicitação): um campo que abre um painel com tipo de
 // hospedagem e a quantidade de adultos e crianças (idade de cada criança, que entra no preço).
 // O valor continua sendo a lista [{ nome, dataNascimento, _adulto }] usada no salvar.
+function ChipsApartamentos({ value, onChange, availableRooms, categorias, singleSelect, disabled, loading }) {
+  if (loading) return <Esqueleto linhas={2} avatar={false} />;
+  const escolhidos = value.map(String);
+  const alternar = (q) => {
+    const k = String(q);
+    if (escolhidos.includes(k)) onChange(value.filter((v) => String(v) !== k));
+    else onChange(singleSelect ? [k] : [...value, k]);
+  };
+  return (
+    <div className={styles.chipsApts}>
+      {categorias.map((c) => (
+        <div key={c.id}>
+          <p>{c.nome}</p>
+          <div>
+            {c.quartos.map((q) => {
+              const on = escolhidos.includes(String(q));
+              return (
+                <button key={q} type="button" aria-pressed={on} className={on ? styles.chipOn : ''}
+                  disabled={disabled || (!on && !availableRooms.includes(q))} onClick={() => alternar(q)}>
+                  {fmtRoom(q)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SemCadastroHospedesPicker({ value = [], onChange, onDraftChange, extra = null }) {
   const nascPorIdade = (idade) => {
     const t = new Date();
@@ -7116,7 +7224,7 @@ function RoomHospedesPicker({ value = [], onChange, extra = null, empresaMode, l
         <div className={styles.nrBuscaTipo}>
           <div className={styles.nrRotulo}>
             <span>{isEmpresaMode ? tr('Buscar empresa') : tr('Buscar pessoa')}</span>
-            <div ref={wrapRef} className={styles.nrBusca}>
+            <div ref={wrapRef} className={styles.nrBusca} data-busca="">
               {searching ? <Loader2 size={16} className={styles.spin} /> : <Search size={16} />}
               <input ref={inputRef} type="search" value={search}
                 onChange={(e) => setSearch(e.target.value)} onFocus={loadRecent}
@@ -7177,7 +7285,7 @@ function RoomHospedesPicker({ value = [], onChange, extra = null, empresaMode, l
 }
 
 // ─── Create Reservation Modal ─────────────────────────────────────────────────
-export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvailable, reservas, onClose, onSave, onNotify, categorias, tiposPagamento, roomDescMap = {}, forceOrcamento = false, forceSolicitacao = false, forcePernoite = false, initialGrupo = null, confirmar = null, initialSelecoes = null }) {
+export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvailable, reservas, onClose, onSave, onNotify, categorias, tiposPagamento, roomDescMap = {}, forceOrcamento = false, forceSolicitacao = false, forcePernoite = false, initialGrupo = null, confirmar = null, initialSelecoes = null, onKind = null }) {
   const [hospEmpresa, setHospEmpresa] = useState(false);
   const selIni = initialSelecoes?.length ? initialSelecoes : null;
   const isSolicitacao = forceSolicitacao;
@@ -8032,7 +8140,12 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
     <JanelaGaveta open onClose={onClose} size="lg" criando={saving}
       criandoTxt={forceOrcamento ? tr('Criando orçamento…') : isSolicitacao ? tr('Criando solicitação…') : tr('Criando reserva…')}
       bodyStyle={{ padding: '16px 22px' }}
-      title={<span className={styles.nrTitulo}><b>{tituloGaveta}</b><small>{subtitulo}</small></span>}
+      title={<span className={styles.nrTitulo}><b>{tituloGaveta}</b>
+        <small className={styles.nrPassos}>{STEPS.map((nome, i) => (
+          <span key={nome} className={i === step - 1 ? styles.nrPassoAtual : ''}>{i < step - 1 && <Check size={11} />}{nome}</span>
+        ))}</small>
+        {subtitulo && <small>{subtitulo}</small>}
+      </span>}
       footer={
         <div className={styles.nrRodape}>
           {step > (quartoFixo ? 2 : 1) && <button type="button" className={styles.nrVoltar} onClick={() => { setStep((s) => s - 1); if (step === SUMMARY_STEP) { setPrecosCalc({}); setObsOpen({}); setPriceAdj({}); setAdjModalKey(null); } }}>{tr('Voltar')}</button>}
@@ -8058,17 +8171,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-      {/* Barra de etapas: um segmento por etapa, preenchido até a atual */}
-      <div className={styles.nrEtapas}>
-        <div className={styles.nrBarra} role="img" aria-label={tipo == null ? tr('Etapa {{n}}', { n: step }) : tr('Etapa {{n}} de {{t}}', { n: step, t: STEPS.length })}>
-          {(tipo == null ? [0, 1] : STEPS).map((_, i) => <span key={i} className={i < step ? styles.nrBarraOn : ''} />)}
-        </div>
-        <div className={styles.nrEtapaTxt}>
-          <span>{tipo == null ? tr('Etapa {{n}}', { n: step }) : tr('Etapa {{n}} de {{t}}', { n: step, t: STEPS.length })}</span>
-          <b>{STEPS[step - 1]}</b>
-        </div>
-      </div>
-
+      <div className={styles.nrEtapas} />
 
       {/* ── Step content (scrollable) ── */}
       <div className={styles.nrCorpo}>
@@ -8087,7 +8190,15 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
       {/* ── Etapa 1: tipo (e, no grupo, como são as datas) ── */}
       {curId === 'tipo' && (
         <div className={styles.nrPasso}>
-          <h2 className={styles.nrSecTit}>{forcePernoite ? tr('Que tipo de pernoite é este?') : tr('Que tipo de reserva é esta?')}</h2>
+          {onKind && (
+            <div className={styles.nrSegmentos} role="group" aria-label={tr('O que criar')}>
+              {[['reserva', tr('Reserva')], ['pernoite', tr('Pernoite agora')], ['orcamento', tr('Orçamento')], ['solicitacao', tr('Solicitação')]].map(([k, rot]) => {
+                const atual = forcePernoite ? 'pernoite' : isSolicitacao ? 'solicitacao' : forceOrcamento ? 'orcamento' : 'reserva';
+                return <button key={k} type="button" aria-pressed={k === atual} onClick={() => { if (k !== atual) onKind(k); }}>{rot}</button>;
+              })}
+            </div>
+          )}
+          <div className={styles.nrTiles}>
           {(forcePernoite ? [
             { v: 'simples', titulo: tr('Pernoite simples'), desc: tr('Um apartamento, entrando hoje, com uma ou várias pessoas.') },
             { v: 'grupo',   titulo: tr('Pernoite em grupo'), desc: tr('Dois ou mais apartamentos entrando hoje, com a mesma saída.') },
@@ -8098,10 +8209,10 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             <button key={o.v} type="button" aria-pressed={tipo === o.v}
               className={[styles.nrOpcao, tipo === o.v ? styles.nrOpcaoOn : ''].join(' ')}
               onClick={() => { setTipo(o.v); if (o.v !== 'grupo') { setPeriodoMode('unico'); setPagModo('por_quarto'); } if (o.v !== 'grupo' && !isSolicitacao) setQuartos((q) => q.slice(0, 1)); }}>
-              <span className={styles.nrRadio} aria-hidden="true" />
               <span className={styles.nrOpcaoTxt}><b>{o.titulo}</b><small>{o.desc}</small></span>
             </button>
           ))}
+          </div>
           {tipo == null && <span className={styles.nrDica}>{tr('A escolha é obrigatória e define as próximas etapas.')}</span>}
           {tipo === 'grupo' && hasPeriodoStep && (
             <>
@@ -8397,10 +8508,10 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   {tipo === 'grupo' ? tr('Apartamentos disponíveis de {{a}} a {{b}}', { a: fmtDiaMes(checkinStr), b: fmtDiaMes(checkoutStr) }) : tr('Apartamento disponível de {{a}} a {{b}}', { a: fmtDiaMes(checkinStr), b: fmtDiaMes(checkoutStr) })}
                   {tipo === 'grupo' && quartos.length > 0 && ` · ${quartos.length === 1 ? tr('1 selecionado') : tr('{{n}} selecionados', { n: quartos.length })}`}
                 </span>
-                <RoomCombobox value={quartos}
+                <ChipsApartamentos value={quartos}
                   onChange={(v) => { setQuartos(v); setQuartoHospedes((prev) => { const n = {}; v.forEach((q) => { n[q] = prev[q] || []; }); return n; }); }}
                   availableRooms={availableRooms}
-                  categorias={categorias} roomDescMap={roomDescMap}
+                  categorias={categorias} 
                   singleSelect={tipo !== 'grupo'}
                   disabled={!checkinStr || !checkoutStr || quartoFixo}
                   loading={availLoading} />
@@ -9470,7 +9581,13 @@ export default function BookingCalendar() {
   const [roomPaxMap,     setRoomPaxMap]     = useState({}); // { [roomId]: quantidade_pessoas }
   const [loading,        setLoading]        = useState(true);
   const [tiposPagamento, setTiposPagamento] = useState([]);
-  const [visao] = useState(lerVisaoCalendario);
+  const [visao, setVisao] = useState(lerVisaoCalendario);
+  const [filtroAberto, setFiltroAberto] = useState(false);
+  const [catFiltro, setCatFiltro] = useState('');
+  const [pessoasFiltro, setPessoasFiltro] = useState(0);
+  const [listaKey, setListaKey] = useState(0);
+  const [slotFolha, setSlotFolha] = useState(null);
+  const [slotLista, setSlotLista] = useState(null);
   const [viewDate,    setViewDate]    = useState(() => { const d = new Date(today); d.setDate(d.getDate() - 1); return d; });
   const [collapsedCats,   setCollapsedCats]   = useState({});
   const [selectedReserva, setSelectedReserva] = useState(null);
@@ -10379,7 +10496,7 @@ export default function BookingCalendar() {
   };
 
   const leftW      = winMobile ? LEFT_W_MOBILE : winWide ? LEFT_W : LEFT_W_NARROW;
-  const cellW      = gridW > leftW ? Math.max(90, Math.floor((gridW - leftW) / DIAS_NA_TELA)) : DAY_CELL_W;
+  const cellW      = gridW > leftW ? Math.max(56, Math.floor((gridW - leftW) / DIAS_NA_TELA)) : DAY_CELL_W;
   const gridTotalW = leftW + VISIBLE_DAYS * cellW;
 
   const buscaItens = (
@@ -10424,27 +10541,24 @@ export default function BookingCalendar() {
               ))}
     </>
   );
+  const buscaSecoes = [
+    ...(searchResults.length > 0 ? [{ key: 'calendario', label: tr('No calendário'), items: searchResults }] : []),
+    ...(remoteSearchLoading ? [] : remoteSearchByMonth),
+  ];
   const buscaItensLb = (
     <>
-      {searchResults.length > 0 && (
-        <section className={styles.lbSecao}>
-          <div className={styles.lbSecaoHead}>
-            <h2>{tr('No calendário')}</h2>
-            <span className={styles.lbQtd}>{searchResults.length}</span>
+      {buscaSecoes.map((group) => (
+        <section key={group.key} className={styles.glSecao}>
+          <div className={[styles.glSecaoTit, styles.glSecaoAzul].join(' ')}>
+            <h3>{group.label}</h3>
+            <span>{group.items.length}</span>
           </div>
-          {searchResults.map((r) => <LbLinhaReserva key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
-        </section>
-      )}
-      {remoteSearchLoading && <Esqueleto linhas={2} />}
-      {!remoteSearchLoading && remoteSearchByMonth.map((group) => (
-        <section key={group.key} className={styles.lbSecao}>
-          <div className={styles.lbSecaoHead}>
-            <h2>{group.label}</h2>
-            <span className={styles.lbQtd}>{group.items.length}</span>
+          <div className={styles.glGrupo}>
+            {group.items.map((r) => <LbLinhaDia key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
           </div>
-          {group.items.map((r) => <LbLinhaReserva key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
         </section>
       ))}
+      {remoteSearchLoading && <Esqueleto linhas={2} />}
     </>
   );
   const buscando = searchTerm.trim().length >= 2;
@@ -10454,6 +10568,18 @@ export default function BookingCalendar() {
     setShowOrcamentos(k === 'orc');
     setShowSolicitacoes(k === 'sol');
   };
+
+  const novoRotulo = abaLateral === 'orc' ? tr('Novo orçamento') : abaLateral === 'sol' ? tr('Nova solicitação') : tr('Nova reserva');
+  const abrirNova = () => {
+    setCreateInit({ room: null, start: null, end: null, available: null, kind: abaLateral === 'orc' ? 'orcamento' : abaLateral === 'sol' ? 'solicitacao' : 'reserva' });
+    setShowCreateModal(true);
+  };
+  const categoriasVisiveis = categorias
+    .filter((c) => !catFiltro || String(c.id) === catFiltro)
+    .map((c) => ({ ...c, quartos: c.quartos.filter((q) => !pessoasFiltro || (roomPaxMap[q] ?? 0) >= pessoasFiltro) }))
+    .filter((c) => c.quartos.length);
+  const andar = (delta) => (visao === 'mes' ? shiftMonth(delta) : shiftDay(delta * DIAS_NA_TELA));
+  const escolherVisao = (v) => { setVisao(v); try { localStorage.setItem('calendario:visao', v); } catch { /* sem storage */ } };
 
   const buscaEl = (
         <div className={styles.searchWrap} ref={searchRef}>
@@ -10472,57 +10598,20 @@ export default function BookingCalendar() {
   );
 
   return (
+    <JanelaSheetCtx.Provider value={isDesktop ? slotFolha : null}>
     <JanelaDirCtx.Provider value={isDesktop ? slotDir : null}>
     <JanelaCtx.Provider value={isDesktop ? slotDir : null}>
     <div className={styles.page}>
+      <div ref={setSlotFolha} />
       <Notification notification={notif} />
       <div className={styles.split}>
         {isDesktop && (
-          <aside className={[styles.sidePanel, styles.lb].join(' ')}>
+          <Liquid bend={24}><aside className={[styles.sidePanel, styles.lb, 'lg-light'].join(' ')}>
                 <LbAbas aba={abaLateral} onAba={trocarAbaLateral}
-                  nRes={diaHoje.loading ? null : diaHoje.lista.length} nOrc={orcCount} nSol={solicitadasCount} />
-                {abaLateral === 'res' && (
-                <div className={styles.lbAcoes}>
-                <div className={[styles.searchWrap, styles.lbBuscaAntiga].join(' ')} ref={searchRef}>
-                  <Search size={13} className={styles.searchIcon} />
-                  <input className={styles.searchInput} value={searchTerm}
-                    onChange={(e) => {
-                      setSearchTerm(e.target.value);
-                      if (!e.target.value) setRemoteSearchResults([]);
-                      else if (e.target.value.trim().length >= 2) { setDayModal(null); setRoomModal(null); }
-                    }}
-                    placeholder={tr('Buscar Reservas e Hospedes...')} aria-label={tr('Buscar Reservas e Hospedes...')} />
-                  {searchTerm && (
-                    <button type="button" className={styles.clearSearch} aria-label={tr('Limpar busca')}
-                      onClick={() => { setSearchTerm(''); setRemoteSearchResults([]); }}><X size={12} /></button>
-                  )}
-                  <div className={styles.sideFiltroWrap} ref={statusFilterRef}>
-                    <button type="button"
-                      className={[styles.sideFiltroBtn, showStatusFilter ? styles.sideFiltroBtnOn : ''].join(' ')}
-                      onClick={() => setShowStatusFilter((v) => !v)}
-                      title={tr('Filtrar por status')} aria-label={tr('Filtrar por status')} aria-expanded={showStatusFilter}>
-                      <SlidersHorizontal size={16} />
-                    </button>
-                    {showStatusFilter && (
-                      <div className={styles.sideFiltroPop}>
-                        <span className={styles.sideFiltroTit}>{tr('Reservas por status')}</span>
-                        {STATUS_FILTER_OPTIONS.map(([key, label]) => (
-                          <button key={key} type="button" className={styles.sideFiltroItem}
-                            onClick={() => { setStatusModalFilter({ key, label }); setShowStatusFilter(false); }}>
-                            <span className={[styles.statusDot, styles[`status_${key}`]].join(' ')} />
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <button type="button" className={styles.lbNovo}
-                  onClick={() => { setCreateInit({ room: null, start: null, end: null, available: null }); setShowCreateModal(true); }}>
-                  <Plus size={14} strokeWidth={2.5} /> {tr('Nova reserva')}
-                </button>
-                </div>
-                )}
+                  nRes={null} nOrc={orcCount} nSol={solicitadasCount} />
+                <Liquid interactive dark><button type="button" className={[styles.lbNovo, 'action', 'glass-blue'].join(' ')} onClick={abrirNova}>
+                  <Plus size={16} strokeWidth={2.5} /> {novoRotulo}
+                </button></Liquid>
                 <div className={styles.sideGrupo}>
                   <div ref={setSlotEsq} className={styles.slotEsq} />
                   {abaLateral === 'res' && buscando && ((searchResults.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading) ? (
@@ -10538,14 +10627,15 @@ export default function BookingCalendar() {
                   </div>
                   )}
                 </div>
-                {abaLateral === 'res' && !buscando && !diaHoje.loading && (
-                  <div className={styles.lbRodapeGrupos}>
-                    <button type="button" className={styles.gvAbaLink} onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
-                      <Users size={14} /> {tr('Visualizar grupos')}
-                    </button>
-                  </div>
-                )}
-          </aside>
+                <div className={styles.glRodape}>
+                  <button type="button" onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
+                    <Layers size={15} /> {tr('Grupos')}
+                  </button>
+                  <button type="button" onClick={() => { const [key, label] = STATUS_FILTER_OPTIONS[0]; setStatusModalFilter({ key, label }); }}>
+                    {tr('Por status')}
+                  </button>
+                </div>
+          </aside></Liquid>
         )}
       <div className={styles.direita}>
       <div className={styles.card}>
@@ -10554,11 +10644,11 @@ export default function BookingCalendar() {
         <div className={styles.tableHeader}>
           <div className={styles.tableTools}>
             <div className={styles.navGroup} style={{ position: 'relative' }} ref={monthPickerRef}>
-              <button className={styles.navBtn} onClick={() => shiftMonth(-1)}><ChevronLeft size={14} /></button>
+              <button className={styles.navBtn} onClick={() => andar(-1)} aria-label={tr('Anterior')}><ChevronLeft size={18} /></button>
               <button className={styles.monthLabel} onClick={() => { setPickerYear(viewDate.getFullYear()); setShowMonthPicker((v) => !v); }}>
                 {monthLabel}
               </button>
-              <button className={styles.navBtn} onClick={() => shiftMonth(1)}><ChevronRight size={14} /></button>
+              <button className={styles.navBtn} onClick={() => andar(1)} aria-label={tr('Próximo')}><ChevronRight size={18} /></button>
               {showMonthPicker && (
                 <div className={styles.monthPickerCard}>
                   <div className={styles.monthPickerYearRow}>
@@ -10585,7 +10675,7 @@ export default function BookingCalendar() {
                 </div>
               )}
             </div>
-            <button className={styles.todayBtn} onClick={goToToday}>{tr('Hoje')}</button>
+            <Liquid interactive><button className={[styles.todayBtn, 'action', 'lg-light'].join(' ')} onClick={goToToday}>{tr('Hoje')}</button></Liquid>
             {!isDesktop && (
               <button className={[styles.todayBtn, styles.groupsBtn].join(' ')} onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
                 <Users size={14} /> {tr('Grupos')}
@@ -10593,18 +10683,63 @@ export default function BookingCalendar() {
             )}
 
             {!isDesktop && buscaEl}
+            {isDesktop && (
+              <div className="busca-linha" data-texto={searchTerm ? '' : undefined}>
+              <Liquid><div className={[styles.glBusca, 'lg-light'].join(' ')} data-busca="">
+                <Search size={18} aria-hidden="true" />
+                <input type="search" value={searchTerm} placeholder={tr('Buscar reserva')} aria-label={tr('Buscar reserva')}
+                  onChange={(e) => {
+                    if (abaLateral !== 'res') trocarAbaLateral('res');
+                    setSearchTerm(e.target.value);
+                    if (!e.target.value) setRemoteSearchResults([]);
+                    else if (e.target.value.trim().length >= 2) { setDayModal(null); setRoomModal(null); }
+                  }} />
+                <BuscaFechar onLimpar={() => { setSearchTerm(''); setRemoteSearchResults([]); }} />
+              </div></Liquid>
+              </div>
+            )}
 
             {isDesktop && (
               <div className={styles.hdrServicos}>
                 {[
                   { k: 'multi', ic: <CopyPlus size={16} />, rot: tr('Seleção múltipla'), sub: tr('Selecione entrada e saída em vários apartamentos para criar uma reserva em grupo'), on: alternarMulti, ativo: multiSel },
                 ].map((s) => (
-                  <button key={s.k} type="button" className={[styles.hdrServico, styles["hdrServico_" + s.k], s.ativo ? styles.hdrServicoOn : ''].join(" ")} onClick={s.on} title={s.sub} aria-pressed={!!s.ativo}>
+                  <Liquid key={s.k} interactive><button type="button" className={[styles.hdrServico, styles["hdrServico_" + s.k], s.ativo ? styles.hdrServicoOn : '', 'action', s.ativo ? 'glass-blue' : 'lg-light'].join(" ")} onClick={s.on} title={s.sub} aria-pressed={!!s.ativo}>
                     {s.ic}
                     <span>{s.rot}</span>
                     {s.n > 0 && <SinoContagem n={s.n} />}
-                  </button>
+                  </button></Liquid>
                 ))}
+                <div className={styles.glFiltro}>
+                  <Liquid interactive><button type="button" className={[styles.glRedondo, 'action', 'lg-light'].join(' ')} onClick={() => setFiltroAberto((v) => !v)} aria-expanded={filtroAberto}
+                    title={tr('Filtros e visão')} aria-label={tr('Filtros e visão')}>
+                    <SlidersHorizontal size={18} />
+                    {(catFiltro || pessoasFiltro > 0 || visao !== 'linha') && <i />}
+                  </button></Liquid>
+                  {filtroAberto && (
+                    <div className={styles.glFiltroPop}>
+                      <div className={styles.nrSegmentos} role="group" aria-label={tr('Visão')}>
+                        <button type="button" aria-pressed={visao === 'linha'} onClick={() => escolherVisao('linha')}>{tr('Linha do tempo')}</button>
+                        <button type="button" aria-pressed={visao === 'mes'} onClick={() => escolherVisao('mes')}>{tr('Mês')}</button>
+                      </div>
+                      <label>{tr('Categoria')}
+                        <select value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
+                          <option value="">{tr('Todas')}</option>
+                          {categorias.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
+                        </select>
+                      </label>
+                      <label>{tr('Cabem')}
+                        <select value={pessoasFiltro} onChange={(e) => setPessoasFiltro(Number(e.target.value))}>
+                          <option value={0}>{tr('Qualquer nº de pessoas')}</option>
+                          {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                      <label>{tr('Ir para a data')}
+                        <input type="date" value={formatDate(viewDate)} onChange={(e) => { if (e.target.value) setViewDate(new Date(e.target.value + 'T00:00:00')); }} />
+                      </label>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -10662,20 +10797,20 @@ export default function BookingCalendar() {
         <div ref={setVeuGrade} className={styles.gridScrollWrap} style={{ '--left-w': `${leftW}px` }}>
           {!loading && (
             <>
-              <button type="button"
-                className={`${styles.dayNavBtn} ${styles.dayNavBtnLeft}`}
+              <Liquid interactive><button type="button"
+                className={`${styles.dayNavBtn} ${styles.dayNavBtnLeft} action lg-light`}
                 onClick={() => shiftDay(-1)}
                 title={tr('Dia anterior')}
               >
                 <ChevronLeft size={16} />
-              </button>
-              <button type="button"
-                className={`${styles.dayNavBtn} ${styles.dayNavBtnRight}`}
+              </button></Liquid>
+              <Liquid interactive><button type="button"
+                className={`${styles.dayNavBtn} ${styles.dayNavBtnRight} action lg-light`}
                 onClick={() => shiftDay(1)}
                 title={tr('Próximo dia')}
               >
                 <ChevronRight size={16} />
-              </button>
+              </button></Liquid>
             </>
           )}
         <div className={styles.gridScroll} ref={gridScrollRef}>
@@ -10685,32 +10820,32 @@ export default function BookingCalendar() {
             <>
               <div className={styles.dayHeaderRow} style={{ width: gridTotalW }}>
                 <div className={styles.cornerCell} style={{ width: leftW, height: HDR_H }}>
-                  {tr('Quarto')}
+                  {tr('Apto')}
                 </div>
                 {days.map((day, idx) => {
                   const dStr      = daysStr[idx];
                   const isWeekend = day.getDay() === 0 || day.getDay() === 6;
                   const isToday   = dStr === todayStr;
-                  const weekday   = isToday ? tr('Hoje') : day.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
+                  const weekday   = day.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
                   return (
                     <div key={idx}
-                      className={[styles.dayHeader, isWeekend ? styles.dayHeaderWeekend : '', isToday ? styles.dayHeaderToday : ''].join(' ')}
+                      className={[styles.dayHeader, isWeekend ? styles.dayHeaderWeekend : '', isToday ? styles.dayHeaderToday : '', dStr === (dayModal?.dateStr ?? todayStr) ? styles.dayHeaderSel : ''].join(' ')}
                       style={{ width: cellW, height: HDR_H }}
                       onClick={() => setDayModal({ dateStr: dStr })}
                       title={tr('Ver reservas — {{v0}}', { v0: fmtDateBR(dStr) })}
                     >
-                      <span className={[styles.dayNum, isToday ? styles.dayNumToday : ''].join(' ')}>
-                        {day.getDate()}
-                      </span>
                       <span className={[styles.dayWeekday, isToday ? styles.dayWeekdayToday : ''].join(' ')}>
                         {weekday.charAt(0).toUpperCase() + weekday.slice(1)}
+                      </span>
+                      <span className={[styles.dayNum, isToday ? styles.dayNumToday : ''].join(' ')}>
+                        {day.getDate()}
                       </span>
                     </div>
                   );
                 })}
               </div>
 
-              {categorias.map((cat) => {
+              {categoriasVisiveis.map((cat) => {
                 const isCollapsed = !!collapsedCats[cat.id];
                 return (
                   <div key={cat.id}>
@@ -10718,7 +10853,7 @@ export default function BookingCalendar() {
                       onClick={() => setCollapsedCats((p) => ({ ...p, [cat.id]: !p[cat.id] }))}>
                       <div className={styles.catLabel} style={{ width: leftW }}>
                         <ChevronDown size={11} className={`${styles.chevronIcon}${isCollapsed ? ' ' + styles.collapsed : ''}`} />
-                        <BedDouble size={11} />{cat.nome}
+                        {cat.nome}{(() => { const max = Math.max(0, ...cat.quartos.map((q) => roomPaxMap[q] ?? 0)); return max ? `, ${tr('até {{n}} pessoas', { n: max })}` : ''; })()}
                       </div>
                       {days.map((_, i) => <div key={i} className={styles.catCell} style={{ width: cellW }} />)}
                     </div>
@@ -10729,6 +10864,7 @@ export default function BookingCalendar() {
                           onClick={() => setRoomModal({ room })}
                           title={tr('Histórico quarto {{v0}}{{v1}}', { v0: fmtRoom(room), v1: roomDescMap[room] ? ` – ${roomDescMap[room]}` : '' })}>
                           <span className={styles.roomNum}>{fmtRoom(room)}</span>
+                          <span className={styles.roomTipo}>{roomDescMap[room]}</span>
                         </button>
                         <div className={styles.roomCells} onMouseMove={(e) => handleRoomMouseMove(e, room)}>
                           {days.map((day, idx) => {
@@ -10771,14 +10907,20 @@ export default function BookingCalendar() {
 
       </div>
 
+      </div>
       <div ref={setSlotDir} className={[styles.slotDireita, styles.slotFechaFora].join(" ")} onMouseDown={fecharGavetaPorFora} />
+      <div className={styles.listaFundo} onMouseDown={(e) => { if (e.target !== e.currentTarget) return; setDayModal(null); setRoomModal(null); setShowGrupos(false); setGrupoInicial(null); setStatusModalFilter(null); }}>
+        <div ref={setSlotLista} className={styles.slotLista} />
       </div>
       </div>
       {/* Modals */}
       {selectedReserva && isDesktop && <ReservaModal inline saindo={fechandoReserva} key={selectedReserva.id} reserva={selectedReserva} onVoltar={reservaDoGrupo && (showGrupos || showOrcamentos) ? true : null} onClose={() => { setFechandoReserva(true); setTimeout(() => { setSelectedReserva(null); setReservaDoGrupo(false); setDragEditValues(null); setFechandoReserva(false); }, 200); }} onCancel={handleCancelReserva} onActivate={handleActivateReserva} onMoverPernoite={handleMoverPernoite} onUpdate={handleUpdateReserva} onSync={handleSyncReserva} carregarDetalhes onAprovarSolicitacao={abrirAprovacao} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} dragValues={dragEditValues} onApprove={handleApproveSolicitacao} onReject={handleRejectSolicitacao} onAusente={handleMarcarAusente} reservas={allReservas} />}
       {showCreateModal && (
-        <CreateModal initialRoom={createInit.room} initialStart={createInit.start} initialEnd={createInit.end} initialAvailable={createInit.available}
-          reservas={allReservas} onClose={() => setShowCreateModal(false)} onSave={handleSaveNew} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap}
+        <CreateModal key={createInit.kind ?? 'reserva'}
+          forceOrcamento={createInit.kind === 'orcamento'} forceSolicitacao={createInit.kind === 'solicitacao'} forcePernoite={createInit.kind === 'pernoite'}
+          onKind={(kind) => setCreateInit((p) => ({ ...p, kind }))}
+          initialRoom={createInit.room} initialStart={createInit.start} initialEnd={createInit.end} initialAvailable={createInit.available}
+          reservas={allReservas} onClose={() => setShowCreateModal(false)} onSave={async (r) => { await handleSaveNew(r); setListaKey((k) => k + 1); }} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap}
           initialGrupo={createInit.grupo ?? null} initialSelecoes={createInit.selecoes ?? null} />
       )}
       {confirmarSol && (
@@ -10794,16 +10936,16 @@ export default function BookingCalendar() {
           }}
           onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} />
       )}
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
       {dayModal && (
         <DayModal dateStr={dayModal.dateStr} lista={diaSel.lista} loading={diaSel.loading} onClose={() => setDayModal(null)} categorias={categorias} grupoNomes={grupoNomes} onAbrirGrupo={(gid) => { setGrupoInicial(gid); setShowGrupos(true); }}
           onSelectReserva={(r) => setSelectedReserva(r)} />
       )}
       </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
         {roomModal && <RoomModal room={roomModal.room} onClose={() => setRoomModal(null)} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
       </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
       {showGrupos && (
         <GruposModal
           key={grupoInicial ?? 'lista'}
@@ -10830,7 +10972,7 @@ export default function BookingCalendar() {
         />
       )}
       </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
       {statusModalFilter && (
         <StatusFilterModal
           status={statusModalFilter.key}
@@ -10843,7 +10985,7 @@ export default function BookingCalendar() {
       </JanelaCtx.Provider>
       <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
       {showOrcamentos && (
-        <OrcamentosModal
+        <OrcamentosModal key={listaKey}
           onClose={() => setShowOrcamentos(false)}
           categorias={categorias}
           tiposPagamento={tiposPagamento}
@@ -10860,7 +11002,7 @@ export default function BookingCalendar() {
       </JanelaCtx.Provider>
       <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
       {showSolicitacoes && (
-        <SolicitacoesModal onClose={() => setShowSolicitacoes(false)}
+        <SolicitacoesModal key={listaKey} onClose={() => setShowSolicitacoes(false)}
           onSelectReserva={(r) => setSelectedReserva(r)}
           onAprovar={abrirAprovacao} naAba={isDesktop} />
       )}
@@ -11040,6 +11182,7 @@ export default function BookingCalendar() {
     </div>
     </JanelaCtx.Provider>
     </JanelaDirCtx.Provider>
+    </JanelaSheetCtx.Provider>
   );
 }
 

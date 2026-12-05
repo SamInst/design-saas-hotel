@@ -90,7 +90,7 @@ export function DatePicker({
     const rawLeft = align === 'end' ? rect.right - popW : rect.left;
     setPopStyle({
       position: 'fixed',
-      zIndex: 9999,
+      zIndex: 100001,
       width: popW,
       left: Math.max(8, Math.min(rawLeft, window.innerWidth - popW - 8)),
       top: openAbove ? rect.top - POP_HEIGHT - 6 : rect.bottom + 6,

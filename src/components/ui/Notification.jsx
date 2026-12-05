@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Info, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { tr } from '../../i18n';
 import styles from './Notification.module.css';
 
 function playBeep(type) {
@@ -32,19 +34,36 @@ function playBeep(type) {
   } catch {}
 }
 
+const TIPOS = {
+  success: { Icone: CheckCircle2,   titulo: 'Concluído' },
+  info:    { Icone: Info,          titulo: 'Aviso' },
+  warning: { Icone: AlertTriangle, titulo: 'Atenção' },
+  error:   { Icone: AlertCircle,   titulo: 'Não foi possível concluir' },
+  default: { Icone: Info,          titulo: 'Aviso' },
+};
+
 export function Notification({ notification }) {
+  const [fechada, setFechada] = useState(null);
+
   useEffect(() => {
     if (notification) playBeep(notification.type);
   }, [notification]);
 
-  if (!notification) return null;
+  if (!notification || fechada === notification) return null;
 
-  const type = notification.type || 'default';
+  const type = TIPOS[notification.type] ? notification.type : 'default';
+  const { Icone, titulo } = TIPOS[type];
   return (
     <div className={styles.wrap}>
-      <div className={[styles.toast, styles[type] || styles.default].join(' ')}>
-        <span className={styles.dot} />
-        <span className={styles.text}>{notification.message}</span>
+      <div role={type === 'error' ? 'alert' : 'status'} className={[styles.toast, styles[type]].join(' ')}>
+        <Icone className={styles.icone} size={20} aria-hidden="true" />
+        <div className={styles.corpo}>
+          <span className={styles.titulo}>{tr(notification.title || titulo)}</span>
+          <span className={styles.text}>{notification.message}</span>
+        </div>
+        <button type="button" className={styles.fechar} aria-label={tr('Fechar')} onClick={() => setFechada(notification)}>
+          <X size={16} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
