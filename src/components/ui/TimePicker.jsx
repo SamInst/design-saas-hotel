@@ -7,11 +7,11 @@ import { tr } from '../../i18n';
 const HOURS   = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const ITEM_H  = 34;
-const VISIVEIS = 5; // itens visíveis na roda (ímpar: o do meio é o selecionado)
+const VISIVEIS = 3; // itens visíveis na roda (ímpar: o do meio é o selecionado)
 const DROP_H  = ITEM_H * VISIVEIS + 124; // altura aproximada do popup, com os botões de passo
 
 /** Coluna em roda, no estilo do seletor de horas do iPhone. */
-function Roda({ itens, valor, onPick }) {
+function Roda({ itens, valor, onPick, bloqueado = null }) {
   const ref = useRef(null);
   const [top, setTop] = useState(valor * ITEM_H);
   const timer = useRef(null);
@@ -40,6 +40,23 @@ function Roda({ itens, valor, onPick }) {
 
   const irPara = (i) => ref.current?.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let ultimo = 0;
+    const roda = (e) => {
+      e.preventDefault();
+      const agora = Date.now();
+      if (agora - ultimo < 90 || !e.deltaY) return;
+      ultimo = agora;
+      const atual = Math.round(el.scrollTop / ITEM_H);
+      const alvo = Math.min(itens.length - 1, Math.max(0, atual + (e.deltaY > 0 ? 1 : -1)));
+      el.scrollTo({ top: alvo * ITEM_H, behavior: 'smooth' });
+    };
+    el.addEventListener('wheel', roda, { passive: false });
+    return () => el.removeEventListener('wheel', roda);
+  }, [itens.length]);
+
   return (
     <div className={styles.roda}>
       <div ref={ref} className={styles.rodaScroll} onScroll={onScroll}>
@@ -52,7 +69,7 @@ function Roda({ itens, valor, onPick }) {
               className={[styles.rodaItem, Math.round(dist) === 0 ? styles.rodaItemSel : ''].join(' ')}
               style={{
                 transform: `rotateX(${Math.max(-60, Math.min(60, -dist * 22))}deg)`,
-                opacity: 1 - abs * 0.28,
+                opacity: (1 - abs * 0.28) * (bloqueado?.(n) ? 0.3 : 1),
               }}>
               {String(n).padStart(2, '0')}
             </button>
@@ -64,7 +81,11 @@ function Roda({ itens, valor, onPick }) {
   );
 }
 
-export function TimePicker({ value, onChange }) {
+const paraMin = (v) => { if (!v) return null; const [a, b] = String(v).split(':'); return (parseInt(a, 10) || 0) * 60 + (parseInt(b, 10) || 0); };
+
+export function TimePicker({ value, onChange, disabled = false, min = null, max = null }) {
+  const lo = paraMin(min) ?? 0;
+  const hi = paraMin(max) ?? 1439;
   const [open, setOpen] = useState(false);
   const [pos,  setPos]  = useState({ top: 0, left: 0 });
   const [text, setText] = useState(value || '');
@@ -104,7 +125,9 @@ export function TimePicker({ value, onChange }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const emit = (hh, mm) => {
+  const emit = (hh0, mm0) => {
+    const t = Math.min(hi, Math.max(lo, hh0 * 60 + mm0));
+    const hh = Math.floor(t / 60), mm = t % 60;
     const v = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     onChange(v);
     setText(v);
@@ -117,7 +140,7 @@ export function TimePicker({ value, onChange }) {
     setText(v);
     if (dig.length === 4) {
       const hh = Number(dig.slice(0, 2)); const mm = Number(dig.slice(2));
-      if (hh <= 23 && mm <= 59) onChange(v);
+      if (hh <= 23 && mm <= 59) emit(hh, mm);
     }
   };
   // Ao sair do campo: completa o que dá (ex.: "9" → 09:00, "153" → 15:30) ou volta ao valor anterior.
@@ -137,7 +160,8 @@ export function TimePicker({ value, onChange }) {
         value={text}
         onChange={handleText}
         onBlur={handleBlur}
-        onClick={openDrop}
+        onClick={disabled ? undefined : openDrop}
+        disabled={disabled}
         inputMode="numeric"
         placeholder="HH:MM"
         maxLength={5}
@@ -151,9 +175,9 @@ export function TimePicker({ value, onChange }) {
           </div>
           <div className={styles.rodas} style={{ height: ITEM_H * VISIVEIS }}>
             <div className={styles.faixa} style={{ height: ITEM_H, top: ITEM_H * ((VISIVEIS - 1) / 2) }} />
-            <Roda itens={HOURS}   valor={h} onPick={(hh) => emit(hh, parse(atual.current).m)} />
+            <Roda itens={HOURS}   valor={h} bloqueado={(n) => n * 60 + 59 < lo || n * 60 > hi} onPick={(hh) => emit(hh, parse(atual.current).m)} />
             <span className={styles.timeSep}>:</span>
-            <Roda itens={MINUTES} valor={m} onPick={(mm) => emit(parse(atual.current).h, mm)} />
+            <Roda itens={MINUTES} valor={m} bloqueado={(n) => h * 60 + n < lo || h * 60 + n > hi} onPick={(mm) => emit(parse(atual.current).h, mm)} />
           </div>
           <div className={styles.passos}>
             <button type="button" className={styles.passo} onClick={() => emit((h + 1) % 24, m)} aria-label={tr('Mais uma hora')}><ChevronDown size={16} /></button>

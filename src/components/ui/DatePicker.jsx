@@ -460,7 +460,7 @@ export function DatePicker({
   }
 
   const popup = open && (
-    <div ref={popRef} className={[styles.pop, sobrio ? styles.sobrio : ''].join(' ')} style={popStyle}>
+    <div ref={popRef} data-datepicker-pop="" className={[styles.pop, sobrio ? styles.sobrio : ''].join(' ')} style={popStyle}>
       {calendarInner}
     </div>
   );

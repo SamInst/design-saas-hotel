@@ -261,3 +261,18 @@
   background: var(--vidro-bg) !important; box-shadow: var(--vidro-aro) !important; border: 0 !important;
   -webkit-backdrop-filter: var(--vidro-blur) !important; backdrop-filter: var(--vidro-blur) !important;
 }
+
+.pop.pop.sobrio, .pop.pop { min-width: 300px; padding: 16px; border-radius: 28px; animation: popIn 0.2s cubic-bezier(0.3, 1.5, 0.4, 1); }
+.pop .head { margin-bottom: 12px; }
+.pop .headBtn { border-radius: 999px; font-size: 15px; font-weight: 600; }
+.pop .nav, .pop.sobrio .nav { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--cell); color: var(--ink); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.65); }
+.pop .nav:hover, .pop.sobrio .nav:hover, .pop .headBtn:hover { background: var(--wash); color: var(--ink); }
+.pop .wday { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: uppercase; }
+.pop .day, .pop .smCell { border-radius: 50%; font-size: 14px; font-weight: 500; color: var(--ink); }
+.pop .smCell { border-radius: 16px; }
+.pop .day:hover:not(.dis):not(.sel):not(.inR), .pop .smCell:hover { background: var(--wash); color: var(--ink); }
+.pop .tod, .pop .tod.tod { background: none !important; color: rgb(var(--blue)) !important; font-weight: 700 !important; box-shadow: none; }
+.pop .sel, .pop .tod.sel, .pop .tod.tod.sel { background: rgb(var(--blue) / 0.92) !important; background-color: rgb(var(--blue) / 0.92) !important; color: #fff !important; border-radius: 50% !important; box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), 0 8px 16px -8px rgb(var(--blue) / 0.7) !important; }
+.pop .smActive { background: rgb(var(--blue) / 0.92) !important; border-radius: 16px; }
+.pop .rS, .pop .rE, .pop .inR { background-color: rgb(var(--blue) / 0.16) !important; color: var(--ink) !important; }
+.pop .hint { color: var(--soft); }

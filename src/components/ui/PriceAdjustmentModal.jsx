@@ -130,7 +130,7 @@ const modeHint = (key) => {
  * @param initial      estado inicial (use novoPrecoToState para reconstruir de um snapshot).
  * @param onApply      (result, raw) => void  — result de computeAdjustedTotal.
  */
-export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias = [], initial, onApply, allowDiaria = true, title = tr('Gerenciar Preços'), as: Wrap = Modal, lateral: lateralFn = null, comparador = null, wrapProps = {}, botaoAplicar = null }) {
+export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias = [], initial, onApply, allowDiaria = true, title = tr('Gerenciar Preços'), as: Wrap = Modal, glEstilos = null, glDica: GlDica = null, lateral: lateralFn = null, comparador = null, wrapProps = {}, botaoAplicar = null }) {
   const lateral = lateralFn || comparador;
   // Modos disponíveis. allowDiaria=false (ex.: ajuste de grupo) remove o "Por diária".
   const modeKeys = allowDiaria ? ['diaria', 'desconto', 'porcentagem'] : ['desconto', 'porcentagem'];
@@ -162,6 +162,62 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
   const fieldLabel =
     mode === 'porcentagem' ? tr('Porcentagem (%)') : mode === 'diaria' ? tr('Novo valor da diária (R$)') : tr('Valor (R$)');
 
+  const g = glEstilos;
+  const corpoGl = g && (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {comparador && comparador(result, { baseTotal, diff })}
+      <div className={g.glDatas}>
+        <div className={g.nrRotulo}><span>{tr('Tipo de ajuste')}{GlDica && <GlDica texto={tr('Desconto reduz o total; adicional aumenta. Não vale no modo "Por diária".')} />}</span>
+          <select aria-label={tr('Tipo de ajuste')} value={sign} disabled={signBloqueado} onChange={(e) => setSign(e.target.value)}>
+            <option value="desconto">{tr('Desconto (−)')}</option>
+            <option value="adicional">{tr('Adicional (+)')}</option>
+          </select>
+        </div>
+        <div className={g.nrRotulo}><span>{tr('Forma de ajuste')}{GlDica && <GlDica texto={tr(modeHint(mode))} />}</span>
+          <select aria-label={tr('Forma de ajuste')} value={mode} onChange={(e) => { setMode(e.target.value); setValue(''); }}>
+            {modeKeys.map((key) => <option key={key} value={key}>{modeLabel(key, sign)}</option>)}
+          </select>
+        </div>
+        {mode === 'diaria' && baseDiarias.length > 1 && (
+          <div className={g.nrRotulo}><span>{tr('Aplicar em')}</span>
+            <select aria-label={tr('Aplicar em')} value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+              <option value="todas">{tr('Todas as diárias')}</option>
+              <option value="especificas">{tr('Diárias específicas')}</option>
+            </select>
+          </div>
+        )}
+        {mode === 'diaria' && baseDiarias.length > 1 && alcance === 'especificas' && baseDiarias.map((d, i) => (
+          <label key={i} className={g.nrRotulo}>
+            <span>{tr('Diária')} {String(i + 1).padStart(2, '0')}</span>
+            <small>{fmtBRL(d.valor)}</small>
+            <input type="checkbox" checked={marcadas.has(i)} onChange={() => alternar(i)} />
+          </label>
+        ))}
+        <div className={g.nrRotulo}><span>{fieldLabel}</span>
+          {mode === 'porcentagem' ? (
+            <input className={g.glCampo} type="number" min="0" step="1" value={value} onChange={(e) => setValue(e.target.value)} placeholder={tr('Ex.: 10')} />
+          ) : (
+            <input className={g.glCampo} type="text" inputMode="numeric" value={value} onChange={(e) => setValue(maskBRL(e.target.value))} placeholder={tr('R$ 0,00')} />
+          )}
+        </div>
+      </div>
+      {mode === 'diaria' && numericValue > 0 && baseDiarias.length > 0 && (
+        <div className={g.glDatas}>
+          {baseDiarias.map((d, i) => {
+            if (selecionadas && !selecionadas.includes(i)) return null;
+            const novo = result.diarias?.[i]?.valor ?? 0;
+            return (
+              <div key={i} className={g.nrRotulo}>
+                <span>{tr('Diária')} {String(i + 1).padStart(2, '0')}</span>
+                <b><s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL(d.valor)}</s>{fmtBRL(novo)}</b>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <Wrap
       open={open}
@@ -192,7 +248,7 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
         </>
       )}
     >
-      <div className={styles.stack}>
+      {g ? corpoGl : <div className={styles.stack}>
         {comparador && comparador(result, { baseTotal, diff })}
         {/* Sinal: desconto / adicional — bloqueado no modo diária */}
         <div className={[styles.alcanceSeg, signBloqueado ? styles.alcanceSegOff : ''].join(' ')} role="tablist">
@@ -318,7 +374,7 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
             <span>{tr('Novo total')}</span><span>{fmtBRL(result.valorTotal)}</span>
           </div>
         </div>}
-      </div>
+      </div>}
     </Wrap>
   );
 }
