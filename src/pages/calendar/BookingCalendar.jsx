@@ -153,6 +153,7 @@ export const normalizeReserva = (r) => {
       // "1 Adulto(s) + Criança de 5 anos (gratuidade)" e quanto do valor saiu das crianças
       ocupacao:      d.ocupacao?.descricao ?? null,
       valorCriancas: d.ocupacao?.valor_criancas ?? null,
+      criancas:      d.ocupacao?.criancas ?? null,
       acrescimoSaz:  d.ocupacao?.acrescimo_sazonalidade ?? null,
     })),
     status:                  mapStatus(r),
@@ -257,6 +258,24 @@ const calcAge = (dob) => {
   if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
   return age;
 };
+const comCriancas = (guests, idades, ref) => {
+  if (!idades?.length || !ref) return guests;
+  const t = ref instanceof Date ? ref : new Date(`${ref}T00:00:00`);
+  return [...guests, ...idades.map((idade) => ({ dataNascimento: formatDate(new Date(t.getFullYear() - idade, t.getMonth(), t.getDate())) }))];
+};
+
+const criancasSemCadastro = (idades, guests, ref) => {
+  const resto = [...idades];
+  const t = ref ? new Date(`${ref}T00:00:00`) : new Date();
+  (guests ?? []).forEach((g) => {
+    const idade = idadeEm(g.dataNascimento, t);
+    if (idade == null || idade >= 18 || !resto.length) return;
+    const k = resto.indexOf(idade);
+    resto.splice(k >= 0 ? k : resto.length - 1, 1);
+  });
+  return resto;
+};
+
 const diariasTxt = (n) => tr('{{n}} diária{{v1}}', { n, v1: n !== 1 ? 's' : '' });
 
 /** Idade em uma data de referência (não hoje). Aceita yyyy-MM-dd ou dd/MM/yyyy. */
@@ -305,6 +324,7 @@ const detalhesDasDiarias = (diarias, hospedes, dataInicioIso) => {
     sazonalidade: d.sazonalidade ? { descricao: d.sazonalidade } : null,
     valor_final: d.valor ?? 0,
     valor_criancas: d.valorCriancas ?? null,
+    criancas: d.criancas ?? null,
     acrescimo_sazonalidade: d.acrescimoSaz ?? null,
     meia_diaria: !!d.meiaDiaria,
   }));
@@ -545,6 +565,33 @@ function LinhasDiarias({ grupos }) {
   ));
 }
 
+const adicionalMenor = (d) => (d?.valor_criancas > 0 ? d.valor_criancas : 0);
+const somaAdicional = (detalhes) => (detalhes ?? []).reduce((t, d) => t + adicionalMenor(d), 0);
+
+const temMenor = (detalhes) => (detalhes ?? []).some((d) => adicionalMenor(d) > 0 || /crian[çc]a/i.test(d?.descricao ?? ''));
+const linhasMenores = (detalhes) => {
+  const porMenor = new Map();
+  (detalhes ?? []).forEach((d) => {
+    const vistos = {};
+    (d?.criancas ?? []).forEach((c) => {
+      vistos[c.idade] = (vistos[c.idade] ?? 0) + 1;
+      const k = `${c.idade}#${vistos[c.idade]}`;
+      if (!porMenor.has(k)) porMenor.set(k, { k, idade: c.idade, valores: [] });
+      porMenor.get(k).valores.push(c.valor ?? 0);
+    });
+  });
+  const linha = (k, nome, valores) => {
+    const v = valores.filter((x) => x > 0);
+    const total = v.reduce((t, x) => t + x, 0);
+    const iguais = v.length > 1 && v.every((x) => Math.abs(x - v[0]) < 0.005);
+    return { k, rotulo: iguais ? `${nome} (${v.length}x ${fmtBRL(v[0])})` : nome, valor: total > 0 ? `+ ${fmtBRL(total)}` : tr('Gratuidade') };
+  };
+  if (porMenor.size) {
+    return [...porMenor.values()].map((m) => linha(m.k, `${tr('Menor de idade')} · ${m.idade === 0 ? tr('menos de 1 ano') : `${m.idade} ${m.idade === 1 ? tr('ano') : tr('anos')}`}`, m.valores));
+  }
+  return temMenor(detalhes) ? [linha('menores', tr('Adicional menor de idade'), (detalhes ?? []).map(adicionalMenor))] : [];
+};
+
 const somaMin = (hhmm, n) => { const [a, b] = String(hhmm || '12:00').split(':'); const t = Math.min(1439, (parseInt(a, 10) || 0) * 60 + (parseInt(b, 10) || 0) + n); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const caretNoFim = (e) => { const el = e.currentTarget; requestAnimationFrame(() => { const n = el.value.length; el.setSelectionRange(n, n); }); };
 
@@ -552,11 +599,11 @@ function LinhasDiariasGl({ grupos }) {
   return grupos.map((g, _i, todos) => (
     <div key={g.key} className={styles.glDiaBloco}>
       <div className={styles.glDiaLinha}>
-        <span>{[g.meia ? tr('Meia diária') : null, ocupComValorCriancas(g.hosp, g.criancas), g.qtd > 1 && !g.saz ? `${diariasTxt(g.qtd)} × ${fmtBRL(g.valor)}` : diariasTxt(g.qtd)].filter(Boolean).join(' · ')}</span>
+        <span>{[g.meia ? tr('Meia diária') : null, g.hosp, g.qtd > 1 && !g.saz ? `${diariasTxt(g.qtd)} × ${fmtBRL(g.valor - g.criancas)}` : diariasTxt(g.qtd)].filter(Boolean).join(' · ')}</span>
         {(todos.length > 1 || g.acr != null) && (
           <span className={g.saz ? styles.glDiaNovo : undefined}>
-            {g.acr != null && <s className={styles.rcDiariaOld}>{fmtBRL((g.valorOriginal - g.acr) * g.qtd)}</s>}
-            {fmtBRL(g.valor * g.qtd)}
+            {g.acr != null && <s className={styles.rcDiariaOld}>{fmtBRL((g.valorOriginal - g.criancas - g.acr) * g.qtd)}</s>}
+            {fmtBRL((g.valor - g.criancas) * g.qtd)}
           </span>
         )}
       </div>
@@ -1391,9 +1438,17 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   // ── Pending ops + dirty tracking ───────────────────────────────────────────
   // Each op: { type: 'addPessoa'|'removePessoa'|'addPagamento'|'cancelPagamento', ...data }
   const [pendingOps,   setPendingOps]   = useState([]);
-  const [edAddPessoa,  setEdAddPessoa]  = useState(false);
   const [editTipo,     setEditTipo]     = useState(reserva.tipoHospedagem ?? '');
   const [editTipoManual, setEditTipoManual] = useState(!!reserva.tipoHospedagem);
+  const [editActiveTab, setEditActiveTab] = useState(dragValues ? 'reserva' : 'dados');
+  const [editIdades,   setEditIdades]   = useState(reserva.idadesCriancas ?? []);
+  const [editObs,      setEditObs]      = useState(reserva.observacao ?? '');
+  const [ajOn,         setAjOn]         = useState(false);
+  const [ajSinal,      setAjSinal]      = useState('desconto');
+  const [ajModo,       setAjModo]       = useState('desconto');
+  const [ajValor,      setAjValor]      = useState('');
+  const ajNum   = ajModo === 'porcentagem' ? (Number(ajValor) || 0) : parseBRL(ajValor);
+  const editAdj = ajOn && ajNum > 0 ? { mode: ajModo, sign: ajSinal, value: ajNum } : null;
   const [pagRegistrado, setPagRegistrado] = useState(null);
   const [hasChanges,   setHasChanges]   = useState(false);
   const [showDiscard,  setShowDiscard]  = useState(false);
@@ -1577,7 +1632,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         fk_quarto:    parseInt(reserva.quarto),
         data_entrada: toBrDate(reserva.dataInicio),
         data_saida:   toBrDate(reserva.dataFim),
-        ...buildGuestCalcParams(pessoas),
+        ...buildGuestCalcParams(comCriancas(pessoas, reserva.idadesCriancas, reserva.dataInicio)),
         ...(reserva.tipoHospedagem ? { tipo_hospedagem: reserva.tipoHospedagem } : {}),
       }]);
       setAdjCalc(Array.isArray(res) ? res[0] : res);
@@ -1604,7 +1659,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       fk_quarto:    parseInt(reserva.quarto),
       data_entrada: toBrDate(reserva.dataInicio),
       data_saida:   toBrDate(reserva.dataFim),
-      ...buildGuestCalcParams(pessoas),
+      ...buildGuestCalcParams(comCriancas(pessoas, reserva.idadesCriancas, reserva.dataInicio)),
       ...(reserva.tipoHospedagem ? { tipo_hospedagem: reserva.tipoHospedagem } : {}),
     }]).then((res) => { if (!cancelled) setInfoCalc(Array.isArray(res) ? res[0] : res); })
       .catch(() => {})
@@ -2049,7 +2104,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       fk_quarto:    parseInt(reserva.quarto),
       data_entrada: toBrDate(reserva.dataInicio),
       data_saida:   toBrDate(reserva.dataFim),
-      ...buildGuestCalcParams(pessoas),
+      ...buildGuestCalcParams(comCriancas(pessoas, reserva.idadesCriancas, reserva.dataInicio)),
       ...(reserva.tipoHospedagem ? { tipo_hospedagem: reserva.tipoHospedagem } : {}),
     }]).then((res) => { if (!cancelled) setOrigCalc(Array.isArray(res) ? res[0] : res); })
       .catch(() => {});
@@ -2068,6 +2123,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const temMeiaEdit   = editMeia && !!editHoraMeia && editHoraMeia > editCatCheckout && !meiaBloqueada;
   const meiaMudou     = temMeiaEdit !== !!reserva.meiaDiaria || (temMeiaEdit && editHoraMeia !== horaMeiaOrig);
 
+  const idadesDaEdicao = (ref) => editActiveTab !== 'reserva' ? (reserva.idadesCriancas ?? [])
+    : criancasSemCadastro(editIdades, pessoas.filter((p) => !(reserva.hospedes ?? []).some((h) => h.id === p.id)), ref);
+
   useEffect(() => {
     if (!editing || !editQuarto[0] || !editCheckin || !editCheckout) return;
     let cancelled = false;
@@ -2079,7 +2137,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       fk_quarto:    parseInt(editQuarto[0]),
       data_entrada: brDate(editCheckin),
       data_saida:   brDate(editCheckout),
-      ...buildGuestCalcParams(pessoas),
+      ...buildGuestCalcParams(comCriancas(pessoas, idadesDaEdicao(formatDate(editCheckin)), editCheckin)),
       ...(tipoCalc ? { tipo_hospedagem: tipoCalc } : {}),
     }];
     // Mesma regra da criação: a meia diária é metade da noite do dia do check-out.
@@ -2102,6 +2160,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           ...noite,
           valor_final: meiaValor,
           valor_criancas: noite.valor_criancas != null ? noite.valor_criancas / 2 : null,
+          criancas: noite.criancas?.map((c) => ({ ...c, valor: c.valor / 2 })) ?? null,
           meia_diaria: true,
         }],
       });
@@ -2109,11 +2168,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       .catch(() => {})
       .finally(() => { if (!cancelled) setEditCalcLoading(false); });
     return () => { cancelled = true; };
-  }, [editing, editQuarto[0], editCheckin, editCheckout, pessoas, temMeiaEdit, editTipo]); // eslint-disable-line
+  }, [editing, editQuarto[0], editCheckin, editCheckout, pessoas, temMeiaEdit, editTipo, editIdades, editActiveTab]); // eslint-disable-line
 
   // ── Edit save (quarto/datas/obs) ──────────────────────────────────────────
   const [editSaving,    setEditSaving]    = useState(false);
-  const [editActiveTab, setEditActiveTab] = useState('dados');
   // Observação sai da edição: muda direto da view, pelo botão "Alterar observação".
   const [obsAberta, setObsAberta] = useState(false);
   const [obsTexto,  setObsTexto]  = useState('');
@@ -2169,6 +2227,41 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
 
   const hasChangedData = hasChangedDatesOrRoom || meiaMudou;
 
+  const carregaEdicao = () => {
+    const a = novoPrecoToState(reserva.novoPreco);
+    setEditIdades(reserva.idadesCriancas ?? []);
+    setEditObs(reserva.observacao ?? '');
+    setAjOn(!!a);
+    setAjSinal(a?.sign ?? 'desconto');
+    setAjModo(a?.mode ?? 'desconto');
+    setAjValor(!a ? '' : a.mode === 'porcentagem' ? String(a.value) : maskBRL(String(Math.round(a.value * 100))));
+  };
+  useEffect(() => { if (!sincronizando && !hasChanges) carregaEdicao(); }, [sincronizando]); // eslint-disable-line
+
+  const chaveAjuste = (a) => (a ? `${a.mode}|${a.mode === 'diaria' ? '' : a.sign}|${a.value}` : '');
+  const reservaMudou = hasChangedData
+    || JSON.stringify(editIdades) !== JSON.stringify(reserva.idadesCriancas ?? [])
+    || editObs.trim() !== (reserva.observacao ?? '').trim()
+    || chaveAjuste(editAdj) !== chaveAjuste(novoPrecoToState(reserva.novoPreco));
+  useEffect(() => {
+    if (editing && editActiveTab === 'reserva' && reservaMudou) setHasChanges(true);
+  }, [editing, editActiveTab, reservaMudou]);
+
+  const abrirEdicaoReserva = () => {
+    setAcoesOpen(false);
+    discardPendingOps();
+    carregaEdicao();
+    setEditQuarto([String(reserva.quarto)]);
+    setEditCheckin(new Date(reserva.dataInicio + 'T00:00:00'));
+    setEditCheckout(new Date(reserva.dataFim + 'T00:00:00'));
+    setEditMeia(!!reserva.meiaDiaria);
+    setEditHoraMeia(horaMeiaOrig);
+    setOrigCalc(null);
+    setShowPayModal(false);
+    setEditActiveTab('reserva');
+    setEditing(true);
+  };
+
   // Sem arraste: o primeiro cálculo da edição vira o "antes", desde que quarto,
   // datas e pessoas ainda sejam os da reserva.
   useEffect(() => {
@@ -2193,7 +2286,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     </button>
   ) : null;
 
-  // Tornar titular / remover ficam sempre à mostra; na view, usar um deles já abre a edição de pessoas para salvar.
   const abreEdicaoPessoas = () => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); };
   const acoesPessoa = (h) => (
     <div className={styles.rvAcompAcoes}>
@@ -2310,7 +2402,8 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       : [];
     const valPersistidas = valGravadas.length > 0;
     const valDetalhes    = meiaPorUltimo(valPersistidas ? valGravadas : (editCalc?.detalhes ?? []));
-    const valAdj         = reserva.novoPreco ? novoPrecoToState(reserva.novoPreco) : null;
+    const unico          = editActiveTab === 'reserva';
+    const valAdj         = unico ? editAdj : reserva.novoPreco ? novoPrecoToState(reserva.novoPreco) : null;
     const valBaseDiarias = valDetalhes.map((d) => ({ valor: d.valor_final ?? 0 }));
     const valBaseTotal   = valBaseDiarias.reduce((acc, d) => acc + d.valor, 0);
     const valAdjResult   = (valAdj && !(valAdj.mode === 'diaria' && valPersistidas))
@@ -2606,17 +2699,292 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     // Experimental: no painel a edição abre dentro da própria view, e o resumo
     // financeiro fica na janela flutuante à esquerda, acompanhando cada alteração.
     const tituloEdicao = editActiveTab === 'pessoas' ? tr('Editar pessoas')
-      : editActiveTab === 'pagamentos' ? tr('Editar pagamentos') : tr('Editar diárias');
+      : editActiveTab === 'pagamentos' ? tr('Editar pagamentos') : unico ? tr('Editar reserva') : tr('Editar diárias');
+
+    const pessoasEd = () => {
+          const editavel = reserva.status !== 'hospedado' && reserva.status !== 'finalizado' && reserva.status !== 'orcamento' && reserva.status !== 'cancelado';
+          const orcPessoas = reserva.status === 'orcamento' ? (reserva.pessoasOrcamento ?? []) : [];
+          const lista = orcPessoas.length > 0 ? orcPessoas : pessoas;
+
+          // Resultados em caixa flutuante, como no picker do assistente.
+          const dropdown = showPessoaDrop && createPortal(
+            <div ref={pessoaDropRef} className={styles.searchResultsList}
+              style={{ ...pessoaDropStyle, boxShadow: '0 8px 24px rgba(0,0,0,0.18)', display: 'flex', flexDirection: 'column', overflowY: 'hidden' }}>
+              {pendingPessoa ? (
+                <>
+                  <div className={styles.companionHeader}>
+                    <button className={styles.companionBack} onClick={() => setPendingPessoa(null)}><ChevronLeft size={12} /> {tr('Voltar')}</button>
+                  </div>
+                  <div style={{ overflowY: 'auto', flex: 1 }}>
+                    <div className={styles.companionRow}>
+                      <div className={[styles.companionCheck, styles.companionChecked].join(' ')}><Check size={11} /></div>
+                      <div className={styles.companionInfo}>
+                        <span className={styles.companionName}>{pendingPessoa.titular.nome}</span>
+                        {pendingPessoa.titular.cpf && <span className={styles.companionMeta}>{fmtCpf(pendingPessoa.titular.cpf)}</span>}
+                      </div>
+                      <span className={styles.titularChip}>{tr('Titular')}</span>
+                    </div>
+                    {pendingPessoa.titular.acompanhantes.map((a) => (
+                      <div key={a.id}
+                        className={[styles.companionRow, a.bloqueado ? styles.searchResultBlocked : styles.companionRowClickable].join(' ')}
+                        onClick={() => !a.bloqueado && togglePendingAcomp(a.id)}>
+                        <div className={[styles.companionCheck, pendingPessoa.selected.has(a.id) ? styles.companionChecked : ''].join(' ')}>
+                          {pendingPessoa.selected.has(a.id) && <Check size={11} />}
+                        </div>
+                        <div className={styles.companionInfo}>
+                          <span className={styles.companionName}>{a.nome}</span>
+                          {a.cpf && <span className={styles.companionMeta}>{fmtCpf(a.cpf)}{a.idade ? tr(' · {{idade}} anos', { idade: a.idade }) : ''}</span>}
+                        </div>
+                        {a.bloqueado && <span className={styles.blockedChip}>{tr('Bloqueado')}</span>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className={styles.companionActions}>
+                    <button className={styles.companionBtnSecondary} onClick={() => confirmAddPessoas(false)}>{tr('Só o titular')}</button>
+                    <button className={styles.companionBtnPrimary} onClick={() => confirmAddPessoas(true)}>{tr('Adicionar →')}</button>
+                  </div>
+                </>
+              ) : (
+                <div style={{ overflowY: 'auto', flex: 1 }}>
+                  {pessoaResults.map((p) => (
+                    <div key={p.id}
+                      className={[styles.searchResultItem, p.bloqueado ? styles.searchResultBlocked : ''].join(' ')}
+                      onClick={() => !p.bloqueado && handlePessoaResultClick(p)}>
+                      <div className={styles.searchResultName}>{p.nome}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {p.cpf && <div className={styles.hospedeCpf}>{fmtCpf(p.cpf)}</div>}
+                        {p.acompanhantes?.length > 0 && !p.bloqueado && <span className={styles.companionCountChip}>{p.acompanhantes.length} {tr('acomp.')}</span>}
+                        {p.bloqueado && <span className={styles.blockedChip}>{tr('Bloqueado')}</span>}
+                      </div>
+                      <ChevronRight size={13} className={styles.addIcon} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>,
+            document.body
+          );
+
+          const buscaPessoa = editavel && (
+            <div className={styles.gpBusca}>
+              <div ref={pessoaWrapRef} className={styles.hospSearchWrap}>
+                {pessoaSearching
+                  ? <Loader2 size={13} className={[styles.hospSearchIcon, styles.spin].join(' ')} />
+                  : <Search size={13} className={styles.hospSearchIcon} />}
+                <div className={styles.hospInputInner}>
+                  <input className={styles.hospInlineInput} placeholder={tr('Buscar hóspede...')}
+                    value={pessoaQuery} onChange={(e) => handlePessoaQuery(e.target.value)} />
+                </div>
+                {pessoaQuery && (
+                  <button type="button" className={styles.gpSearchClear} aria-label={tr('Fechar')}
+                    onClick={() => { setPessoaQuery(''); setPessoaResults([]); setPendingPessoa(null); }}>
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+
+          if (inline || unico) {
+            const busca = editavel && (
+              <div className="busca-linha busca-cheia" data-texto={pessoaQuery ? '' : undefined}>
+                <div ref={pessoaWrapRef} className={styles.glBuscaCheia} data-busca="">
+                  {pessoaSearching
+                    ? <Loader2 size={18} className={styles.spin} aria-hidden="true" />
+                    : <Search size={18} aria-hidden="true" />}
+                  <input type="search" autoFocus={!unico} value={pessoaQuery} placeholder={tr('Buscar hóspede...')} aria-label={tr('Buscar hóspede...')}
+                    onChange={(e) => handlePessoaQuery(e.target.value)} />
+                  <BuscaFechar onLimpar={() => { setPessoaQuery(''); setPessoaResults([]); setPendingPessoa(null); }} />
+                </div>
+              </div>
+            );
+            const temTitular = lista.some((h) => h.titular === true);
+            const podeMexer  = editavel && orcPessoas.length === 0;
+            return (
+              <div className={styles.edAba}>
+                {busca}
+                {editavel && (
+                  <div className={styles.glDatas}>
+                    <div className={styles.nrRotulo}>
+                      <span>{tr('Tipo de hospedagem')}<Dica texto={tr('O tipo de hospedagem vale só para os adultos. As crianças são calculadas à parte, pelas regras da categoria do quarto.')} /></span>
+                      <select aria-label={tr('Tipo de hospedagem')} value={editTipo} onChange={(e) => handleSetTipo(e.target.value)}>
+                        <option value="">{tr('Selecione...')}</option>
+                        {opcoesTipo(tiposDoQuarto(categorias, unico ? Number(editQuarto[0]) : reserva.quarto), editTipo).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </div>
+                    {unico && (
+                      <div className={styles.nrRotulo}>
+                        <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
+                        <div className={styles.glStep}>
+                          <button type="button" disabled={!editIdades.length} onClick={() => setEditIdades((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</button>
+                          <b>{editIdades.length}</b>
+                          <button type="button" disabled={editIdades.length >= 20} onClick={() => setEditIdades((l) => [...l, 0])} aria-label={tr('Aumentar')}>+</button>
+                        </div>
+                      </div>
+                    )}
+                    {unico && editIdades.map((idade, i) => (
+                      <div key={i} className={styles.nrRotulo}>
+                        <span>{tr('Idade da criança {{n}}', { n: i + 1 })}</span>
+                        <select aria-label={tr('Idade da criança {{n}}', { n: i + 1 })} value={idade}
+                          onChange={(e) => setEditIdades((l) => l.map((x, k) => (k === i ? Number(e.target.value) : x)))}>
+                          {Array.from({ length: 18 }, (_, a) => (
+                            <option key={a} value={a}>{a === 0 ? tr('Menos de 1 ano') : `${a} ${a === 1 ? tr('ano') : tr('anos')}`}</option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {lista.length === 0 ? (
+                  <div className={styles.pagEmpty}>{tr('Sem hóspedes vinculados')}</div>
+                ) : (
+                  (() => {
+                    const linhaP = (h, i) => {
+                      const tit  = h.titular === true || (!temTitular && i === 0);
+                      return (
+                        <div key={h.id ?? i} className={styles.nrRotulo}>
+                          <span>{h.nome}</span>
+                          <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
+                          {tit || !podeMexer ? (
+                            <span className={[styles.nrEstrela, tit ? styles.nrEstrelaOn : ''].join(' ')} title={tit ? tr('Titular') : undefined} role="img" aria-label={tit ? tr('Titular') : ''}>
+                              <Star size={18} fill={tit ? 'currentColor' : 'none'} />
+                            </span>
+                          ) : (
+                            <BalaoConfirma className={[styles.nrEstrela, styles.nrEstrelaApagada].join(' ')} label={<Star size={18} />} confirmar={tr('Trocar titular')}
+                              mensagem={<>{tr('Tornar')} <b>{h.nome}</b> {tr('o titular da reserva?')}</>}
+                              onConfirm={() => handleSetTitular(h.id)} />
+                          )}
+                          {!tit && podeMexer ? (
+                            <BalaoConfirma className={styles.nrLixo} label={<Trash2 size={16} />} confirmar={tr('Remover')} perigo
+                              mensagem={<>{tr('Remover')} <b>{h.nome}</b> {tr('desta reserva?')}</>}
+                              onConfirm={() => handleRemovePessoa(h.id)} />
+                          ) : null}
+                        </div>
+                      );
+                    };
+                    const idxTit = Math.max(0, lista.findIndex((h) => h.titular === true));
+                    const titP = lista[idxTit];
+                    const acompP = lista.filter((_, i) => i !== idxTit);
+                    return (
+                      <>
+                        <div className={styles.glDatas}>{linhaP(titP, idxTit)}</div>
+                        {acompP.length > 0 && <h3 className={styles.glCab}>{acompP.length > 1 ? tr('Acompanhantes') : tr('Acompanhante')}</h3>}
+                        {acompP.length > 0 && <div className={styles.glDatas}>{acompP.map((h) => linhaP(h, lista.indexOf(h)))}</div>}
+                      </>
+                    );
+                  })()
+                )}
+                {dropdown}
+              </div>
+            );
+          }
+
+          return (
+          <div className={styles.detailBody}>
+            {/* Valores — adicionar ou remover pessoa recalcula as diárias */}
+            {renderComparador([
+              linhaCmp(tr('Hóspedes'), String(pessoas.length - nAddPes + nRemPes), String(pessoas.length)),
+              ...linhasValores(false),
+            ])}
+
+            {/* Hóspedes — mesma lista do modal de visualização */}
+            <div className={styles.rcCard}>
+              <div className={styles.rcSection}>
+                <div className={styles.rcSectionHead}>
+                  <span className={styles.rcSectionLabel}>{tr('Hóspedes')}</span>
+                </div>
+                {/* Busca — campo do assistente, resultados flutuantes */}
+                {buscaPessoa}
+                {lista.length === 0 ? (
+                  <div className={styles.pagEmpty}>{tr('Sem hóspedes vinculados')}</div>
+                ) : <HospedesResumo lista={lista} acoesTitular={contatoTitular} acoesAcomp={editavel && orcPessoas.length === 0 ? acoesPessoa : null}
+                      rotuloTitular={reserva.status === 'solicitacao' ? tr('Solicitante') : tr('Titular')} />}
+              </div>
+              {editavel && (
+                <div className={[styles.rcSection, styles.rcSectionNoLine, styles.criarTipoHosp].join(' ')}>
+                  <span className={styles.rcSectionLabel}>{tr('Tipo de hospedagem')}</span>
+                  <Select value={editTipo} className={!editTipo ? styles.criarTipoVazio : ''} onChange={(e) => handleSetTipo(e.target.value)}>
+                    <option value="">{tr('Selecione...')}</option>
+                    {opcoesTipo(tiposDoQuarto(categorias, reserva.quarto), editTipo).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            {dropdown}
+          </div>
+          );
+    };
+
+    const salvarReserva = async () => {
+      setSaving(true);
+      try {
+        const idsDe = (tipo) => pendingOps.filter((o) => o.type === tipo).map((o) => o.pessoaId);
+        if (idsDe('addPessoa').length) await hospedagemApi.adicionarPessoas(reserva.id, idsDe('addPessoa'));
+        if (idsDe('removePessoa').length) await hospedagemApi.removerPessoas(reserva.id, idsDe('removePessoa'));
+        const titularOp = [...pendingOps].reverse().find((o) => o.type === 'setTitular');
+        if (titularOp) await hospedagemApi.definirTitular(reserva.id, titularOp.pessoaId);
+
+        const catEd   = categorias.find((c) => (c.quartos || []).map(String).includes(String(editQuarto[0])));
+        const chegada = (reserva.chegadaPrevista || '').split(' ')[1]?.slice(0, 5) || catEd?.checkin || '14:00';
+        const entrada = formatDate(editCheckin);
+        await reservaApi.editar(reserva.id, {
+          quarto_id:          parseInt(editQuarto[0]),
+          status:             'RESERVA_ATIVA',
+          data_hora_checkin:  `${toBrDate(entrada)} ${chegada}`,
+          data_hora_checkout: `${toBrDate(formatDate(editCheckout))} ${catEd?.checkout || '12:00'}`,
+          observacao:         editObs.trim(),
+          hora_saida_meia_diaria: temMeiaEdit ? editHoraMeia : null,
+          idades_criancas:    idadesDaEdicao(entrada),
+          valor_total:        totalNovo,
+          ...(editTipo ? { tipo_hospedagem: editTipo } : {}),
+        });
+
+        let atual = normalizeReserva(await hospedagemApi.buscarPorId(reserva.id));
+        // As diárias são recalculadas no preço de tabela: o ajuste vai por cima das novas.
+        const novas = (atual.diarias ?? []).filter((d) => d.id != null).map((d) => ({ id: d.id, valor: d.valor ?? 0 }));
+        if (novas.length && (editAdj || reserva.novoPreco)) {
+          const base = novas.reduce((t, d) => t + d.valor, 0);
+          const res  = computeAdjustedTotal({ baseTotal: base, baseDiarias: novas, ...(editAdj ?? {}) });
+          await hospedagemApi.gerenciarPreco(reserva.id, { ...res.requestFields, valor_total: res.valorTotal, diarias: res.diarias ?? undefined });
+          atual = normalizeReserva(await hospedagemApi.buscarPorId(reserva.id));
+        }
+        onSync?.(atual);
+        setPessoas(atual.hospedes ?? []);
+        setPagamentos(atual.pagamentos ?? []);
+        setPendingOps([]);
+        setHasChanges(false);
+        setInfoCalc(null);
+        setEditing(false);
+        setEditActiveTab('dados');
+        onNotify?.(tr('Reserva atualizada!'));
+      } catch (e) {
+        onNotify?.(e?.message ?? tr('Erro ao salvar alterações.'), 'error');
+      } finally {
+        setSaving(false);
+      }
+    };
+
+    const rodapeUnico = (
+      <div className={[styles.footerRight, styles.edRodape].join(' ')}>
+        <Button variant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</Button>
+        <Button variant="primary" disabled={saving || !hasChanges || !canSave || editCalcLoading} onClick={salvarReserva}>
+          {saving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar alterações')}
+        </Button>
+      </div>
+    );
 
     const conteudoEdicao = (
         <div className={[styles.detailTabContent, editActiveTab !== 'dados' ? styles.detailTabContentAuto : ''].join(' ')}>
-        {editActiveTab === 'dados' && inline && (
+        {(unico || (editActiveTab === 'dados' && inline)) && (
           <div className={styles.edAba}>
-            <div className={styles.gvAbaHead}>
-              <h2>{tr('Editar diárias')}</h2>
-              <span>{diasNovos}</span>
-              {!valPersistidas && editCalcLoading && <Loader2 size={13} className={styles.spin} />}
-            </div>
+            {unico ? <h3 className={styles.glCab}>{tr('Hospedagem')}</h3> : (
+              <div className={styles.gvAbaHead}>
+                <h2>{tr('Editar diárias')}</h2>
+                <span>{diasNovos}</span>
+                {!valPersistidas && editCalcLoading && <Loader2 size={13} className={styles.spin} />}
+              </div>
+            )}
             <div className={styles.glDatas}>
               <div className={styles.nrRotulo}>
                 <span>{tr('Entrada')}<Dica texto={tr('Mudar as datas recalcula as diárias e os valores da reserva.')} /></span>
@@ -2661,6 +3029,14 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               </small>
             )}
 
+            {unico && (
+              <>
+                <h3 className={styles.glCab}>{tr('Hóspedes')}</h3>
+                {pessoasEd()}
+                <h3 className={styles.glCab}>{tr('Diárias')}{editCalcLoading && <Loader2 size={13} className={styles.spin} />}</h3>
+              </>
+            )}
+
             {valDetalhesComAnterior.length === 0 ? (
               <div className={styles.pagEmpty}>{editCalcLoading ? tr('Calculando…') : tr('Sem diárias para o período.')}</div>
             ) : (
@@ -2668,8 +3044,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 {valDetalhesComAnterior.map((d, i, arr) => {
                   const ini   = addDaysStr(editCheckin ? formatDate(editCheckin) : reserva.dataInicio, i);
                   const orig  = d.valor_final ?? 0;
-                  const valor = valIsDiariaAdj ? valDiariaValor : orig;
-                  const antes = valIsDiariaAdj ? orig : d._valorAnterior;
+                  const menor = valIsDiariaAdj ? 0 : adicionalMenor(d);
+                  const valor = valIsDiariaAdj ? valDiariaValor : orig - menor;
+                  const antes = valIsDiariaAdj ? orig : d._valorAnterior != null ? d._valorAnterior - menor : d._valorAnterior;
                   const mudou = antes != null && Math.abs(antes - valor) >= 0.005;
                   const per   = periodoDiaria(d.descricao);
                   const primeira = i === 0 && arr.length > 1 && podeCheckinDepois;
@@ -2679,7 +3056,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                     <div key={i} className={styles.nrRotulo}>
                       <span>
                         {String(i + 1).padStart(2, '0')} · {periodo}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
-                        {(() => { const o = ocupComValorCriancas(descricaoHospedes(d.descricao), d.valor_criancas > 0 ? d.valor_criancas : 0); return o ? <small style={{ display: 'block', marginTop: 3, color: 'var(--soft)', fontSize: 12 }}>{o}</small> : null; })()}
+                        {(() => { const o = descricaoHospedes(d.descricao); return o ? <small style={{ display: 'block', marginTop: 3, color: 'var(--soft)', fontSize: 12 }}>{o}</small> : null; })()}
                         {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
                       </span>
                       <b>{mudou && <s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL(antes)}</s>}{fmtBRL(valor)}</b>
@@ -2692,6 +3069,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                     </div>
                   );
                 })}
+                {!valIsDiariaAdj && linhasMenores(valDetalhes).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
                 {valAdj && !valIsDiariaAdj && Math.abs(valDiff) >= 0.005 && (
                   <div className={styles.nrRotulo}>
                     <span>{describeAdjustment(valAdj)}</span>
@@ -2701,6 +3079,45 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 )}
                 <div className={styles.nrRotulo}><span>{tr('Total')}</span><b>{fmtBRL(totalNovo)}</b>{valDetalhesComAnterior.length > 1 && (podeCheckinDepois || podeCheckoutAntes) && <span style={{ width: 44, flex: 'none' }} />}</div>
               </div>
+            )}
+
+            {unico && (
+              <>
+                <div className={styles.glDatas}>
+                  <label className={styles.nrRotulo}>
+                    <span>{tr('Alterar valor')}</span>
+                    <input type="checkbox" checked={ajOn} onChange={(e) => { setAjOn(e.target.checked); if (!e.target.checked) setAjValor(''); }} />
+                  </label>
+                  {ajOn && (
+                    <>
+                      <div className={styles.nrRotulo}><span>{tr('Tipo')}</span>
+                        <select aria-label={tr('Tipo')} value={ajSinal} disabled={ajModo === 'diaria'} onChange={(e) => setAjSinal(e.target.value)}>
+                          <option value="desconto">{tr('Desconto (−)')}</option>
+                          <option value="adicional">{tr('Adicional (+)')}</option>
+                        </select>
+                      </div>
+                      <div className={styles.nrRotulo}><span>{tr('Forma')}</span>
+                        <select aria-label={tr('Forma')} value={ajModo} onChange={(e) => { setAjModo(e.target.value); setAjValor(''); }}>
+                          <option value="desconto">{tr('Valor (R$)')}</option>
+                          <option value="porcentagem">{tr('Porcentagem (%)')}</option>
+                          <option value="diaria">{tr('Novo valor da diária (R$)')}</option>
+                        </select>
+                      </div>
+                      <div className={styles.nrRotulo}><span>{ajModo === 'porcentagem' ? tr('Porcentagem (%)') : tr('Valor')}</span>
+                        {ajModo === 'porcentagem'
+                          ? <input className={styles.glCampo} type="number" min="0" step="1" placeholder={tr('Ex.: 10')} value={ajValor} onChange={(e) => setAjValor(e.target.value)} />
+                          : <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={ajValor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setAjValor(maskBRL(e.target.value))} />}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <h3 className={styles.glCab}>{tr('Observação')}</h3>
+                <div className={styles.bkObsBloco}>
+                  <label className={styles.bkObs}>
+                    <textarea rows={3} data-busca="" aria-label={tr('Observação')} placeholder={tr('Observação sobre a reserva')} value={editObs} onChange={(e) => setEditObs(e.target.value)} />
+                  </label>
+                </div>
+              </>
             )}
           </div>
         )}
@@ -2776,192 +3193,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           </div>
         )}
 
-        {/* ── Pessoas tab ── */}
-        {editActiveTab === 'pessoas' && (() => {
-          const editavel = reserva.status !== 'hospedado' && reserva.status !== 'finalizado' && reserva.status !== 'orcamento' && reserva.status !== 'cancelado';
-          const orcPessoas = reserva.status === 'orcamento' ? (reserva.pessoasOrcamento ?? []) : [];
-          const lista = orcPessoas.length > 0 ? orcPessoas : pessoas;
-
-          // Resultados em caixa flutuante, como no picker do assistente.
-          const dropdown = showPessoaDrop && createPortal(
-            <div ref={pessoaDropRef} className={styles.searchResultsList}
-              style={{ ...pessoaDropStyle, boxShadow: '0 8px 24px rgba(0,0,0,0.18)', display: 'flex', flexDirection: 'column', overflowY: 'hidden' }}>
-              {pendingPessoa ? (
-                <>
-                  <div className={styles.companionHeader}>
-                    <button className={styles.companionBack} onClick={() => setPendingPessoa(null)}><ChevronLeft size={12} /> {tr('Voltar')}</button>
-                  </div>
-                  <div style={{ overflowY: 'auto', flex: 1 }}>
-                    <div className={styles.companionRow}>
-                      <div className={[styles.companionCheck, styles.companionChecked].join(' ')}><Check size={11} /></div>
-                      <div className={styles.companionInfo}>
-                        <span className={styles.companionName}>{pendingPessoa.titular.nome}</span>
-                        {pendingPessoa.titular.cpf && <span className={styles.companionMeta}>{fmtCpf(pendingPessoa.titular.cpf)}</span>}
-                      </div>
-                      <span className={styles.titularChip}>{tr('Titular')}</span>
-                    </div>
-                    {pendingPessoa.titular.acompanhantes.map((a) => (
-                      <div key={a.id}
-                        className={[styles.companionRow, a.bloqueado ? styles.searchResultBlocked : styles.companionRowClickable].join(' ')}
-                        onClick={() => !a.bloqueado && togglePendingAcomp(a.id)}>
-                        <div className={[styles.companionCheck, pendingPessoa.selected.has(a.id) ? styles.companionChecked : ''].join(' ')}>
-                          {pendingPessoa.selected.has(a.id) && <Check size={11} />}
-                        </div>
-                        <div className={styles.companionInfo}>
-                          <span className={styles.companionName}>{a.nome}</span>
-                          {a.cpf && <span className={styles.companionMeta}>{fmtCpf(a.cpf)}{a.idade ? tr(' · {{idade}} anos', { idade: a.idade }) : ''}</span>}
-                        </div>
-                        {a.bloqueado && <span className={styles.blockedChip}>{tr('Bloqueado')}</span>}
-                      </div>
-                    ))}
-                  </div>
-                  <div className={styles.companionActions}>
-                    <button className={styles.companionBtnSecondary} onClick={() => confirmAddPessoas(false)}>{tr('Só o titular')}</button>
-                    <button className={styles.companionBtnPrimary} onClick={() => confirmAddPessoas(true)}>{tr('Adicionar →')}</button>
-                  </div>
-                </>
-              ) : (
-                <div style={{ overflowY: 'auto', flex: 1 }}>
-                  {pessoaResults.map((p) => (
-                    <div key={p.id}
-                      className={[styles.searchResultItem, p.bloqueado ? styles.searchResultBlocked : ''].join(' ')}
-                      onClick={() => !p.bloqueado && handlePessoaResultClick(p)}>
-                      <div className={styles.searchResultName}>{p.nome}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {p.cpf && <div className={styles.hospedeCpf}>{fmtCpf(p.cpf)}</div>}
-                        {p.acompanhantes?.length > 0 && !p.bloqueado && <span className={styles.companionCountChip}>{p.acompanhantes.length} {tr('acomp.')}</span>}
-                        {p.bloqueado && <span className={styles.blockedChip}>{tr('Bloqueado')}</span>}
-                      </div>
-                      <ChevronRight size={13} className={styles.addIcon} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>,
-            document.body
-          );
-
-          const buscaPessoa = editavel && (
-            <div className={styles.gpBusca}>
-              <div ref={pessoaWrapRef} className={styles.hospSearchWrap}>
-                {pessoaSearching
-                  ? <Loader2 size={13} className={[styles.hospSearchIcon, styles.spin].join(' ')} />
-                  : <Search size={13} className={styles.hospSearchIcon} />}
-                <div className={styles.hospInputInner}>
-                  <input className={styles.hospInlineInput} placeholder={tr('Buscar hóspede...')} autoFocus={inline}
-                    value={pessoaQuery} onChange={(e) => handlePessoaQuery(e.target.value)} />
-                </div>
-                {(pessoaQuery || inline) && (
-                  <button type="button" className={styles.gpSearchClear} aria-label={tr('Fechar')}
-                    onClick={() => { setPessoaQuery(''); setPessoaResults([]); setPendingPessoa(null); setEdAddPessoa(false); }}>
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-
-          if (inline) {
-            const temTitular = lista.some((h) => h.titular === true);
-            const podeMexer  = editavel && orcPessoas.length === 0;
-            return (
-              <div className={styles.edAba}>
-                {lista.length === 0 ? (
-                  <div className={styles.pagEmpty}>{tr('Sem hóspedes vinculados')}</div>
-                ) : (
-                  (() => {
-                    const linhaP = (h, i) => {
-                      const tit  = h.titular === true || (!temTitular && i === 0);
-                      return (
-                        <div key={h.id ?? i} className={styles.nrRotulo}>
-                          <span>{h.nome}</span>
-                          <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
-                          {tit || !podeMexer ? (
-                            <span className={[styles.nrEstrela, tit ? styles.nrEstrelaOn : ''].join(' ')} title={tit ? tr('Titular') : undefined} role="img" aria-label={tit ? tr('Titular') : ''}>
-                              <Star size={18} fill={tit ? 'currentColor' : 'none'} />
-                            </span>
-                          ) : (
-                            <BalaoConfirma className={[styles.nrEstrela, styles.nrEstrelaApagada].join(' ')} label={<Star size={18} />} confirmar={tr('Trocar titular')}
-                              mensagem={<>{tr('Tornar')} <b>{h.nome}</b> {tr('o titular da reserva?')}</>}
-                              onConfirm={() => handleSetTitular(h.id)} />
-                          )}
-                          {!tit && podeMexer ? (
-                            <BalaoConfirma className={styles.nrLixo} label={<Trash2 size={16} />} confirmar={tr('Remover')} perigo
-                              mensagem={<>{tr('Remover')} <b>{h.nome}</b> {tr('desta reserva?')}</>}
-                              onConfirm={() => handleRemovePessoa(h.id)} />
-                          ) : <span style={{ width: 44, flex: 'none' }} />}
-                        </div>
-                      );
-                    };
-                    const idxTit = Math.max(0, lista.findIndex((h) => h.titular === true));
-                    const titP = lista[idxTit];
-                    const acompP = lista.filter((_, i) => i !== idxTit);
-                    return (
-                      <>
-                        <div className={styles.glDatas}>{linhaP(titP, idxTit)}</div>
-                        {acompP.length > 0 && <h3 className={styles.glCab}>{acompP.length > 1 ? tr('Acompanhantes') : tr('Acompanhante')}</h3>}
-                        {acompP.length > 0 && <div className={styles.glDatas}>{acompP.map((h) => linhaP(h, lista.indexOf(h)))}</div>}
-                      </>
-                    );
-                  })()
-                )}
-                {editavel && (edAddPessoa ? buscaPessoa : (
-                  <button type="button" className={styles.edAdd} onClick={() => setEdAddPessoa(true)}>
-                    <Plus size={15} /> {tr('Adicionar pessoa')}
-                  </button>
-                ))}
-                {editavel && (
-                  <div className={styles.glDatas}>
-                    <div className={styles.nrRotulo}>
-                      <span>{tr('Tipo de hospedagem')}</span>
-                      <select aria-label={tr('Tipo de hospedagem')} value={editTipo} onChange={(e) => handleSetTipo(e.target.value)}>
-                        <option value="">{tr('Selecione...')}</option>
-                        {opcoesTipo(tiposDoQuarto(categorias, reserva.quarto), editTipo).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                      </select>
-                    </div>
-                  </div>
-                )}
-                {dropdown}
-              </div>
-            );
-          }
-
-          return (
-          <div className={styles.detailBody}>
-            {/* Valores — adicionar ou remover pessoa recalcula as diárias */}
-            {renderComparador([
-              linhaCmp(tr('Hóspedes'), String(pessoas.length - nAddPes + nRemPes), String(pessoas.length)),
-              ...linhasValores(false),
-            ])}
-
-            {/* Hóspedes — mesma lista do modal de visualização */}
-            <div className={styles.rcCard}>
-              <div className={styles.rcSection}>
-                <div className={styles.rcSectionHead}>
-                  <span className={styles.rcSectionLabel}>{tr('Hóspedes')}</span>
-                </div>
-                {/* Busca — campo do assistente, resultados flutuantes */}
-                {buscaPessoa}
-                {lista.length === 0 ? (
-                  <div className={styles.pagEmpty}>{tr('Sem hóspedes vinculados')}</div>
-                ) : <HospedesResumo lista={lista} acoesTitular={contatoTitular} acoesAcomp={editavel && orcPessoas.length === 0 ? acoesPessoa : null}
-                      rotuloTitular={reserva.status === 'solicitacao' ? tr('Solicitante') : tr('Titular')} />}
-              </div>
-              {editavel && (
-                <div className={[styles.rcSection, styles.rcSectionNoLine, styles.criarTipoHosp].join(' ')}>
-                  <span className={styles.rcSectionLabel}>{tr('Tipo de hospedagem')}</span>
-                  <Select value={editTipo} className={!editTipo ? styles.criarTipoVazio : ''} onChange={(e) => handleSetTipo(e.target.value)}>
-                    <option value="">{tr('Selecione...')}</option>
-                    {opcoesTipo(tiposDoQuarto(categorias, reserva.quarto), editTipo).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </Select>
-                </div>
-              )}
-            </div>
-
-            {dropdown}
-          </div>
-          );
-        })()}
+        {editActiveTab === 'pessoas' && pessoasEd()}
 
         {/* ── Pagamentos — mesmo desenho do card da view e do passo "Resumo & Pagamento" ── */}
         {editActiveTab === 'pagamentos' && (() => {
@@ -3122,7 +3354,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         }
       };
       const ocupado = saving || editSaving;
-      const rodape = showPayModal ? (pagRodape && <div className={styles.footerRight}>{pagRodape}</div>) : (
+      const rodape = showPayModal ? (pagRodape && <div className={styles.footerRight}>{pagRodape}</div>) : unico ? rodapeUnico : (
         <div className={[styles.footerRight, styles.edRodape].join(' ')}>
           <Button variant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</Button>
           <Button variant="primary" disabled={ocupado || !(hasChanges || hasChangedData) || (hasChangedData && !canSave)} onClick={salvarTudo}>
@@ -3150,7 +3382,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       <PainelReserva inline={inline} acao naView={inline} fecharX={editActiveTab !== 'pagamentos'} pagamentos={editActiveTab === 'pagamentos'} estreito={naPessoas && !inline} diarias={editActiveTab === 'dados'} saindo={saindo} open onClose={goBackFromEdit} size="md"
         hideHeader={!inline} title={inline ? tituloEdicao : undefined}
         bodyStyle={{ padding: 0, gap: 0 }}
-        footer={inline && editActiveTab === 'pagamentos' && !['hospedado', 'finalizado', 'cancelado'].includes(reserva.status) ? (
+        footer={unico ? rodapeUnico : inline && editActiveTab === 'pagamentos' && !['hospedado', 'finalizado', 'cancelado'].includes(reserva.status) ? (
           <div className={styles.footerRight}>
             <button type="button" className={[styles.rcBtn, styles.rcBtnPay, styles.rcBtnAuto].join(' ')} onClick={() => setShowPayModal(true)}>
               <DollarSign size={15} /> {tr('Registrar pagamento')}
@@ -3164,7 +3396,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           </div>
         )}
       >
-        {conteudoEdicao}
+        {unico ? <div className={styles.bkConteudo}>{conteudoEdicao}</div> : conteudoEdicao}
       </PainelReserva>
 
       {!inline && renderBalao()}
@@ -3386,25 +3618,15 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 disabled={pagamentoDeGrupo}
                 title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
                 onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
-                <DollarSign size={15}/> {tr('Pagamento')}
+                <DollarSign size={15}/> {tr('Adicionar pagamento')}
               </button>
-              <button className={styles.rvAcoesItem}
-                onClick={() => { setAcoesOpen(false); setAbaView('diarias'); setEditActiveTab('dados'); setEditing(true); }}>
-                <Pencil size={15}/> {tr('Editar diárias')}
+              <button className={styles.rvAcoesItem} onClick={abrirEdicaoReserva}>
+                <Pencil size={15}/> {tr('Editar reserva')}
               </button>
-              <button className={styles.rvAcoesItem}
-                onClick={() => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); }}>
-                <Users size={15}/> {tr('Editar pessoas')}
-              </button>
-              <button className={styles.rvAcoesItem}
-                disabled={pagamentoDeGrupo}
-                title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
-                onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); }}>
-                <DollarSign size={15}/> {tr('Editar pagamentos')}
-              </button>
-              <button className={styles.rvAcoesItem}
-                onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>
-                <Tag size={15}/> {tr('Editar preços')}
+              <div className={styles.rvAcoesDiv} />
+              <button className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
+                onClick={() => { setAcoesOpen(false); setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: setaRef.current }); }}>
+                <Trash2 size={14}/> {tr('Cancelar reserva')}
               </button>
             </div>
           </>
@@ -3414,9 +3636,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
         </button>
       </div>
-      <button type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setAcoesOpen(false); setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>
-        {tr('Cancelar reserva')}
-      </button>
       <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')}
         disabled={!canCheckin || voucherLoading}
         title={!canCheckin ? tr('Check-in: {{v0}}', { v0: fmtDateBR(reserva.dataInicio) }) : undefined}
@@ -3442,7 +3661,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     return (
       <div className={styles.bkValores}>
         {linhaValor(noites === 1 ? tr('1 diária') : tr('{{n}} diárias', { n: noites }), fmtBRL((baseTotal || cardTotal) - criancas))}
-        {criancas > 0 && linhaValor(tr('Crianças'), fmtBRL(criancas))}
+        {linhasMenores(effectiveDetalhes).map((m) => <Fragment key={m.k}>{linhaValor(m.rotulo, m.valor)}</Fragment>)}
         {Math.abs(ajuste) >= 0.005 && linhaValor(ajuste > 0 ? tr('Acréscimo') : tr('Desconto'), `${ajuste > 0 ? '' : '- '}${fmtBRL(Math.abs(ajuste))}`)}
         <hr />
         {linhaValor(tr('Total'), fmtBRL(cardTotal), styles.bkTotal)}
@@ -3527,7 +3746,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
             const campos = [
               [[tr('Apartamento'), `${fmtRoom(reserva.quarto)}${catNome ? `, ${catNome}` : ''}`], [tr('Tipo de hospedagem'), reserva.tipoHospedagem ? rotuloTipo(reserva.tipoHospedagem) : '-']],
               [[tr('Check-in'), toBrDate(reserva.dataInicio)], [tr('Previsão de chegada'), checkinTime]],
-              [[tr('Check-out'), toBrDate(reserva.dataFim)], [tr('Hora de saída'), checkoutTime]],
+              [[tr('Check-out'), toBrDate(reserva.dataFim)], [tr('Hora de saída'), reserva.meiaDiaria ? <span style={{ color: '#b45309' }}>{checkoutTime}</span> : checkoutTime]],
               [tr('Pessoas'), `${qtdAdultos} ${qtdAdultos === 1 ? tr('adulto') : tr('adultos')}, ${qtdCriancas} ${qtdCriancas === 1 ? tr('criança') : tr('crianças')}${idadesSemCadastro.length ? ` (${idadesSemCadastro.map((i) => (i === 0 ? tr('menos de 1 ano') : `${i} ${i === 1 ? tr('ano') : tr('anos')}`)).join(', ')})` : ''}`],
               ...(reserva.empresaNome ? [[tr('Empresa'), reserva.empresaNome]] : []),
               ...(reserva.funcionario ? [[tr('Registrada por'), diaRegistro ? `${reserva.funcionario} ${tr('em')} ${diaRegistro}` : reserva.funcionario]] : []),
@@ -3589,14 +3808,14 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     ),
   });
   const folhaEl = () => {
-    const mostraEd = !!edicao && abaAtiva === abaEdicao;
+    const mostraEd = !!edicao && (editActiveTab === 'reserva' || abaAtiva === abaEdicao);
     const abaVista = mostraEd ? null : abaAtiva;
     const vEd = edicao?.valores;
     return (
     <>
       {cabFolha(abaVista).header}
       <div className={styles.bkMiolo}>
-        {cabFolha(abaVista).abas}
+        {mostraEd && editActiveTab === 'reserva' ? <h3 className={styles.glCab}>{tr('Editar reserva')}</h3> : cabFolha(abaVista).abas}
         <div className={styles.bkConteudo}>
           {mostraEd && vEd && (
             <div className={styles.glDatas}>
@@ -3635,7 +3854,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                   <div key={h.id ?? h.nome} className={styles.nrRotulo}>
                     <span>{h.nome}</span>
                     <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
-                    {temOpcoes && acoesPessoa(h)}
                   </div>
                 ))}
               </div>
@@ -3651,7 +3869,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 ))}
               </div>
             )}
-            {temOpcoes && <div className={styles.bkAcao}><button type="button" className={styles.bkBtn} onClick={abreEdicaoPessoas}>{tr('Adicionar pessoa')}</button></div>}
           </div>}
           {abaVista === 'diarias' && <>
             <div className={styles.glDatas}>
@@ -3660,20 +3877,15 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 return (
                   <div key={i} className={styles.nrRotulo}>
                     <span>
-                      {String(i + 1).padStart(2, '0')} · {fmtDiaMes(ini)} → {fmtDiaMes(addDaysStr(ini, 1))}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
-                      {(() => { const o = ocupComValorCriancas(descricaoHospedes(d.descricao), d.valor_criancas > 0 ? d.valor_criancas : 0); return o ? <small style={{ display: 'block', marginTop: 3, color: 'var(--soft)', fontSize: 12 }}>{o}</small> : null; })()}
+                      {tr('{{n}}ª Diária', { n: i + 1 })} · {fmtDiaMes(ini)} → {fmtDiaMes(addDaysStr(ini, 1))}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
                       {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
                     </span>
-                    <b>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0))}</b>
+                    <b>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0) - adicionalMenor(d))}</b>
                   </div>
                 );
               })}
             </div>
             {resumoFinEl && <div className={styles.bkCartao}>{resumoFinEl}</div>}
-            {temOpcoes && <div className={styles.bkAcao}>
-              <button type="button" className={styles.bkBtn} onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>{tr('Editar preços')}</button>
-              <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => editarAba('diarias', 'dados')}>{tr('Editar diárias')}</button>
-            </div>}
           </>}
           {abaVista === 'pagamentos' && <div>
             {pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} />)}
@@ -3822,13 +4034,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 {guestList.map((h, i) => pessoaLinha(h, i === 0 ? rotuloTitular : tr('Acompanhante'), i === 0 ? contatoTitular : null))}
               </div>
             )}
-            {temOpcoes && (
-              <div className={styles.vwAcaoFim}>
-                <button type="button" className={styles.gvAbaLink} onClick={abreEdicaoPessoas}>
-                  {tr('Editar pessoas')}
-                </button>
-              </div>
-            )}
           </div>
           )}
           {/* ── Diárias — tabela no desenho do histórico de hospedagem ── */}
@@ -3882,14 +4087,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                   <b>{fmtBRL(cardTotal)}</b>
                 </div>
                 <ResumoSazonalidade detalhes={effectiveDetalhes} />
-                {temOpcoes && (
-                  <div className={styles.vwAcaoFim}>
-                    <button type="button" className={styles.gvAbaLink}
-                      onClick={() => { setAcoesOpen(false); setEditActiveTab('dados'); setEditing(true); }}>
-                      {tr('Editar diárias')}
-                    </button>
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -6544,86 +6741,58 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
                     onClose={() => setOrcAberto(null)} />
 
                   <div className={[styles.rcSection, styles.grpCorpo].join(' ')}>
-                    {!multi && ini && fim && (
-                      <>
-                        <section className={styles.nrRsPeriodo} aria-label={tr('Período')}>
-                          <div>
-                            <span>{tr('Check-in')}</span>
-                            <b>{toBrDate(ini)}</b>
-                            <small>{diaSemana(ini)}</small>
-                          </div>
-                          <div className={styles.nrRsSeta}>
-                            <ArrowRight size={18} />
-                            <span>{diariasTxt(diffDays(ini, fim))}</span>
-                          </div>
-                          <div className={styles.nrRsFim}>
-                            <span>{tr('Check-out')}</span>
-                            <b>{toBrDate(fim)}</b>
-                            <small>{diaSemana(fim)}</small>
-                          </div>
-                        </section>
-                        <div className={styles.grpSepPeriodo} />
-                      </>
-                    )}
-                    {hospedagens.length === 0 && <p className={styles.sideVazio}>{tr('Nenhuma hospedagem neste orçamento.')}</p>}
-
-                    {ativos.length > 0 && (
-                      <section className={styles.grpFin}>
-                        <h2 className={[styles.nrSecTit, !multi ? styles.grpFinTitLeve : ''].join(' ')}>{tr('Resumo financeiro')}</h2>
-                        {blocos.map((pr) => {
-                          const itens = pr.itens.filter((h) => mapStatus(h) !== 'cancelado');
-                          if (!itens.length) return null;
-                          const n = pr.inicio && pr.fim ? diffDays(pr.inicio, pr.fim) : 0;
-                          return (
-                            <div key={`${pr.inicio}|${pr.fim}`} className={styles.grpFinPer}>
-                              {multi && <span className={styles.grpFinPerTit}>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)} · {diariasTxt(n)}</span>}
-                              {itens.map((h) => {
-                                const pes = h.pessoas_orcamento ?? [];
-                                const np = pes.length;
-                                const idadesCr = pes.map((x) => calcAge(x.data_nascimento)).filter((a) => a !== null && a < 18);
-                                const nAd = np - idadesCr.length;
-                                const ocupTxt = [
-                                  nAd > 0 ? `${nAd} ${nAd === 1 ? tr('Adulto') : tr('Adultos')}` : null,
-                                  idadesCr.length > 0 ? `${idadesCr.length} ${idadesCr.length === 1 ? tr('criança') : tr('crianças')} (${idadesCr.join(', ')} ${tr('anos')})` : null,
-                                ].filter(Boolean).join(' + ');
-                                return (
-                                  <div key={h.id} className={styles.grpFinAptoBloco}>
-                                    <div className={styles.grpFinApto}>
-                                      <span>{(() => {
-                                        const tp = h.tipo_hospedagem || TIPO_POR_PESSOAS[np] || null;
-                                        if (qid(h)) return <>{tr('Apt.')} {fmtRoom(qid(h))}{tp ? ` · ${rotuloTipoUpper(tp)}` : ''}</>;
-                                        return tp ? rotuloTipoUpper(tp) : tr('Hospedagem');
-                                      })()}</span>
-                                      <b>{fmtBRL(h.valor_total ?? 0)}</b>
-                                    </div>
-                                    {orcCalcs[h.id] ? (() => {
-                                      const calc = orcCalcs[h.id];
-                                      const base = (calc.detalhes || []).reduce((s2, d) => s2 + (d.valor_final ?? 0), 0);
-                                      const dif = (h.valor_total ?? 0) - base;
-                                      return (<>
-                                        <LinhasDiarias grupos={groupDiarias(calc.detalhes)} />
-                                        {Math.abs(dif) >= 0.005 && (
-                                          <div className={styles.grpFinDia}>
-                                            <span><small>{dif < 0 ? tr('Desconto') : tr('Acréscimo')}</small></span>
-                                            <span>{dif < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(dif))}</span>
-                                          </div>
-                                        )}
-                                      </>);
-                                    })() : (
-                                      <div className={styles.grpFinDia}>
-                                        <span><small>{ocupTxt || '—'}</small></span>
-                                        {n > 0 && <span>{diariasTxt(n)} × {fmtBRL((h.valor_total ?? 0) / n)}</span>}
-                                      </div>
-                                    )}
+                    <div className={styles.nrResumo}>
+                      {!multi && ini && fim && (
+                        <div className={styles.glDatas}>
+                          <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><b>{toBrDate(ini)} · {diaSemana(ini)}</b></div>
+                          <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><b>{toBrDate(fim)} · {diaSemana(fim)}</b></div>
+                          <div className={styles.nrRotulo}><span>{tr('Quantidade de diárias')}</span><b>{diffDays(ini, fim)}</b></div>
+                        </div>
+                      )}
+                      {hospedagens.length === 0 && <p className={styles.sideVazio}>{tr('Nenhuma hospedagem neste orçamento.')}</p>}
+                      {blocos.map((pr) => {
+                        const itens = pr.itens.filter((h) => mapStatus(h) !== 'cancelado');
+                        if (!itens.length) return null;
+                        const n = pr.inicio && pr.fim ? diffDays(pr.inicio, pr.fim) : 0;
+                        return (
+                          <div key={`${pr.inicio}|${pr.fim}`} className={styles.glBloco}>
+                            {multi && <h3 className={styles.glCab}>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)} · {diariasTxt(n)}</h3>}
+                            {itens.map((h) => {
+                              const pes = h.pessoas_orcamento ?? [];
+                              const idades = pes.map((x) => calcAge(x.data_nascimento)).filter((i) => i !== null && i < 18);
+                              const nAd = pes.length - idades.length;
+                              const tp = h.tipo_hospedagem || TIPO_POR_PESSOAS[pes.length] || null;
+                              const calc = orcCalcs[h.id];
+                              const det = meiaPorUltimo(calc?.detalhes);
+                              const vals = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
+                              const iguais = vals.length > 0 && vals.every((v) => Math.abs(v - vals[0]) < 0.005);
+                              const dif = calc ? (h.valor_total ?? 0) - det.reduce((t, d) => t + (d.valor_final ?? 0), 0) : 0;
+                              return (
+                                <div key={h.id} className={styles.glDatas}>
+                                  {qid(h) && <div className={styles.nrRotulo}><span>{tr('Apartamento')}</span><b>{fmtRoom(qid(h))}</b></div>}
+                                  <div className={styles.nrRotulo}><span>{tr('Hospedagem')}</span><b>{tp ? rotuloTipo(tp) : '—'}</b></div>
+                                  {nAd > 0 && <div className={styles.nrRotulo}><span>{tr('Adultos')}</span><b>{nAd}</b></div>}
+                                  {idades.length > 0 && <div className={styles.nrRotulo}><span>{tr('Menores de idade')}</span><b>{idades.length} ({idades.join(', ')} {tr('anos')})</b></div>}
+                                  <div className={styles.nrRotulo}>
+                                    <span>{tr('Diárias')}</span>
+                                    <b>{calc ? (iguais ? `${vals.length}x ${fmtBRL(vals[0])}` : fmtBRL(vals.reduce((t, v) => t + v, 0))) : n > 0 ? `${n}x ${fmtBRL((h.valor_total ?? 0) / n)}` : '—'}</b>
                                   </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        })}
-                        <div className={styles.grpFinTotal}><span>{tr('Total')}</span><b>{fmtBRL(grandTotal)}</b></div>
-                      </section>
-                    )}
+                                  {det.some((d) => d.sazonalidade) && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(det)} /></div>}
+                                  {linhasMenores(det).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
+                                  {Math.abs(dif) >= 0.005 && <div className={styles.nrRotulo}><span>{dif < 0 ? tr('Desconto') : tr('Acréscimo')}</span><b>{dif < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(dif))}</b></div>}
+                                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(h.valor_total ?? 0)}</b></div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                      {ativos.length > 1 && (
+                        <div className={styles.glDatas}>
+                          <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total geral')}</span><b>{fmtBRL(grandTotal)}</b></div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </>
               );
@@ -6634,7 +6803,7 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
     })()}
 
     {/* ── Modal: editar nome do orçamento ── */}
-    <Modal open={!!editOrc} onClose={() => { setEditOrc(null); setEditNome(''); }} size="sm"
+    <GavetaLado open={!!editOrc} onClose={() => { setEditOrc(null); setEditNome(''); }} size="sm"
       title={<><Pencil size={14} /> {tr('Editar Orçamento')}</>}
       footer={
         <div className={styles.footerRight}>
@@ -6645,20 +6814,20 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
         </div>
       }
     >
-      <div className={styles.formStack}>
-        <FormField label={tr('Nome do Solicitante')}>
+      <div className={styles.glDatas}>
+        <label className={styles.nrRotulo}>
+          <span>{(editOrc?.hospedagens?.length ?? 0) > 1 ? tr('Nome do Grupo') : tr('Nome do Solicitante')}</span>
           <input
-            className={styles.formInput}
+            className={[styles.glCampo, styles.glCampoCheio].join(' ')}
             value={editNome}
             onChange={(e) => setEditNome(e.target.value.toUpperCase())}
-            placeholder={tr('NOME DO SOLICITANTE')}
-            style={{ textTransform: 'uppercase' }}
+            placeholder={(editOrc?.hospedagens?.length ?? 0) > 1 ? tr('NOME DO GRUPO') : tr('NOME DO SOLICITANTE')}
             autoFocus
             onKeyDown={(e) => { if (e.key === 'Enter') handleSaveEditNome(); }}
           />
-        </FormField>
+        </label>
       </div>
-    </Modal>
+    </GavetaLado>
 
     {/* ── Cancelar orçamento: balão de decisão (gaveta) ou modal ── */}
     {cancelOrc && cancelAnchor && (
@@ -7068,7 +7237,9 @@ function ChipsApartamentos({ value, onChange, availableRooms, categorias, single
   );
 }
 
-function SemCadastroHospedesPicker({ value = [], onChange, onDraftChange, extra = null }) {
+const ADULTOS_DO_TIPO = { INDIVIDUAL: 1, CASAL: 2, DUPLO: 2, TRIPLO: 3, QUADRUPLO: 4, QUINTUPLO: 5, SEXTUPLO: 6 };
+
+function SemCadastroHospedesPicker({ value = [], onChange, tipo = '', titulo = null, opcoes = null, onTipo = null }) {
   const nascPorIdade = (idade) => {
     const t = new Date();
     return formatDate(new Date(t.getFullYear() - idade, t.getMonth(), t.getDate()));
@@ -7076,131 +7247,53 @@ function SemCadastroHospedesPicker({ value = [], onChange, onDraftChange, extra 
   const ehAdulto = (p) => p._adulto || (calcAge(p.dataNascimento) ?? 18) >= 18;
   const adultosAtuais  = value.filter(ehAdulto);
   const criancasAtuais = value.filter((p) => !ehAdulto(p));
+  const adultos = tipo ? (ADULTOS_DO_TIPO[tipo] ?? Math.max(1, adultosAtuais.length)) : 0;
 
-  const [aberto,  setAberto]  = useState(false);
-  const [adultos, setAdultos] = useState(adultosAtuais.length);
-  const [idades,  setIdades]  = useState(criancasAtuais.map((c) => calcAge(c.dataNascimento) ?? 0));
-  const [estilo,  setEstilo]  = useState({});
-  const campoRef  = useRef(null);
-  const painelRef = useRef(null);
-
-  // Reabre sempre com o que está gravado.
-  const abrir = () => {
-    setAdultos(adultosAtuais.length);
-    setIdades(criancasAtuais.map((c) => calcAge(c.dataNascimento) ?? 0));
-    setAberto(true);
-  };
-  const sujo = aberto && (adultos !== adultosAtuais.length
-    || idades.length !== criancasAtuais.length
-    || idades.some((i, k) => i !== (calcAge(criancasAtuais[k]?.dataNascimento) ?? 0)));
-  useEffect(() => { onDraftChange?.(sujo); }, [sujo]); // eslint-disable-line
-
-  const posicionar = useCallback(() => {
-    const r = campoRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const w = Math.min(340, window.innerWidth - 16);
-    const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
-    const abaixo = window.innerHeight - r.bottom;
-    const alto = 380;
-    setEstilo(abaixo < alto && r.top > alto
-      ? { position: 'fixed', zIndex: 9999, width: w, left, bottom: window.innerHeight - r.top + 6 }
-      : { position: 'fixed', zIndex: 9999, width: w, left, top: r.bottom + 6 });
-  }, []);
-  useEffect(() => {
-    if (!aberto) return undefined;
-    posicionar();
-    const fora = (e) => {
-      if (campoRef.current?.contains(e.target) || painelRef.current?.contains(e.target)) return;
-      if (e.target.closest?.('[role="listbox"], [data-select-menu]')) return;
-      setAberto(false);
-    };
-    document.addEventListener('mousedown', fora);
-    window.addEventListener('resize', posicionar);
-    window.addEventListener('scroll', posicionar, true);
-    return () => {
-      document.removeEventListener('mousedown', fora);
-      window.removeEventListener('resize', posicionar);
-      window.removeEventListener('scroll', posicionar, true);
-    };
-  }, [aberto, posicionar]);
-
-  // Mantém nomes já informados (ex.: orçamento em edição); completa com ADULTO n / CRIANÇA n.
-  const aplicar = () => {
-    const novosAdultos = Array.from({ length: adultos }, (_, i) => adultosAtuais[i]
+  // Os adultos saem do tipo de hospedagem; nomes já informados são mantidos.
+  const montar = (criancas) => [
+    ...Array.from({ length: adultos }, (_, i) => adultosAtuais[i]
       ? { ...adultosAtuais[i], _adulto: true }
-      : { nome: `ADULTO ${i + 1}`, dataNascimento: nascPorIdade(18), _adulto: true });
-    const novasCriancas = idades.map((idade, i) => ({
-      nome: criancasAtuais[i]?.nome ?? `CRIANÇA ${i + 1}`,
-      dataNascimento: nascPorIdade(idade),
-      _adulto: false,
-    }));
-    onChange([...novosAdultos, ...novasCriancas]);
-    setAberto(false);
-  };
-
-  const tipoAtual = extra?.props?.value;
-  const nA = adultosAtuais.length;
-  const nC = criancasAtuais.length;
-  const resumo = [
-    nA > 0 && `${nA} ${nA === 1 ? tr('Adulto') : tr('Adultos')}`,
-    nC > 0 && `${nC} ${nC === 1 ? tr('Criança') : tr('Crianças')}`,
-  ].filter(Boolean).join(', ');
-
-  const contador = (titulo, sub, n, menos, mais, minimo = 0) => (
-    <div className={styles.hpLinha}>
-      <div className={styles.hpLinhaTxt}><b>{titulo}</b><span>{sub}</span></div>
-      <div className={styles.hpContador}>
-        <button type="button" className={styles.hpPasso} onClick={menos} disabled={n <= minimo} aria-label={tr('Diminuir')}>−</button>
-        <span className={styles.hpNum}>{n}</span>
-        <button type="button" className={styles.hpPasso} onClick={mais} disabled={n >= 20} aria-label={tr('Aumentar')}><Plus size={14} /></button>
-      </div>
-    </div>
-  );
+      : { nome: `ADULTO ${i + 1}`, dataNascimento: nascPorIdade(18), _adulto: true }),
+    ...criancas,
+  ];
+  useEffect(() => {
+    if (tipo && adultos !== adultosAtuais.length) onChange(montar(criancasAtuais));
+  }, [tipo, value.length]); // eslint-disable-line
+  const novaCrianca = (idade, i) => ({ nome: `CRIANÇA ${i + 1}`, dataNascimento: nascPorIdade(idade), _adulto: false });
 
   return (
-    <>
-      <button type="button" ref={campoRef} className={[styles.hpCampo, aberto ? styles.hpCampoAberto : ''].join(' ')}
-        onClick={() => (aberto ? setAberto(false) : abrir())}>
-        <span className={styles.hpCampoRot}>{tr('Hóspedes e tipo de hospedagem')}</span>
-        <span className={[styles.hpCampoVal, resumo ? '' : styles.hpCampoVazio].join(' ')}>
-          {resumo || tr('Adicionar hóspedes')}{tipoAtual ? `, ${TIPO_HOSPEDAGEM_LABEL[tipoAtual] ?? tipoAtual}` : ''}
-        </span>
-        <ChevronDown size={15} className={styles.hpCampoSeta} />
-      </button>
-      {aberto && createPortal(
-        <div ref={painelRef} className={styles.hpPainel} style={estilo}>
-          {extra && (
-            <div className={styles.hpBloco}>
-              <b className={styles.hpBlocoTit}>{tr('Tipo de hospedagem')}</b>
-              <div className={styles.hpTipo}>{extra}</div>
-            </div>
-          )}
-          {contador(tr('Adultos'), tr('Acima de 18 anos'), adultos,
-            () => setAdultos((n) => Math.max(0, n - 1)), () => setAdultos((n) => n + 1))}
-          {contador(tr('Crianças'), tr('De 0 a 17 anos'), idades.length,
-            () => setIdades((l) => l.slice(0, -1)), () => setIdades((l) => [...l, 0]))}
-          {idades.length > 0 && (
-            <div className={styles.hpIdades}>
-              {idades.map((idade, i) => (
-                <label key={i} className={styles.hpIdade}>
-                  <span>{tr('Idade da criança {{n}}', { n: i + 1 })}</span>
-                  <select className={styles.formInput} value={idade}
-                    onChange={(e) => setIdades((l) => l.map((x, k) => (k === i ? Number(e.target.value) : x)))}>
-                    {Array.from({ length: 18 }, (_, a) => (
-                      <option key={a} value={a}>{a === 0 ? tr('Menos de 1 ano') : `${a} ${a === 1 ? tr('ano') : tr('anos')}`}</option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
-          )}
-          <button type="button" className={styles.hpAplicar} onClick={aplicar} disabled={adultos + idades.length === 0}>
-            {tr('Aplicar')}
-          </button>
-        </div>,
-        document.body,
+    <div className={styles.glDatas}>
+      <div className={styles.nrRotulo}>
+        <span>{titulo ?? tr('Tipo de hospedagem')}<Dica texto={tr('O tipo de hospedagem vale só para os adultos. Os menores de idade são calculados à parte, no campo Menores de idade.')} /></span>
+        {onTipo ? (
+          <select aria-label={tr('Tipo de hospedagem')} value={tipo} onChange={(e) => onTipo(e.target.value || undefined)}>
+            <option value="">{tr('Selecionar')}</option>
+            {opcoesTipo(opcoes, tipo).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        ) : <b>{tipo ? rotuloTipo(tipo) : '—'}</b>}
+      </div>
+      {tipo && (
+        <div className={styles.nrRotulo}>
+          <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
+          <div className={styles.glStep}>
+            <button type="button" disabled={!criancasAtuais.length} onClick={() => onChange(montar(criancasAtuais.slice(0, -1)))} aria-label={tr('Diminuir')}>−</button>
+            <b>{criancasAtuais.length}</b>
+            <button type="button" disabled={criancasAtuais.length >= 20} onClick={() => onChange(montar([...criancasAtuais, novaCrianca(0, criancasAtuais.length)]))} aria-label={tr('Aumentar')}>+</button>
+          </div>
+        </div>
       )}
-    </>
+      {tipo && criancasAtuais.map((c, i) => (
+        <div key={i} className={styles.nrRotulo}>
+          <span>{tr('Idade da criança {{n}}', { n: i + 1 })}</span>
+          <select aria-label={tr('Idade da criança {{n}}', { n: i + 1 })} value={calcAge(c.dataNascimento) ?? 0}
+            onChange={(e) => onChange(montar(criancasAtuais.map((x, k) => (k === i ? { ...x, dataNascimento: nascPorIdade(Number(e.target.value)) } : x))))}>
+            {Array.from({ length: 18 }, (_, a) => (
+              <option key={a} value={a}>{a === 0 ? tr('Menos de 1 ano') : `${a} ${a === 1 ? tr('ano') : tr('anos')}`}</option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -7706,8 +7799,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   // Solicitação e o grupo com períodos diferentes mantêm período, apartamentos e hóspedes numa etapa só.
   const stepDefs = [
     { id: 'tipo', label: tr('Tipo') },
-    ...(isSolicitacao ? [{ id: 'dados', label: tr('Período e hóspedes') }]
-      : periodoMode === 'multiplos' ? [
+    ...(periodoMode === 'multiplos' ? [
           { id: 'mpPeriodos', label: tr('Grupo e períodos') },
           { id: 'mpAptos',    label: tr('Apartamentos') },
           { id: 'mpHospedes', label: tr('Adicionar Hóspede(s)') },
@@ -7814,7 +7906,6 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   // Se algum quarto selecionado tem uma MEIA DIÁRIA encerrando no dia do check-in, o quarto só fica
   // livre após aquele horário — o funcionário precisa definir a hora de entrada manualmente.
   const [checkinHour, setCheckinHour] = useState('');
-  const [qtdAdultos, setQtdAdultos] = useState(1);
   const [idadesCriancas, setIdadesCriancas] = useState([]);
   const halfDailyMinCheckin = useMemo(() => {
     if (periodoMode !== 'unico' || !checkinStr || !quartos.length) return null;
@@ -8048,7 +8139,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   // editando a lista de períodos direto.
   const novoPeriodo = (ci = null, co = null) => ({ checkin: ci, checkout: co, rooms: [], roomHospedes: {}, roomHospedesOrc: {}, roomTipo: {}, tipoManual: {} });
   useEffect(() => {
-    if (periodoMode === 'multiplos' && !isSolicitacao && periodos.length < 2) setPeriodos((ps) => [...ps, ...Array.from({ length: 2 - ps.length }, (_, k) => (ps.length + k === 0 ? novoPeriodo(mpCheckin, mpCheckout) : novoPeriodo()))]);
+    if (periodoMode === 'multiplos' && periodos.length < 2) setPeriodos((ps) => [...ps, ...Array.from({ length: 2 - ps.length }, (_, k) => (ps.length + k === 0 ? novoPeriodo(mpCheckin, mpCheckout) : novoPeriodo()))]);
   }, [periodoMode]); // eslint-disable-line
   const mudaPeriodo = (i, fn) => setPeriodos((ps) => ps.map((p, j) => (j === i ? fn(p) : p)));
   const mudaDatasPeriodo = (i, campo, d) => mudaPeriodo(i, (p) => {
@@ -8066,7 +8157,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   const [mpDisp, setMpDisp] = useState({}); // { 'ci|co': Set<roomId> | 'loading' }
   const chavesPeriodos = periodos.map(chaveDatas).filter(Boolean).join(',');
   useEffect(() => {
-    if (isSolicitacao || periodoMode !== 'multiplos') return;
+    if (periodoMode !== 'multiplos') return;
     [...new Set(chavesPeriodos.split(',').filter(Boolean))].forEach((k) => {
       if (mpDisp[k]) return;
       const [ci, co] = k.split('|');
@@ -8162,14 +8253,8 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           const guestsBase = isOrcSemCadastro
             ? (p.roomHospedesOrc?.[quartoId] || [])
             : (p.roomHospedes?.[quartoId]    || []);
-          // Crianças sem cadastro entram no cálculo pela idade; o tipo define só o valor dos adultos.
-          const guests = (tipo === 'grupo' || isOrcamento || !idadesCriancas.length) ? guestsBase : (() => {
-            const t = new Date(`${p.checkin}T00:00:00`);
-            return [
-              ...guestsBase,
-              ...idadesCriancas.map((idade) => ({ dataNascimento: formatDate(new Date(t.getFullYear() - idade, t.getMonth(), t.getDate())) })),
-            ];
-          })();
+          const guests = (tipo === 'grupo' || isOrcamento) ? guestsBase
+            : comCriancas(guestsBase, criancasSemCadastro(idadesCriancas, guestsBase, p.checkin), p.checkin);
           indexed.push({
             key:  `${quartoId}_${pi}`,
             quartoId,
@@ -8240,6 +8325,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
         ...noite,
         valor_final: meiaValor,
         valor_criancas: noite.valor_criancas != null ? noite.valor_criancas / 2 : null,
+        criancas: noite.criancas?.map((c) => ({ ...c, valor: c.valor / 2 })) ?? null,
         meia_diaria: true,
       }],
     };
@@ -8342,7 +8428,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   const formaDoPagCm = (p) => p.formaPagamento ?? p.tipo_pagamento?.descricao
     ?? tiposPagamento.find((t) => t.id === p.tipo_pagamento?.id)?.descricao;
 
-  const ajusteLinhas = (rKey, rotulo = null) => {
+  const ajusteLinhas = (rKey, rotulo = null, novoTotalAbaixo = true) => {
     const rCalc = precosCalc[rKey];
     const aplicaVivo = (sinal, modo, texto) => {
       const { baseTotal, baseDiarias } = baseForKey(rKey);
@@ -8395,7 +8481,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   ? <input className={styles.glCampo} type="number" min="0" step="1" placeholder={tr('Ex.: 10')} value={adValor} onChange={(e) => { setAdValor(e.target.value); aplicaVivo(adSinal, adModo, e.target.value); }} />
                   : <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={adValor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => { const v = maskBRL(e.target.value); setAdValor(v); aplicaVivo(adSinal, adModo, v); }} />}
               </div>
-              <div className={styles.nrRotulo}><span>{tr('Novo total')}</span><b>{fmtBRL(res.valorTotal)}</b></div>
+              {novoTotalAbaixo && <div className={styles.nrRotulo}><span>{tr('Novo total')}</span><b>{fmtBRL(res.valorTotal)}</b></div>}
             </>
           );
         })()}
@@ -8800,7 +8886,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           ...(grupoVinculado != null ? { grupo_id: grupoVinculado } : {}),
           ...(grupoResponsavel.trim() ? { grupo_descricao: grupoResponsavel.trim() } : {}),
           ...(empresaId ? { empresa_id: empresaId } : {}),
-          ...(tipo !== 'grupo' && !isOrcamento && idadesCriancas.length ? { idades_criancas: idadesCriancas } : {}),
+          ...(tipo !== 'grupo' && !isOrcamento && idadesCriancas.length ? { idades_criancas: criancasSemCadastro(idadesCriancas, hospedes, toBrDate(dataEntrada).split('/').reverse().join('-')) } : {}),
         };
       };
 
@@ -8843,13 +8929,13 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   const quartoFixoOcupado = quartoFixo && !!(checkinStr && checkoutStr) && !availLoading && !availableRooms.some((r) => String(r) === String(initialRoom));
   const podeAvancar = curId === 'tipo' ? tipo != null && !(forceOrcamento && !isSolicitacao && !nomeSolicitante.trim())
     : curId === 'periodo' ? !!(checkinStr && checkoutStr && dias > 0) && quartos.length > 0 && !quartoFixoOcupado && (tipo === 'grupo' || quartos.every((q) => quartosTipo[q])) && (tipo !== 'grupo' || isOrcamento || isSolicitacao || grupoVinculado != null || !!grupoResponsavel.trim())
-    : curId === 'mpPeriodos' ? periodos.length > 0 && periodos.every((p, i) => periodoValido(p) && periodoRepetido(i) < 0) && (grupoVinculado != null || !!grupoResponsavel.trim())
+    : curId === 'mpPeriodos' ? periodos.length > 0 && periodos.every((p, i) => periodoValido(p) && periodoRepetido(i) < 0) && (isOrcSemCadastro || grupoVinculado != null || !!grupoResponsavel.trim())
     : curId === 'mpAptos' ? periodos.every((p) => p.rooms.length > 0) && mpPares.length >= 2
     : curId === 'hospedes' || curId === 'dados' || curId === 'mpHospedes' ? canNext2
     : true;
   const faltam = (podeAvancar ? [] : curId === 'tipo' ? [
     tipo == null && tr('Escolha o tipo de reserva'),
-    forceOrcamento && !isSolicitacao && !nomeSolicitante.trim() && tr('Informe o nome do solicitante'),
+    forceOrcamento && !isSolicitacao && !nomeSolicitante.trim() && (tipo === 'grupo' ? tr('Informe o nome do grupo') : tr('Informe o nome do solicitante')),
   ] : curId === 'periodo' ? [
     !(tipo !== 'grupo' || isOrcamento || isSolicitacao || grupoVinculado != null || !!grupoResponsavel.trim()) && tr('Informe o nome do grupo'),
     !checkinStr && tr('Defina o check-in'),
@@ -8858,7 +8944,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
     quartoFixoOcupado && tr('Apartamento ocupado neste período'),
     tipo !== 'grupo' && quartos.length > 0 && !quartos.every((q) => quartosTipo[q]) && tr('Escolha o tipo de hospedagem'),
   ] : curId === 'mpPeriodos' ? [
-    grupoVinculado == null && !grupoResponsavel.trim() && tr('Informe o nome do grupo'),
+    !isOrcSemCadastro && grupoVinculado == null && !grupoResponsavel.trim() && tr('Informe o nome do grupo'),
     !(periodos.length > 0 && periodos.every((p, i) => periodoValido(p) && periodoRepetido(i) < 0)) && tr('Preencha todos os períodos, sem datas repetidas'),
   ] : curId === 'mpAptos' ? [
     !periodos.every((p) => p.rooms.length > 0) && tr('Escolha apartamentos em todos os períodos'),
@@ -8871,7 +8957,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   ]).filter(Boolean);
   const faltamFinal = [
     faltaResponsavel && tr('Informe o responsável pelo grupo'),
-    !isSolicitacao && !canNext2 && tr('Complete os dados dos hóspedes'),
+    !canNext2 && tr('Complete os dados dos hóspedes'),
   ].filter(Boolean);
   const subtitulo = tipo == null ? tr('Escolha o tipo para começar')
     : [
@@ -8904,7 +8990,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
               {tr('Continuar')}
             </button>
           ) : (
-            <button type="button" className={styles.nrContinuar} disabled={saving || calcLoading || (!isSolicitacao && !canNext2) || faltaResponsavel} data-faltam={faltamFinal.length ? faltamFinal.map((x) => `• ${x}`).join('\n') : undefined}
+            <button type="button" className={styles.nrContinuar} disabled={saving || calcLoading || !canNext2 || faltaResponsavel} data-faltam={faltamFinal.length ? faltamFinal.map((x) => `• ${x}`).join('\n') : undefined}
               title={faltaResponsavel ? tr('Informe o responsável pelo grupo') : undefined} onClick={handleSave}>
               {saving && <Loader2 size={13} className={styles.spin} />}
               {forcePernoite ? tr('Criar pernoite') : isSolicitacao ? tr('Criar solicitação') : forceOrcamento ? tr('Gerar orçamento') : tr('Criar reserva')}
@@ -8927,7 +9013,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
       {/* ── Step content (scrollable) ── */}
       <div className={styles.nrCorpo}>
 
-      {step === SUMMARY_STEP && !resumoSimples && !resumoGrupo && !isOrcamento && (
+      {step === SUMMARY_STEP && !resumoSimples && !resumoGrupo && !isOrcSemCadastro && (
         <>
           <h2 className={styles.nrSecTit}>{tr('Reserva')}</h2>
           <div className={styles.nrKv}>
@@ -8975,11 +9061,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             </>
           )}
           {forceOrcamento && (
-            <FormField label={tr('Nome do Solicitante')}>
+            <FormField label={tipo === 'grupo' ? tr('Nome do Grupo') : tr('Nome do Solicitante')}>
               <input
                 className={styles.formInput}
                 type="text"
-                placeholder={tr('Ex: JOÃO SILVA')}
+                placeholder={tipo === 'grupo' ? tr('Ex: FAMÍLIA SILVA') : tr('Ex: JOÃO SILVA')}
                 value={nomeSolicitante}
                 onChange={(e) => setNomeSolicitante(e.target.value.toUpperCase())}
                 style={{ textTransform: 'uppercase' }}
@@ -8991,171 +9077,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
       )}
 
       {/* ── Período & Hóspedes (solicitação) ─────────────────────────────── */}
-      {curId === 'dados' && isSolicitacao && (
-        <div className={styles.formStack}>
-          {/* ── Período único ── */}
-          {periodoMode === 'unico' && (
-            <>
-              <div className={styles.step2Grid}>
-                <FormField label={<>{tr('Check-in')}{checkinStr && <span style={{ fontWeight: 400, color: 'var(--text-2)', marginLeft: 6 }}>{fmtDateBR(checkinStr)}</span>}</>}>
-                  <div className={styles.dateCompact}>
-                    <DatePicker sobrio mode="single" value={checkin}
-                      onChange={(d) => {
-                        setCheckin(d);
-                        setQuartos([]); setQuartoHospedes({}); setQuartoHospedesOrc({});
-                        if (checkout && d && checkout <= d) setCheckout(null);
-                      }}
-                      placeholder={tr('Data de check-in')} minDate={new Date()} />
-                  </div>
-                </FormField>
-                <FormField label={<>{tr('Check-out')}{checkoutStr && <span style={{ fontWeight: 400, color: 'var(--text-2)', marginLeft: 6 }}>{fmtDateBR(checkoutStr)}</span>}{checkinStr && checkoutStr && dias > 0 && <span style={{ fontWeight: 400, color: 'var(--text-2)', marginLeft: 6 }}>· {diariasTxt(dias)}</span>}</>}>
-                  <div className={styles.dateCompact}>
-                    <DatePicker sobrio mode="single" value={checkout}
-                      onChange={(d) => { setCheckout(d); setQuartos([]); setQuartoHospedes({}); setQuartoHospedesOrc({}); }}
-                      placeholder={tr('Data de check-out')}
-                      minDate={checkin ? new Date(checkin.getTime() + 86400000) : new Date(Date.now() + 86400000)}
-                      markedDate={checkin} />
-                  </div>
-                </FormField>
-              </div>
-              <FormField label={tipo === 'grupo' ? tr('Apartamentos (múltipla seleção)') : tr('Apartamento')}>
-                <RoomCombobox value={quartos}
-                  onChange={(v) => { setQuartos(v); setQuartoHospedes((prev) => { const n = {}; v.forEach((q) => { n[q] = prev[q] || []; }); return n; }); }}
-                  availableRooms={availableRooms}
-                  categorias={categorias} roomDescMap={roomDescMap}
-                  singleSelect={tipo !== 'grupo'}
-                  disabled={!checkinStr || !checkoutStr}
-                  loading={availLoading} />
-              </FormField>
-              {quartos.map((q) => (
-                <div key={q} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-                  <div className={styles.kvSectionDivider} style={{ margin: 0 }}>
-                    {tr('Hóspedes')}{quartos.length > 1 ? tr(' — Apartamento {{v0}}', { v0: fmtRoom(parseInt(q)) }) : ''}
-                    <span style={{ fontWeight: 400, color: 'var(--text-2)', fontSize: 11, marginLeft: 8 }}>{tr('· 1º hóspede = solicitante')}</span>
-                  </div>
-                  <SemCadastroHospedesPicker
-                    value={quartoHospedesOrc[q] || []}
-                    onChange={(v) => setQuartoHospedesOrc((prev) => ({ ...prev, [q]: v }))}
-                    onDraftChange={setSemCadastroDraft}
-                      extra={<TipoHospedagemSelect compacto opcoes={tiposDoQuarto(categorias, q)} value={quartosTipo[q]} onChange={(v) => { setQuartosTipo((prev) => ({ ...prev, [q]: v })); setTipoManual((prev) => ({ ...prev, [q]: !!v })); }} />} />
-                </div>
-              ))}
-            </>
-          )}
-
-          {/* ── Múltiplos períodos ── */}
-          {periodoMode === 'multiplos' && (
-            <>
-              {periodos.length > 0 && (
-                <div className={styles.periodosList}>
-                  {periodos.map((p, i) => {
-                    const ci = formatDate(p.checkin); const co = formatDate(p.checkout);
-                    const isEditing = editingPeriodoIdx === i;
-                    return (
-                      <div key={i} className={[styles.periodoItem, isEditing ? styles.periodoItemEditing : ''].join(' ')}>
-                        <div className={styles.periodoItemInfo}>
-                          <span className={styles.periodoItemTit}>{tr('Período')} {i + 1}</span>
-                          <span className={styles.periodoItemDates}>{fmtDateBR(ci)} → {fmtDateBR(co)} · {diariasTxt(diffDays(ci, co))}</span>
-                          <div className={styles.periodoQuartos}>
-                            {p.rooms.map((q) => {
-                              const hosp = p.roomHospedesOrc?.[q] || [];
-                              return (
-                                <div key={q} className={styles.periodoQuarto}>
-                                  <span className={styles.periodoItemRoomNum}>{fmtRoom(parseInt(q))}</span>
-                                  <span className={styles.periodoNomes}>
-                                  {hosp.length > 0
-                                    ? hosp.map((h, hi) => (
-                                        <span key={hi} style={{ fontSize: 12, color: 'var(--text)', fontWeight: 400 }}>
-                                          {h.nome}
-                                        </span>
-                                      ))
-                                    : <span style={{ fontSize: 11, color: 'var(--text-2)' }}>{tr('sem hóspedes')}</span>
-                                  }
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                        <div className={styles.periodoItemAcoes}>
-                          {isEditing ? <span className={styles.periodoItemEditando}>{tr('Editando')}</span> : (
-                            <button type="button" className={styles.rvSecBtn} onClick={() => startEditPeriodo(i)}>{tr('Editar')}</button>
-                          )}
-                          <button type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')}
-                            onClick={() => { if (isEditing) resetMpForm(); setPeriodos((ps) => ps.filter((_, j) => j !== i)); }}>
-                            {tr('Remover')}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              <div className={styles.mpForm}>
-                <div className={styles.step2Grid}>
-                  <FormField label={tr('Check-in')}>
-                    <div className={styles.dateCompact}>
-                      <DatePicker sobrio mode="single" value={mpCheckin}
-                        onChange={(d) => {
-                          setMpCheckin(d);
-                          setMpRooms([]); setMpRoomHospedes({}); setMpRoomHospedesOrc({});
-                          if (mpCheckout && d && mpCheckout <= d) setMpCheckout(null);
-                        }}
-                        placeholder={tr('Data de check-in')} minDate={new Date()} />
-                    </div>
-                  </FormField>
-                  <FormField label={tr('Check-out')}>
-                    <div className={styles.dateCompact}>
-                      <DatePicker sobrio mode="single" value={mpCheckout}
-                        onChange={(d) => { setMpCheckout(d); setMpRooms([]); setMpRoomHospedes({}); setMpRoomHospedesOrc({}); }}
-                        placeholder={tr('Data de check-out')}
-                        minDate={mpCheckin ? new Date(mpCheckin.getTime() + 86400000) : new Date(Date.now() + 86400000)}
-                        markedDate={mpCheckin} />
-                    </div>
-                  </FormField>
-                </div>
-                <FormField label={tr('Apartamentos para este período')}>
-                  <RoomCombobox value={mpRooms}
-                    onChange={(v) => { setMpRooms(v); setMpRoomHospedes((prev) => { const n = {}; v.forEach((q) => { n[q] = prev[q] || []; }); return n; }); }}
-                    availableRooms={mpAvailableRooms} categorias={categorias} roomDescMap={roomDescMap}
-                    disabled={!mpCheckin || !mpCheckout}
-                    loading={mpAvailLoading} />
-                </FormField>
-                {mpRooms.map((q) => (
-                  <div key={q} style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-                    <div className={styles.kvSectionDivider} style={{ margin: 0 }}>
-                      {tr('Hóspedes')}{mpRooms.length > 1 ? tr(' — Apartamento {{v0}}', { v0: fmtRoom(parseInt(q)) }) : ''}
-                      <span style={{ fontWeight: 400, color: 'var(--text-2)', fontSize: 11, marginLeft: 8 }}>{tr('· 1º hóspede = solicitante')}</span>
-                    </div>
-                    <SemCadastroHospedesPicker
-                      value={mpRoomHospedesOrc[q] || []}
-                      onChange={(v) => setMpRoomHospedesOrc((prev) => ({ ...prev, [q]: v }))}
-                      onDraftChange={setSemCadastroDraft}
-                      extra={<TipoHospedagemSelect compacto opcoes={tiposDoQuarto(categorias, q)} value={mpRoomTipo[q]} onChange={(v) => { setMpRoomTipo((prev) => ({ ...prev, [q]: v })); setMpTipoManual((prev) => ({ ...prev, [q]: !!v })); }} />} />
-                  </div>
-                ))}
-                <div className={styles.mpAcoes}>
-                  {editingPeriodoIdx !== null && (
-                    <Button variant="secondary" onClick={resetMpForm}>{tr('Cancelar')}</Button>
-                  )}
-                  <Button variant="primary"
-                    disabled={!mpRooms.length || !mpCheckin || !mpCheckout || mpRooms.some((q) => !(mpRoomHospedesOrc[q]?.length > 0) || !mpRoomTipo[q])}
-                    onClick={addPeriodo}>
-                    {editingPeriodoIdx !== null ? <><Check size={13} /> {tr('Salvar Alterações')}</> : <><Plus size={13} /> {tr('Adicionar Período')}</>}
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ── Step 2: Quarto & Período ───────────────────────────────────────── */}
-      {['dados', 'periodo', 'apto', 'hospedes', 'mpPeriodos', 'mpAptos', 'mpHospedes'].includes(curId) && !isSolicitacao && (
+      {['dados', 'periodo', 'apto', 'hospedes', 'mpPeriodos', 'mpAptos', 'mpHospedes'].includes(curId) && (
         <div className={styles.nrPasso}>
           {/* Vincular esta(s) reserva(s) a um grupo já existente (opcional).
               Aberto pelo painel de grupos, o grupo já vem definido e não muda. */}
-          {(curId === 'periodo' || curId === 'dados' || curId === 'mpPeriodos') && !(periodoMode === 'unico' && curId === 'periodo') && !isOrcamento && gruposExistentes.length > 0 && (
+          {(curId === 'periodo' || curId === 'dados' || curId === 'mpPeriodos') && !(periodoMode === 'unico' && curId === 'periodo') && !isOrcSemCadastro && gruposExistentes.length > 0 && (
             <>
               <div className={styles.glDatas}>
                 <div className={styles.nrRotulo} style={{ anchorName: '--grupoLinha' }} data-motivo={initialGrupo != null ? tr('Reserva iniciada pelo painel do grupo.') : undefined}>
@@ -9244,7 +9170,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                 </div>
                 {tipo !== 'grupo' && (
                   <div className={styles.nrRotulo} data-motivo={quartos[0] == null ? tr('Escolha o apartamento primeiro.') : undefined}>
-                    <span>{tr('Tipo')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
+                    <span>{tr('Tipo')}<i className={styles.glReq} aria-hidden="true"> *</i><Dica texto={tr('O tipo de hospedagem vale só para os adultos. Os menores de idade são calculados à parte, no campo Menores de idade.')} /></span>
                     <select aria-label={tr('Tipo de hospedagem')} value={quartos[0] != null ? (quartosTipo[quartos[0]] ?? '') : ''} disabled={quartos[0] == null}
                       onChange={(e) => { const v = e.target.value || undefined; const q = quartos[0]; setQuartosTipo((prev) => ({ ...prev, [q]: v })); setTipoManual((prev) => ({ ...prev, [q]: !!v })); }}>
                       <option value="">{tr('Selecionar')}</option>
@@ -9252,44 +9178,10 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                     </select>
                   </div>
                 )}
-                {tipo !== 'grupo' && !isOrcamento && (
-                  <div className={styles.nrRotulo} data-motivo={quartos[0] == null || !quartosTipo[quartos[0]] ? tr('Escolha o apartamento e o tipo de hospedagem primeiro.') : undefined}>
-                    <span>{tr('Horário previsto de chegada')}<Dica texto={tr('Hora em que o hóspede deve chegar. Já vem preenchida com o horário padrão de check-in da categoria do quarto.')} /></span>
-                    <div className={styles.glHora}>
-                      <TimePicker value={checkinHour} onChange={setCheckinHour} disabled={quartos[0] == null || !quartosTipo[quartos[0]]} />
-                    </div>
-                  </div>
-                )}
-                {!isOrcamento && gruposExistentes.length > 0 && (
-                  <div className={styles.nrRotulo} style={{ anchorName: '--grupoLinha' }} data-motivo={initialGrupo != null ? tr('Reserva iniciada pelo painel do grupo.') : undefined}>
-                    <span>{tr('Grupo')}<Dica texto={tr('Vincula esta reserva a um grupo já existente, para que fiquem juntas e com pagamento em conjunto.')} /></span>
-                    <select className={styles.glSelLargo} aria-label={tr('Grupo da reserva')} value={grupoVinculado ?? ''}
-                      disabled={initialGrupo != null}
-                      title={initialGrupo != null ? tr('Reserva iniciada pelo painel do grupo') : undefined}
-                      onChange={(e) => setGrupoVinculado(e.target.value ? Number(e.target.value) : null)}>
-                      {initialGrupo == null && <option value="">{tipo === 'grupo' ? tr('Não vincular a um grupo') : tr('Nenhum')}</option>}
-                      {gruposExistentes.map((g) => (
-                        <option key={g.grupo_id} value={g.grupo_id}>
-                          #{g.grupo_id} · {g.descricao || (g.titulares || '').split(',')[0].trim() || tr('Sem nome')}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {!isOrcamento && gruposExistentes.length > 0 && nomeGrupoLinha()}
-              </div>
-              {tipo !== 'grupo' && !isOrcamento && (
-                <div className={styles.glDatas}>
+                {tipo !== 'grupo' && !isOrcSemCadastro && (
+                  <>
                   <div className={styles.nrRotulo}>
-                    <span>{tr('Adultos')}</span>
-                    <div className={styles.glStep}>
-                      <button type="button" disabled={qtdAdultos <= 1} onClick={() => setQtdAdultos((n) => Math.max(1, n - 1))} aria-label={tr('Diminuir')}>−</button>
-                      <b>{qtdAdultos}</b>
-                      <button type="button" disabled={qtdAdultos >= 20} onClick={() => setQtdAdultos((n) => Math.min(20, n + 1))} aria-label={tr('Aumentar')}>+</button>
-                    </div>
-                  </div>
-                  <div className={styles.nrRotulo}>
-                    <span>{tr('Crianças')}</span>
+                    <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
                     <div className={styles.glStep}>
                       <button type="button" disabled={idadesCriancas.length === 0} onClick={() => setIdadesCriancas((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</button>
                       <b>{idadesCriancas.length}</b>
@@ -9307,10 +9199,36 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       </select>
                     </div>
                   ))}
-                </div>
-              )}
+                  </>
+                )}
+                {tipo !== 'grupo' && !isOrcSemCadastro && (
+                  <div className={styles.nrRotulo} data-motivo={quartos[0] == null || !quartosTipo[quartos[0]] ? tr('Escolha o apartamento e o tipo de hospedagem primeiro.') : undefined}>
+                    <span>{tr('Horário previsto de chegada')}<Dica texto={tr('Hora em que o hóspede deve chegar. Já vem preenchida com o horário padrão de check-in da categoria do quarto.')} /></span>
+                    <div className={styles.glHora}>
+                      <TimePicker value={checkinHour} onChange={setCheckinHour} disabled={quartos[0] == null || !quartosTipo[quartos[0]]} />
+                    </div>
+                  </div>
+                )}
+                {!isOrcSemCadastro && gruposExistentes.length > 0 && (
+                  <div className={styles.nrRotulo} style={{ anchorName: '--grupoLinha' }} data-motivo={initialGrupo != null ? tr('Reserva iniciada pelo painel do grupo.') : undefined}>
+                    <span>{tr('Grupo')}<Dica texto={tr('Vincula esta reserva a um grupo já existente, para que fiquem juntas e com pagamento em conjunto.')} /></span>
+                    <select className={styles.glSelLargo} aria-label={tr('Grupo da reserva')} value={grupoVinculado ?? ''}
+                      disabled={initialGrupo != null}
+                      title={initialGrupo != null ? tr('Reserva iniciada pelo painel do grupo') : undefined}
+                      onChange={(e) => setGrupoVinculado(e.target.value ? Number(e.target.value) : null)}>
+                      {initialGrupo == null && <option value="">{tipo === 'grupo' ? tr('Não vincular a um grupo') : tr('Nenhum')}</option>}
+                      {gruposExistentes.map((g) => (
+                        <option key={g.grupo_id} value={g.grupo_id}>
+                          #{g.grupo_id} · {g.descricao || (g.titulares || '').split(',')[0].trim() || tr('Sem nome')}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {!isOrcSemCadastro && gruposExistentes.length > 0 && nomeGrupoLinha()}
               </div>
-              {tipo !== 'grupo' && !isOrcamento && quartos[0] != null && (
+              </div>
+              {tipo !== 'grupo' && !isOrcSemCadastro && quartos[0] != null && (
                 <div className={styles.glDatas}>
                   <div className={[styles.nrRotulo, styles.glEmpresaLinha].join(' ')}>
                     <textarea className={styles.glObs} rows={1} aria-label={tr('Observação')}
@@ -9321,9 +9239,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   </div>
                 </div>
               )}
-              {checkinStr && checkoutStr && dias > 0 && (!isOrcamento || !isOrcSemCadastro) && (
+              {checkinStr && checkoutStr && dias > 0 && (!isOrcSemCadastro) && (
                 <div className={styles.glDatas}>
-                  {!isOrcamento && tipo !== 'grupo' && (
+                  {!isOrcSemCadastro && tipo !== 'grupo' && (
                     <label className={styles.nrRotulo}>
                       <span>{tr('Meia diária no checkout')}<Dica texto={tr('Permite sair após o horário padrão de check-out cobrando metade da diária.')} /></span>
                       <input type="checkbox" checked={meiaDiaria}
@@ -9333,7 +9251,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                         }} />
                     </label>
                   )}
-                  {!isOrcamento && meiaDiaria && (
+                  {!isOrcSemCadastro && meiaDiaria && (
                     <div className={styles.nrRotulo}>
                       <span>{tr('Hora de saída')}<Dica texto={tr('Horário combinado de saída. Deve ser depois do check-out padrão da categoria.')} /></span>
                       <div className={styles.glHora}>
@@ -9348,7 +9266,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                     </label>
                   )}
                   {gruposExistentes.length === 0 && nomeGrupoLinha()}
-                  {!isOrcSemCadastro && hospEmpresa && !(tipo === 'grupo' && !isOrcamento) && (
+                  {!isOrcSemCadastro && hospEmpresa && !(tipo === 'grupo' && !isOrcSemCadastro) && (
                     <div className={[styles.nrRotulo, styles.glEmpresaLinha].join(' ')}>
                       {empresaHosp ? (
                         <>
@@ -9361,12 +9279,12 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       {empresaLoad && <Loader2 size={16} className={styles.spin} aria-label={tr('Carregando')} />}
                     </div>
                   )}
-                  {!isOrcSemCadastro && hospEmpresa && !empresaHosp && !(tipo === 'grupo' && !isOrcamento) && empresaRes.map((e) => (
+                  {!isOrcSemCadastro && hospEmpresa && !empresaHosp && !(tipo === 'grupo' && !isOrcSemCadastro) && empresaRes.map((e) => (
                     <button key={e.id} type="button" className={styles.glOpcaoEmp} onClick={() => escolherEmpresa(e)}>{e.nome}</button>
                   ))}
                 </div>
               )}
-              {checkout && !isOrcamento && meiaDiaria && (
+              {checkout && !isOrcSemCadastro && meiaDiaria && (
                 <span className={temMeiaDiaria ? styles.meiaDiariaAviso : styles.meiaDiariaHint}>
                   {temMeiaDiaria
                     ? tr('Meio valor da diária de {{v0}}', { v0: fmtDateBR(checkoutStr) })
@@ -9400,28 +9318,20 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             </>
           )}
 
-          {isOrcamento && periodoMode === 'unico' && curId === 'hospedes' && (
-            <>
-              <h2 className={styles.nrSecTit}>{tr('Apartamentos e hóspedes')}</h2>
-              <div className={styles.orcHospLista}>
-                {quartos.map((q) => (
-                  <div key={q} className={styles.orcHospLinha}>
-                    <b>{tr('Apt.')} {fmtRoom(parseInt(q))}</b>
-                    <div className={styles.orcHospCampo}>
-                      <SemCadastroHospedesPicker
-                        value={quartoHospedesOrc[q] || []}
-                        onChange={(v) => setQuartoHospedesOrc((prev) => ({ ...prev, [q]: v }))}
-                        onDraftChange={setSemCadastroDraft}
-                        extra={<TipoHospedagemSelect compacto opcoes={tiposDoQuarto(categorias, q)} vazio={tr('Selecionar')} value={quartosTipo[q]}
-                          onChange={(v) => { setQuartosTipo((prev) => ({ ...prev, [q]: v })); setTipoManual((prev) => ({ ...prev, [q]: !!v })); }} />} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
+          {isOrcSemCadastro && periodoMode === 'unico' && curId === 'hospedes' && (
+            <div className={styles.glBloco}>
+              {checkinStr && checkoutStr && <h3 className={styles.glCab}>{fmtDiaMes(checkinStr)} → {fmtDiaMes(checkoutStr)}</h3>}
+              {quartos.map((q) => (
+                <SemCadastroHospedesPicker key={q} titulo={`${tr('Quarto')} ${fmtRoom(parseInt(q))}`}
+                  tipo={quartosTipo[q]} opcoes={tiposDoQuarto(categorias, q)}
+                  onTipo={(v) => { setQuartosTipo((prev) => ({ ...prev, [q]: v })); setTipoManual((prev) => ({ ...prev, [q]: !!v })); }}
+                  value={quartoHospedesOrc[q] || []}
+                  onChange={(v) => setQuartoHospedesOrc((prev) => ({ ...prev, [q]: v }))} />
+              ))}
+            </div>
           )}
 
-          {!isOrcamento && periodoMode === 'unico' && curId === 'hospedes' && (() => {
+          {!isOrcSemCadastro && periodoMode === 'unico' && curId === 'hospedes' && (() => {
             if (tipo === 'grupo') {
               return (
                 <div className={styles.glBloco}>
@@ -9445,7 +9355,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                                 {seletorTipo}
                               </div>
                             </div>
-                            <SemCadastroHospedesPicker value={quartoHospedesOrc[q] || []}
+                            <SemCadastroHospedesPicker tipo={quartosTipo[q]} value={quartoHospedesOrc[q] || []}
                               onChange={(v) => setQuartoHospedesOrc((prev) => ({ ...prev, [q]: v }))}
                               onDraftChange={setSemCadastroDraft} />
                           </>
@@ -9485,7 +9395,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   </div>
                 )}
                 {isOrcSemCadastro ? (
-                  <SemCadastroHospedesPicker key={q}
+                  <SemCadastroHospedesPicker tipo={quartosTipo[q]} key={q}
                     value={quartoHospedesOrc[q] || []}
                     onChange={(v) => setQuartoHospedesOrc((prev) => ({ ...prev, [q]: v }))}
                     onDraftChange={setSemCadastroDraft}
@@ -9512,7 +9422,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       <input type="checkbox" checked={hospEmpresa} onChange={(e) => alternarEmpresa(e.target.checked)} />
                     </label>
                   )}
-                  {!(!isOrcamento && gruposExistentes.length > 0) && nomeGrupoLinha()}
+                  {!(!isOrcSemCadastro && gruposExistentes.length > 0) && nomeGrupoLinha()}
                 </div>
               </div>
               <div className={styles.mpPerLista}>
@@ -9594,35 +9504,20 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             </>
           )}
 
-          {isOrcamento && curId === 'mpHospedes' && (
-            <>
-              <h2 className={styles.nrSecTit}>{tr('Apartamentos e hóspedes')}</h2>
-              {periodos.map((p, pi) => (
-                <div key={pi} className={styles.orcHospLista}>
-                  <span className={styles.orcHospPer}>{tr('Período')} {pi + 1} · {fmtDiaMes(formatDate(p.checkin))} → {fmtDiaMes(formatDate(p.checkout))}</span>
-                  {p.rooms.map((q) => (
-                    <div key={q} className={styles.orcHospLinha}>
-                      <b>{tr('Apt.')} {fmtRoom(parseInt(q))}</b>
-                      <div className={styles.orcHospCampo}>
-                        <SemCadastroHospedesPicker
-                          value={p.roomHospedesOrc?.[q] || []}
-                          onChange={(v) => mudaPeriodo(pi, (o) => {
-                            const n = { ...o, roomHospedesOrc: { ...(o.roomHospedesOrc || {}), [q]: v } };
-                            if (!o.tipoManual?.[q]) n.roomTipo = { ...(o.roomTipo || {}), [q]: sugerirTipo(v.length) };
-                            return n;
-                          })}
-                          onDraftChange={setSemCadastroDraft}
-                          extra={<TipoHospedagemSelect compacto opcoes={tiposDoQuarto(categorias, q)} vazio={tr('Selecionar')} value={p.roomTipo?.[q]}
-                            onChange={(v) => mudaPeriodo(pi, (o) => ({ ...o, roomTipo: { ...(o.roomTipo || {}), [q]: v }, tipoManual: { ...(o.tipoManual || {}), [q]: !!v } }))} />} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+          {isOrcSemCadastro && curId === 'mpHospedes' && periodos.map((p, pi) => (
+            <div key={pi} className={styles.glBloco}>
+              <h3 className={styles.glCab}>{tr('Período')} {pi + 1} · {fmtDiaMes(formatDate(p.checkin))} → {fmtDiaMes(formatDate(p.checkout))}</h3>
+              {p.rooms.map((q) => (
+                <SemCadastroHospedesPicker key={q} titulo={`${tr('Quarto')} ${fmtRoom(parseInt(q))}`}
+                  tipo={p.roomTipo?.[q]} opcoes={tiposDoQuarto(categorias, q)}
+                  onTipo={(v) => mudaPeriodo(pi, (o) => ({ ...o, roomTipo: { ...(o.roomTipo || {}), [q]: v }, tipoManual: { ...(o.tipoManual || {}), [q]: !!v } }))}
+                  value={p.roomHospedesOrc?.[q] || []}
+                  onChange={(v) => mudaPeriodo(pi, (o) => ({ ...o, roomHospedesOrc: { ...(o.roomHospedesOrc || {}), [q]: v } }))} />
               ))}
-            </>
-          )}
+            </div>
+          ))}
 
-          {!isOrcamento && curId === 'mpHospedes' && Object.entries(mpPares.reduce((acc, { pi, q }) => { (acc[pi] ??= []).push(q); return acc; }, {})).map(([piStr, qs]) => {
+          {!isOrcSemCadastro && curId === 'mpHospedes' && Object.entries(mpPares.reduce((acc, { pi, q }) => { (acc[pi] ??= []).push(q); return acc; }, {})).map(([piStr, qs]) => {
             const pi = Number(piStr);
             const p = periodos[pi];
             return (
@@ -9649,7 +9544,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                               </select>
                             </div>
                           </div>
-                        <SemCadastroHospedesPicker value={p.roomHospedesOrc?.[q] || []}
+                        <SemCadastroHospedesPicker tipo={tipoQ} value={p.roomHospedesOrc?.[q] || []}
                           onChange={(v) => setHosp('roomHospedesOrc', v)}
                           onDraftChange={setSemCadastroDraft} />
                         </>
@@ -9781,7 +9676,12 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
         const pago = pags.filter((pg) => !isPagamentoPendente(formaDoPag(pg))).reduce((t, pg) => t + (pg.valor ?? 0), 0);
         const pend = Math.max(0, total - pago);
         const detVP = meiaPorUltimo(rCalc?.detalhes);
-        const valVP = detVP.map((d) => d.valor_final ?? 0);
+        const valVP = detVP.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
+        const menorVP = somaAdicional(detVP);
+        const ajuste = priceAdj[rKey];
+        const totalOriginal = baseForKey(rKey).baseTotal;
+        const diffValor = total - totalOriginal;
+        const mudouValor = !!(ajuste && rCalc && Math.abs(diffValor) >= 0.005);
         const iguaisVP = valVP.length > 1 && valVP.every((v) => Math.abs(v - valVP[0]) < 0.005);
         const temSazVP = detVP.some((d) => d.sazonalidade);
         const carregando = calcLoading && !rCalc;
@@ -9789,21 +9689,29 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
         return (
           <div className={styles.nrResumo}>
             <div className={styles.glDatas}>
-              <div className={styles.nrRotulo}><span>{tr('Total')}</span><b>{carregando ? sk(100, 18) : fmtBRL(total)}</b></div>
-              {!carregando && valVP.length > 1 && (
+              {!carregando && (valVP.length > 1 || temMenor(detVP)) && (
                 <div className={styles.nrRotulo}>
-                  <span>{tr('Diárias')}</span>
-                  <b>{iguaisVP ? `${valVP.length}x ${fmtBRL(valVP[0])}` : diariasTxt(valVP.length)}</b>
+                  <span>{valVP.length > 1 ? tr('Diárias') : tr('Diária')}</span>
+                  <b>{valVP.length === 1 ? fmtBRL(valVP[0]) : iguaisVP ? `${valVP.length}x ${fmtBRL(valVP[0])}` : menorVP > 0 ? fmtBRL(valVP.reduce((t, v) => t + v, 0)) : diariasTxt(valVP.length)}</b>
                 </div>
               )}
               {!carregando && temSazVP && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(detVP)} /></div>}
+              {!carregando && linhasMenores(detVP).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
+              <div className={styles.nrRotulo}><span>{tr('Total')}</span><b>{carregando ? sk(100, 18) : mudouValor ? <s style={{ color: 'var(--soft)', fontWeight: 400 }}>{fmtBRL(totalOriginal)}</s> : fmtBRL(total)}</b></div>
+              {!carregando && mudouValor && <>
+                <div className={styles.nrRotulo}>
+                  <span>{diffValor < 0 ? tr('Desconto') : tr('Acréscimo')} {tr('por')} {ajuste.mode === 'porcentagem' ? tr('porcentagem ({{v}}%)', { v: ajuste.value }) : ajuste.mode === 'diaria' ? tr('novo valor da diária') : tr('valor fixo')}</span>
+                  <b style={{ whiteSpace: 'nowrap' }}>{diffValor < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(diffValor))}</b>
+                </div>
+                <div className={styles.nrRotulo}><span>{tr('Novo total')}</span><b style={{ color: '#0a66c2', fontSize: 17 }}>{fmtBRL(total)}</b></div>
+              </>}
               <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(pago)}</b></div>
               <div className={[styles.nrRotulo, styles.glTotal].join(' ')}>
                 <span>{tr('Pendente')}</span>
                 <b className={pend < 0.005 && rCalc ? styles.nrRsQuitado : styles.glPend}>{carregando ? sk(120, 22) : fmtBRL(pend)}</b>
               </div>
             </div>
-            {ajusteBloco(rKey)}
+            <div className={styles.glDatas}>{ajusteLinhas(rKey, null, false)}</div>
             {pagamentosBloco({
               chave: rKey, pags, total, pend, pronto: !!rCalc,
               nomePadrao: (quartoHospedes[q] || [])[0]?.nome?.toUpperCase() || allHospedes[0]?.nome?.toUpperCase() || '',
@@ -9847,7 +9755,8 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
               const det    = meiaPorUltimo(rCalc?.detalhes);
               const base   = rCalc ? baseForKey(rKey).baseTotal : 0;
               const ajuste = rCalc ? Math.round((total - base) * 100) / 100 : 0;
-              const valores = det.map((d) => d.valor_final ?? 0);
+              const valores = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
+              const menor   = somaAdicional(det);
               const iguais  = valores.length > 0 && valores.every((v) => Math.abs(v - valores[0]) < 0.005);
               const pago    = pags.filter((pg) => !isPagamentoPendente(formaDoPag(pg))).reduce((s, pg) => s + (pg.valor ?? 0), 0);
               const pend    = Math.max(0, total - pago);
@@ -9876,7 +9785,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                           <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
                         </div>
                       ))}
-                      {tipo !== 'grupo' && !isOrcamento && idadesCriancas.map((idade, i) => (
+                      {tipo !== 'grupo' && !isOrcamento && criancasSemCadastro(idadesCriancas, hosp, checkinStr).map((idade, i) => (
                         <div key={`c${i}`} className={styles.nrRotulo}>
                           <span>{tr('Criança {{n}}', { n: i + 1 })}</span>
                           <small>{idade === 0 ? tr('Menos de 1 ano') : `${idade} ${idade === 1 ? tr('ano') : tr('anos')}`}</small>
@@ -9893,14 +9802,15 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       <div className={styles.nrRotulo}>
                         <span>{tr('Diárias')}</span>
                         <b>{carregando ? sk(96) : (() => {
-                          const antes = det.map((d) => (d.valor_final ?? 0) - (d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005 ? d.acrescimo_sazonalidade : 0));
+                          const antes = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d) - (d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005 ? d.acrescimo_sazonalidade : 0));
                           const temSaz = antes.some((v, i) => Math.abs(v - valores[i]) >= 0.005);
                           const antesIguais = antes.every((v) => Math.abs(v - antes[0]) < 0.005);
                           if (iguais) return <>{valores.length} × {temSaz && antesIguais && <s className={styles.rcDiariaOld}>{fmtBRL(antes[0])}</s>}{fmtBRL(valores[0])}</>;
-                          return <>{temSaz && <s className={styles.rcDiariaOld}>{fmtBRL(base - valores.reduce((a, v) => a + v, 0) + antes.reduce((a, v) => a + v, 0))}</s>}{fmtBRL(base)}</>;
+                          return <>{temSaz && <s className={styles.rcDiariaOld}>{fmtBRL(base - menor - valores.reduce((a, v) => a + v, 0) + antes.reduce((a, v) => a + v, 0))}</s>}{fmtBRL(base - menor)}</>;
                         })()}</b>
                       </div>
                       {!carregando && det.some((d) => d.sazonalidade) && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(det)} /></div>}
+                      {!carregando && linhasMenores(det).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
                       {Math.abs(ajuste) >= 0.005 && (
                         <div className={styles.nrRotulo}>
                           <span>{ajuste < 0 ? tr('Desconto') : tr('Acréscimo')}</span>
@@ -10019,86 +9929,57 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   </div>
                 </div>
               );
-            })() : isOrcamento ? (() => {
+            })() : isOrcSemCadastro ? (() => {
               const sk = (w, h = 14) => <span className={styles.sk} style={{ width: w, height: h, display: 'inline-block' }} />;
               const aptos = displayPeriodos.flatMap((p, pi) => p.rooms.map((q) => {
                 const ci = p.checkin ? formatDate(p.checkin) : checkinStr;
                 const co = p.checkout ? formatDate(p.checkout) : checkoutStr;
                 const rKey = `${q}_${pi}`;
-                const pes = ((p.roomHospedesOrc || {})[q] || []);
-                const nAd = pes.filter((h) => h._adulto || (calcAge(h.dataNascimento) ?? 18) >= 18).length;
-                const nCr = pes.length - nAd;
-                const pessoasTxt = [
-                  nAd ? `${nAd} ${nAd === 1 ? tr('adulto') : tr('adultos')}` : '',
-                  nCr ? `${nCr} ${nCr === 1 ? tr('criança') : tr('crianças')}` : '',
-                ].filter(Boolean).join(' + ') || tr('Sem hóspedes');
-                return { q, rKey, ci, co, calc: precosCalc[rKey], pessoasTxt, tipoTxt: rotuloTipo(tipoDe(q, pi)) };
+                const pes = (p.roomHospedesOrc || {})[q] || [];
+                const idades = pes.filter((h) => !(h._adulto || (calcAge(h.dataNascimento) ?? 18) >= 18)).map((h) => calcAge(h.dataNascimento) ?? 0);
+                return { q, rKey, ci, co, calc: precosCalc[rKey], idades, tipoQ: tipoDe(q, pi) };
               }));
-              const blocos = Object.values(aptos.reduce((acc, a) => {
-                const k = `${a.ci}|${a.co}`;
-                (acc[k] ??= { ci: a.ci, co: a.co, itens: [] }).itens.push(a);
-                return acc;
-              }, {}));
-              const multi = blocos.length > 1;
               const carregando = calcLoading && Object.keys(precosCalc).length === 0;
+              const nomeSol = isOrcamento ? nomeSolicitante : ((displayPeriodos[0]?.roomHospedesOrc || {})[displayPeriodos[0]?.rooms?.[0]] || [])[0]?.nome;
               return (
                 <div className={styles.nrResumo}>
-                  {!multi && blocos[0] && (
-                    <section className={styles.nrRsPeriodo} aria-label={tr('Período')}>
-                      <div>
-                        <span>{tr('Check-in')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
-                        <b>{fmtDateBR(blocos[0].ci)}</b>
-                        <small>{diaSemana(blocos[0].ci)}</small>
-                      </div>
-                      <div className={styles.nrRsSeta}>
-                        <ArrowRight size={18} />
-                        <span>{diariasTxt(diffDays(blocos[0].ci, blocos[0].co))}</span>
-                      </div>
-                      <div className={styles.nrRsFim}>
-                        <span>{tr('Check-out')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
-                        <b>{fmtDateBR(blocos[0].co)}</b>
-                        <small>{diaSemana(blocos[0].co)}</small>
-                      </div>
-                    </section>
-                  )}
-                  {!multi && blocos[0] && <div className={styles.grpSepPeriodo} />}
-                  <div>
-                    {blocos.map((pr) => (
-                      <div key={`${pr.ci}|${pr.co}`} className={styles.nrRsPerGrupo}>
-                        {multi && <span className={styles.nrRsPerTit}>{fmtDiaMes(pr.ci)} → {fmtDiaMes(pr.co)} · {diariasTxt(diffDays(pr.ci, pr.co))}</span>}
-                        {pr.itens.map((a) => {
-                          const adj = priceAdj[a.rKey];
-                          const isDiariaAdj = adj?.mode === 'diaria';
-                          const novoValor = isDiariaAdj ? Math.max(0, Math.round((Number(adj.value) || 0) * 100) / 100) : null;
-                          const base = (a.calc?.detalhes || []).reduce((s2, d) => s2 + (d.valor_final ?? 0), 0);
-                          const diff = (a.calc?.valor_total ?? 0) - base;
-                          return (
-                            <div key={a.rKey} className={[styles.orcRsApto, styles.grpFinAptoBloco].join(' ')}>
-                              <div className={styles.grpFinApto}>
-                                <span>{tr('Apt.')} {fmtRoom(parseInt(a.q))} · {a.tipoTxt}</span>
-                                <b>{calcLoading && !a.calc ? sk(80) : fmtBRL(a.calc?.valor_total ?? 0)}</b>
-                              </div>
-                              {a.calc && <LinhasDiarias grupos={groupDiarias(a.calc.detalhes, isDiariaAdj ? () => novoValor : null)} />}
-                              {a.calc && adj && !isDiariaAdj && Math.abs(diff) >= 0.005 && (
-                                <div className={styles.grpFinDia}>
-                                  <span><small>{describeAdjustment(adj)}</small></span>
-                                  <span>{diff < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(diff))}</span>
-                                </div>
-                              )}
-                              <button type="button" className={[styles.nrRsLink, styles.orcRsDesc].join(' ')} disabled={!a.calc} onClick={() => setAdjModalKey(a.rKey)}>
-                                {adj ? tr('Alterar desconto') : tr('Desconto')}
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                    <div className={styles.nrRsSep} />
-                    <div className={styles.nrRsTotal}>
-                      <span>{tr('Total')}</span>
-                      <b>{carregando ? sk(100, 18) : fmtBRL(grandTotal)}</b>
-                    </div>
+                  <div className={styles.glDatas}>
+                    <div className={styles.nrRotulo}><span>{tr('Tipo')}</span><b>{isOrcamento ? tr('Orçamento') : tr('Solicitação')} · {tipo === 'grupo' ? tr('Reserva em grupo') : tr('Reserva simples')}</b></div>
+                    <div className={styles.nrRotulo}><span>{isOrcamento && tipo === 'grupo' ? tr('Nome do Grupo') : tr('Nome do Solicitante')}</span><b>{nomeSol || '—'}</b></div>
                   </div>
+                  {aptos.map((a) => {
+                    const det = meiaPorUltimo(a.calc?.detalhes);
+                    const vals = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
+                    const iguais = vals.length > 0 && vals.every((v) => Math.abs(v - vals[0]) < 0.005);
+                    const adj = priceAdj[a.rKey];
+                    const base = det.reduce((t, d) => t + (d.valor_final ?? 0), 0);
+                    const diff = adj && a.calc ? (a.calc.valor_total ?? 0) - base : 0;
+                    return (
+                      <div key={a.rKey} className={styles.glBloco}>
+                        <h3 className={styles.glCab}>{tr('Quarto')} {fmtRoom(parseInt(a.q))}</h3>
+                        <div className={styles.glDatas}>
+                          <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><b>{fmtDateBR(a.ci)} · {diaSemana(a.ci)}</b></div>
+                          <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><b>{fmtDateBR(a.co)} · {diaSemana(a.co)}</b></div>
+                          <div className={styles.nrRotulo}><span>{tr('Quantidade de diárias')}</span><b>{diffDays(a.ci, a.co)}</b></div>
+                          <div className={styles.nrRotulo}><span>{tr('Hospedagem')}</span><b>{rotuloTipo(a.tipoQ)}</b></div>
+                          {a.idades.length > 0 && <div className={styles.nrRotulo}><span>{tr('Menores de idade')}</span><b>{a.idades.length} ({a.idades.map((i) => (i === 0 ? tr('menos de 1 ano') : `${i} ${i === 1 ? tr('ano') : tr('anos')}`)).join(', ')})</b></div>}
+                        </div>
+                        <div className={styles.glDatas}>
+                          <div className={styles.nrRotulo}><span>{tr('Diárias')}</span><b>{carregando ? sk(96) : iguais ? `${vals.length}x ${fmtBRL(vals[0])}` : fmtBRL(vals.reduce((t, v) => t + v, 0))}</b></div>
+                          {det.some((d) => d.sazonalidade) && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(det)} /></div>}
+                          {linhasMenores(det).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
+                          {Math.abs(diff) >= 0.005 && <div className={styles.nrRotulo}><span>{diff < 0 ? tr('Desconto') : tr('Acréscimo')}</span><b>{diff < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(diff))}</b></div>}
+                          <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{carregando ? sk(100, 18) : fmtBRL(a.calc?.valor_total ?? 0)}</b></div>
+                        </div>
+                        <div className={styles.glDatas}>{ajusteLinhas(a.rKey)}</div>
+                      </div>
+                    );
+                  })}
+                  {aptos.length > 1 && (
+                    <div className={styles.glDatas}>
+                      <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total geral')}</span><b>{carregando ? sk(100, 18) : fmtBRL(grandTotal)}</b></div>
+                    </div>
+                  )}
                 </div>
               );
             })() : (<>

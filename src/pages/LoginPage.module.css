@@ -4,6 +4,8 @@
   --ink: #fff; --soft: rgb(255 255 255 / 0.72); --line: rgb(255 255 255 / 0.2); --paper: 40 58 78; --blue: 120 190 255; --danger: #ffb4ab;
   --sel-fundo: rgb(140 170 205 / 0.28);
   --sel-aro: inset 0 0 0 1px rgb(255 255 255 / 0.6), inset 0 1px 1px rgb(255 255 255 / 0.4), 0 10px 24px -12px rgb(0 0 0 / 0.6);
+  --foco-aro: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  --foco-fundo: rgb(140 170 205 / 0.28);
   position: fixed; inset: 0; display: flex; overflow-y: auto; color: var(--ink);
   background: #0a1420;
 }

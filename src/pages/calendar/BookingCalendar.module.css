@@ -7881,3 +7881,18 @@ html body .bkFolha .bkObs textarea[data-busca][data-busca]:is(:focus, :focus-vis
 .glDatas > .nrRotulo.glTotal:has(> b.glPend) > span { color: #b45309; }
 .glDatas > .nrRotulo.glTotal > b.glPend { color: #b45309; }
 :global([data-theme='dark']) .glDatas > .nrRotulo.glTotal:has(> b.glPend) > span, :global([data-theme='dark']) .glDatas > .nrRotulo.glTotal > b.glPend { color: #F59E0B; }
+
+:global(#root) .glDatas > .nrRotulo .nrEstrela { width: 28px; margin: 0 -6px 0 4px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:global(#root) .glDatas > .nrRotulo button.nrEstrela:hover { translate: none; scale: 1; filter: none; background: none; }
+:global(#root) .glDatas > .nrRotulo .nrEstrela ~ .nrLixo { margin-left: 0; }
+
+.glDatas > .glExtra:first-child > .glDiaBloco:first-child { padding-top: 16px; }
+
+:global(#root) .page .nrTiles .nrOpcaoOn, :global(#root) .page .nrTiles .nrOpcaoOn:hover, .glOpcaoOn { background: var(--sel-fundo); filter: none; }
+@media (hover: hover) {
+  :global(#root) .page .nrTiles .nrOpcao:not(.nrOpcaoOn):hover, .glOpcaoLinha:not(.glOpcaoOn):hover, .glLinha:hover, .glLinha:focus-visible { background: var(--hover-fundo); filter: none; }
+  .glOpcaoOn:hover { background: var(--sel-fundo); }
+}
+
+.hpTipo select { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; height: 44px; min-height: 44px; max-height: 44px; padding: 0 14px !important; border: 0; border-radius: 14px; background-color: var(--cell); color: var(--ink); font: inherit; font-size: 15px; line-height: 1; }
+.bkFolha .bkObs, .rvGaveta.rvGaveta.rvGaveta.rvGavetaReserva:not(.rvGavetaAcao) .bkObs { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
