@@ -568,8 +568,9 @@ export const orcamentoApi = {
 
   // ─── Editar nome do solicitante ───────────────────────────────
   // PUT /orcamento/editar  { id, nome_solicitante }
-  editar({ id, nome_solicitante }) {
-    return request('/orcamento/editar', { method: 'PUT', body: { id, nome_solicitante } });
+  // hospedagens (opcional): troca todas as hospedagens do orçamento, mantendo o id
+  editar({ id, nome_solicitante, hospedagens }) {
+    return request('/orcamento/editar', { method: 'PUT', body: { id, nome_solicitante, ...(hospedagens ? { hospedagens } : {}) } });
   },
 
   // ─── Adicionar pessoas a uma hospedagem ─────────────────────

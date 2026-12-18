@@ -218,9 +218,9 @@ const DAY_CELL_W   = 185;
 const ROOM_H       = 48;
 const CAT_H        = 28;
 const HDR_H        = 52;
-const LEFT_W       = 104;
-const LEFT_W_NARROW = 104;
-const LEFT_W_MOBILE = 80;  // celular: só "Apt. 11" e a lotação
+const LEFT_W       = 64;
+const LEFT_W_NARROW = 64;
+const LEFT_W_MOBILE = 56;
 const BAR_INSET    = 3; // folga lateral da faixa flutuante
 const VISIBLE_DAYS = 31;
 const DIAS_NA_TELA = 5;
@@ -657,6 +657,12 @@ const rotuloTipoUpper = (tipo, pessoas) =>
 const rotuloReservaTipo = rotuloTipoUpper;
 const rotuloHospedagemTipo = rotuloTipoUpper;
 const sugerirTipo = (n) => (n > 0 ? TIPO_POR_PESSOAS[Math.min(n, 6)] : undefined);
+const COR_TIPO = { INDIVIDUAL: '#0e7490', CASAL: '#be185d', DUPLO: '#6d28d9', TRIPLO: '#b45309', QUADRUPLO: '#4d7c0f', QUINTUPLO: '#9f1239', SEXTUPLO: '#334155' };
+const corTipo = (tipo, pessoas) => {
+  const chave = tipo || TIPO_POR_PESSOAS[Math.min(Math.max(pessoas || 1, 1), TIPO_POR_PESSOAS.length - 1)];
+  const cores = Object.values(COR_TIPO);
+  return COR_TIPO[chave] ?? cores[[...String(chave)].reduce((t, c) => t + c.charCodeAt(0), 0) % cores.length];
+};
 
 /** Tipos com preço base na categoria (linhas antigas sem tipo viram o tipo da capacidade). */
 const tiposDaCategoria = (c) => [...new Set((c?.modelos_ocupacao ?? [])
@@ -703,6 +709,10 @@ const GRUPO_PALETTE = [
   'oklch(0.7 0.15 72)',   'oklch(0.52 0.18 305)', 'oklch(0.58 0.18 350)', 'oklch(0.55 0.1 200)',
 ];
 const grupoColor = (grupoId) => GRUPO_PALETTE[Number(grupoId) % GRUPO_PALETTE.length];
+const realcaGrupo = (grupoId) => document.querySelectorAll(`.${styles.bar}`).forEach((el) => {
+  if (grupoId == null) delete el.dataset.realce;
+  else el.dataset.realce = el.dataset.grupo === String(grupoId) ? 'sim' : 'nao';
+});
 
 
 const lerVisaoCalendario = () => { try { return localStorage.getItem('calendario:visao') === 'mes' ? 'mes' : 'linha'; } catch { return 'linha'; } };
@@ -946,6 +956,34 @@ function JanelaGaveta({ open, onClose, title, children, footer, bodyStyle, crian
   return createPortal(caixa, dir);
 }
 
+function QuartosOrcamento({ linhas }) {
+  const [aberto, setAberto] = useState(true);
+  const [abertos, setAbertos] = useState({});
+  return (
+    <div className={styles.orcQuartos}>
+      <button type="button" className={styles.orcQuartosBtn} aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+        <span>{tr('Apartamentos')} ({linhas.length})</span>
+        <ChevronDown size={16} className={aberto ? styles.orcSetaAberta : undefined} />
+      </button>
+      {aberto && (
+        <div className={styles.orcTabela}>
+          <div className={[styles.orcLinha, styles.orcCab].join(' ')}><span>{tr('Quarto')}</span><span>{tr('Hospedagem')}</span><span>{tr('Total')}</span><i /></div>
+          {linhas.map((l) => (
+            <div key={l.key}>
+              <button type="button" className={[styles.orcLinha, styles.orcLinhaBtn].join(' ')} aria-expanded={!!abertos[l.key]}
+                onClick={() => setAbertos((o) => ({ ...o, [l.key]: !o[l.key] }))}>
+                <b>{l.quarto}</b><span>{l.hospedagem}</span><span>{l.total}</span>
+                <ChevronDown size={14} className={abertos[l.key] ? styles.orcSetaAberta : undefined} />
+              </button>
+              {abertos[l.key] && <div className={styles.orcDetalhe}>{l.detalhe}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CabecalhoGaveta({ titulo, chips = [], meta, onClose }) {
   return (
     <div className={styles.rcHead}>
@@ -1175,7 +1213,7 @@ function Balao({ anchor, onClose, children }) {
 // Balão informativo preso a uma célula (sem fechar ao clicar fora): centralizado acima dela,
 // ou abaixo quando não há espaço em cima. Acompanha a rolagem da grade.
 // Seleção múltipla: escurece a tela toda menos o calendário e bloqueia cliques fora dele.
-function VeuSelecao({ alvos }) {
+function VeuSelecao({ alvos, rolagem }) {
   const [r, setR] = useState(null);
   useEffect(() => {
     const els = alvos.filter(Boolean);
@@ -1193,10 +1231,19 @@ function VeuSelecao({ alvos }) {
     return () => { ro?.disconnect(); window.removeEventListener('resize', medir); window.removeEventListener('scroll', medir, true); };
   }, [alvos[0], alvos[1]]);
   if (!r) return null;
-  const furo = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${r.l}px ${r.t}px, ${r.l}px ${r.b}px, ${r.rr}px ${r.b}px, ${r.rr}px ${r.t}px, ${r.l}px ${r.t}px)`;
+  const t = Math.floor(r.t), b = Math.ceil(r.b), l = Math.floor(r.l), d = Math.ceil(r.rr);
+  const faixas = [
+    { bottom: 'auto', height: Math.max(0, t) },
+    { top: b },
+    { top: t, bottom: 'auto', height: b - t, right: 'auto', width: Math.max(0, l) },
+    { top: t, bottom: 'auto', height: b - t, left: d },
+  ];
+  const rolar = (e) => rolagem?.current?.scrollBy(e.shiftKey && !e.deltaX ? { left: e.deltaY } : { left: e.deltaX, top: e.deltaY });
   return createPortal(
-    <div className={styles.veuSelecao} style={{ clipPath: furo }} aria-hidden="true"
-      onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }} onClick={(e) => e.stopPropagation()} />,
+    faixas.map((estilo, i) => (
+      <div key={i} className={styles.veuSelecao} style={estilo} aria-hidden="true" onWheel={rolar}
+        onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }} onClick={(e) => e.stopPropagation()} />
+    )),
     document.body,
   );
 }
@@ -1305,9 +1352,8 @@ function PainelFolhaAcao({ open = true, onClose, title, footer, children, latera
   if (!open) return null;
   if (cab) return (
     <PainelReserva folha inline lateral={lateral} footer={footer}>
-      {cab.header}
+      {cab}
       <div className={styles.bkMiolo}>
-        {cab.abas}
         <div className={styles.bkConteudo}>
           <div className={styles.gvAbaHead}><h2>{title}</h2></div>
           {children}
@@ -1332,16 +1378,30 @@ function PainelFolhaAcao({ open = true, onClose, title, footer, children, latera
 //   { diariasDetalhes, onAdicionarConsumo, onGerenciarDiarias, onFinalizar,
 //     onAcionarLimpeza, onGerenciarPagamentos, onGerenciarPessoas, onGerenciarPreco,
 //     onVoucher, onCancelar }
-function PagamentoCardGl({ p, onDetalhes }) {
+function PagamentoCardGl({ p, onDetalhes, recolhivel = false }) {
   const [desc, local] = String(p.descricao || '').split(' · ');
+  const [aberto, setAberto] = useState(false);
+  const nomes = String(p.funcionario || '').trim().split(/\s+/);
+  const registrador = nomes.length > 1 ? `${nomes[0]} ${nomes[nomes.length - 1]}` : nomes[0];
   return (
     <div className={styles.glDatas} style={p.cancelado ? { opacity: 0.55 } : undefined}>
-      <div className={styles.nrRotulo}><span>{tr('Valor')}</span><b>{fmtBRL(p.valor)}</b></div>
-      <div className={styles.nrRotulo}><span>{tr('Tipo de pagamento')}</span><b>{p.formaPagamento || '—'}</b></div>
-      <div className={styles.nrRotulo}><span>{tr('Nome do pagador')}</span><b>{p.nomePagador || '—'}</b></div>
+      <div className={styles.glPar}>
+        <div className={styles.nrRotulo}><span>{tr('Tipo de pagamento')}</span><b>{p.formaPagamento || '—'}</b></div>
+        <div className={styles.nrRotulo}><span>{tr('Valor')}</span><b>{fmtBRL(p.valor)}</b></div>
+      </div>
       <div className={styles.nrRotulo}><span>{tr('Descrição')}</span><b>{desc || '—'}</b></div>
-      <div className={styles.nrRotulo}><span>{tr('Local')}</span><b>{local || '—'}</b></div>
-      <div className={styles.nrRotulo}><span>{tr('Data')}</span><b>{[fmtDataHoraPag(p.dataRegistro), p.cancelado && tr('Cancelado')].filter(Boolean).join(' · ')}</b></div>
+      {(aberto || !recolhivel) && <>
+        <div className={styles.glPar}>
+          <div className={styles.nrRotulo}><span>{tr('Data')}</span><b>{[fmtDataHoraPag(p.dataRegistro), p.cancelado && tr('Cancelado')].filter(Boolean).join(' · ')}</b></div>
+          <div className={styles.nrRotulo}><span>{tr('Local')}</span><b>{local || '—'}</b></div>
+        </div>
+        <div className={styles.nrRotulo}><span>{tr('Nome do pagador')}</span><b>{p.nomePagador || '—'}</b></div>
+        <div className={styles.nrRotulo}><span>{tr('Registrado por')}</span><b>{registrador || '—'}</b></div>
+      </>}
+      {recolhivel && <div className={styles.bkPagRodape}><button type="button" className={styles.bkPagMais} aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+        {aberto ? tr('Esconder detalhes') : tr('Ver detalhes')}
+        <ChevronDown size={15} className={aberto ? styles.bkPagAberto : undefined} aria-hidden="true" />
+      </button></div>}
     </div>
   );
 }
@@ -1378,6 +1438,7 @@ function PagamentoGl({ onConfirm, onClose, tiposPagamento = [], titularNome = nu
         <select aria-label={tr('Descrição')} value={descSel} onChange={(e) => aplicaDesc(e.target.value)}>
           <option value="">{tr('Selecionar')}</option>
           <option value="50">{tr('Sinal de 50%')}</option>
+          <option value="50">{tr('50% restante')}</option>
           <option value="int">{tr('Pagamento integral')}</option>
           <option value="outro">{tr('Outro')}</option>
         </select>
@@ -1403,7 +1464,8 @@ function PagamentoGl({ onConfirm, onClose, tiposPagamento = [], titularNome = nu
           <input className={styles.glCampo} placeholder={tr('Digite o local')} value={local} onChange={(e) => setLocal(e.target.value)} />
         </div>
       )}
-      <div className={styles.nrRotulo}><span>{tr('Valor')}<i className={styles.glReq} aria-hidden="true"> *</i><Dica texto={tr('Não pode passar do valor pendente da reserva.')} /></span>
+      <div className={styles.nrRotulo}><span>{tr('Valor')}<i className={styles.glReq} aria-hidden="true"> *</i><Dica texto={tr('Não pode passar do valor pendente da reserva.')} />
+          {(excede || v <= 0) && <small role="alert" style={{ display: 'block', marginTop: 3, color: '#dc2626', fontSize: 12 }}>{excede ? tr('Máximo de {{v}}', { v: fmtBRL(pend) }) : tr('Informe um valor maior que zero')}</small>}</span>
         <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={valor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setValor(maskBRL(e.target.value) || maskBRL('0'))} />
       </div>
       <div className={styles.glAcaoLinha} style={{ gap: 8 }}>
@@ -1441,6 +1503,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const [editTipo,     setEditTipo]     = useState(reserva.tipoHospedagem ?? '');
   const [editTipoManual, setEditTipoManual] = useState(!!reserva.tipoHospedagem);
   const [editActiveTab, setEditActiveTab] = useState(dragValues ? 'reserva' : 'dados');
+  const [movendo,      setMovendo]      = useState(dragValues !== null);
   const [editIdades,   setEditIdades]   = useState(reserva.idadesCriancas ?? []);
   const [editObs,      setEditObs]      = useState(reserva.observacao ?? '');
   const [ajOn,         setAjOn]         = useState(false);
@@ -1838,6 +1901,28 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     setShowPayModal(false);
   };
   const fecharPag = () => { setShowPayModal(false); setPagRegistrado(null); };
+  const [pagInline, setPagInline] = useState(false);
+  const salvarPagamento = async (payment) => {
+    const pendente = Math.max(0, cardTotal - totalPago);
+    if (!(payment.valor > 0) || payment.valor > pendente + 0.005) {
+      onNotify?.(tr('O valor precisa ser maior que zero e não pode passar do pendente.'), 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await hospedagemApi.adicionarPagamentos(reserva.id, { pagamentos: [payment] },
+        { quartoId: reserva.quarto, status: reserva.status === 'hospedado' ? 'PERNOITE_ATIVO' : 'RESERVA_ATIVA' });
+      setPagInline(false);
+      onNotify?.(tr('Pagamento registrado!'));
+      const atual = normalizeReserva(await hospedagemApi.buscarPorId(reserva.id));
+      onSync?.(atual);
+      setPagamentos(atual.pagamentos ?? []);
+    } catch (e) {
+      onNotify?.(e?.message ?? tr('Erro ao salvar alterações.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleConfirmCancelPagamento = () => {
     if (!cancelMotivo.trim()) return;
@@ -2236,7 +2321,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     setAjModo(a?.mode ?? 'desconto');
     setAjValor(!a ? '' : a.mode === 'porcentagem' ? String(a.value) : maskBRL(String(Math.round(a.value * 100))));
   };
-  useEffect(() => { if (!sincronizando && !hasChanges) carregaEdicao(); }, [sincronizando]); // eslint-disable-line
+  useEffect(() => { if (!sincronizando && (!hasChanges || movendo)) carregaEdicao(); }, [sincronizando]); // eslint-disable-line
 
   const chaveAjuste = (a) => (a ? `${a.mode}|${a.mode === 'diaria' ? '' : a.sign}|${a.value}` : '');
   const reservaMudou = hasChangedData
@@ -2250,6 +2335,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const abrirEdicaoReserva = () => {
     setAcoesOpen(false);
     discardPendingOps();
+    setMovendo(false);
     carregaEdicao();
     setEditQuarto([String(reserva.quarto)]);
     setEditCheckin(new Date(reserva.dataInicio + 'T00:00:00'));
@@ -2317,7 +2403,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       {msg(<>{reserva.status === 'orcamento' ? tr('Cancelar o orçamento de') : tr('Cancelar a reserva de')} <b>{reserva.titularNome}</b>? {tr('Esta ação não pode ser desfeita.')}</>)}
       <textarea className={[styles.motivoTextarea, styles.balaoCampo].join(' ')} rows={2} autoFocus
         placeholder={tr('Motivo do cancelamento')} value={cancelMotivRes} onChange={(e) => setCancelMotivRes(e.target.value)} />
-      <BalaoAcoes onCancelar={fecharBalao} cancelarTxt={tr('Voltar')} confirmar={tr('Cancelar')} perigo disabled={!cancelMotivRes.trim()}
+      <BalaoAcoes onCancelar={fecharBalao} cancelarTxt={tr('Voltar')} confirmar={reserva.status === 'orcamento' ? tr('Cancelar orçamento') : tr('Cancelar reserva')} perigo disabled={!cancelMotivRes.trim()}
         onConfirmar={() => {
           fecharBalao();
           // Para orçamentos, passa o ID do orçamento (não da hospedagem) para o endpoint correto
@@ -2968,15 +3054,65 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     const rodapeUnico = (
       <div className={[styles.footerRight, styles.edRodape].join(' ')}>
         <Button variant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</Button>
-        <Button variant="primary" disabled={saving || !hasChanges || !canSave || editCalcLoading} onClick={salvarReserva}>
+        <Button variant="primary" disabled={saving || sincronizando || !hasChanges || !canSave || editCalcLoading} onClick={salvarReserva}>
           {saving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar alterações')}
         </Button>
       </div>
     );
 
+    const comparacaoMover = () => {
+      const gravadas = meiaPorUltimo(detalhesDasDiarias(reserva.diarias, reserva.hospedes ?? [], reserva.dataInicio));
+      const antigas  = gravadas.length > 0 ? gravadas : (origCalc?.detalhes ?? []);
+      const entrada  = editCheckin ? formatDate(editCheckin) : reserva.dataInicio;
+      const saida    = editCheckout ? formatDate(editCheckout) : reserva.dataFim;
+      const periodo  = (d, inicio, i) => {
+        const per = periodoDiaria(d.descricao);
+        if (per) return per.replace(/(\d{2}\/\d{2})\/\d{4}/g, '$1').replace(/\s*->\s*/, ' → ');
+        const dia = addDaysStr(inicio, i);
+        return `${fmtDiaMes(dia)} → ${fmtDiaMes(addDaysStr(dia, 1))}`;
+      };
+      const antes  = antigas.map((d, i) => ({ periodo: periodo(d, reserva.dataInicio, i), valor: d.valor_final ?? 0 }));
+      const depois = valDetalhes.map((d, i) => ({ periodo: periodo(d, entrada, i), valor: valIsDiariaAdj ? valDiariaValor : (d.valor_final ?? 0) }));
+      const ajuste = (lista, total) => (lista.length > 0 ? total - lista.reduce((t, d) => t + d.valor, 0) : 0);
+      const ajAntes  = ajuste(antes, totalAntes);
+      const ajDepois = ajuste(depois, totalNovo);
+      const linha = (chave, rotulo, a, b, mudou) => (
+        <div key={chave} className={[styles.nrRotulo, styles.mvLinha].join(' ')} data-mudou={mudou || undefined}>
+          <span>{rotulo}</span><div>{a}</div><div>{b}</div>
+        </div>
+      );
+      const cabecalho = (
+        <div className={[styles.nrRotulo, styles.mvLinha, styles.mvCab].join(' ')}>
+          <span /><div>{tr('Antes')}</div><div>{tr('Depois')}</div>
+        </div>
+      );
+      const celula = (d) => (d ? <><b>{fmtBRL(d.valor)}</b><small>{d.periodo}</small></> : <b>—</b>);
+      return (
+        <div className={styles.edAba}>
+          <h3 className={styles.glCab}>{tr('Hospedagem')}</h3>
+          <div className={styles.glDatas}>
+            {cabecalho}
+            {linha('in', tr('Check-in'), <b>{toBrDate(reserva.dataInicio)}</b>, <b>{toBrDate(entrada)}</b>, entrada !== reserva.dataInicio)}
+            {linha('out', tr('Check-out'), <b>{toBrDate(reserva.dataFim)}</b>, <b>{toBrDate(saida)}</b>, saida !== reserva.dataFim)}
+            {linha('apto', tr('Apartamento'), <b>{fmtRoom(reserva.quarto)}</b>, <b>{fmtRoom(editQuarto[0])}</b>, editQuarto[0] !== String(reserva.quarto))}
+          </div>
+          <h3 className={styles.glCab}>{tr('Diárias')}{editCalcLoading && <Loader2 size={13} className={styles.spin} />}</h3>
+          <div className={styles.glDatas}>
+            {cabecalho}
+            {Array.from({ length: Math.max(antes.length, depois.length) }, (_, i) => linha(
+              i, tr('{{n}}ª Diária', { n: i + 1 }), celula(antes[i]), editCalcLoading ? <b>…</b> : celula(depois[i]),
+              !editCalcLoading && (antes[i]?.periodo !== depois[i]?.periodo || Math.abs((antes[i]?.valor ?? 0) - (depois[i]?.valor ?? 0)) >= 0.005),
+            ))}
+            {!editCalcLoading && (Math.abs(ajAntes) >= 0.005 || Math.abs(ajDepois) >= 0.005) && linha('aj', tr('Ajuste'), <b>{fmtBRL(ajAntes)}</b>, <b>{fmtBRL(ajDepois)}</b>, Math.abs(ajAntes - ajDepois) >= 0.005)}
+            {linha('total', tr('Total'), <b>{fmtBRL(totalAntes)}</b>, <b>{editCalcLoading ? '…' : fmtBRL(totalNovo)}</b>, !editCalcLoading && Math.abs(totalAntes - totalNovo) >= 0.005)}
+          </div>
+        </div>
+      );
+    };
+
     const conteudoEdicao = (
         <div className={[styles.detailTabContent, editActiveTab !== 'dados' ? styles.detailTabContentAuto : ''].join(' ')}>
-        {(unico || (editActiveTab === 'dados' && inline)) && (
+        {unico && movendo ? comparacaoMover() : (unico || (editActiveTab === 'dados' && inline)) && (
           <div className={styles.edAba}>
             {unico ? <h3 className={styles.glCab}>{tr('Hospedagem')}</h3> : (
               <div className={styles.gvAbaHead}>
@@ -3057,7 +3193,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                       <span>
                         {String(i + 1).padStart(2, '0')} · {periodo}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
                         {(() => { const o = descricaoHospedes(d.descricao); return o ? <small style={{ display: 'block', marginTop: 3, color: 'var(--soft)', fontSize: 12 }}>{o}</small> : null; })()}
-                        {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
+                        {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 7, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
                       </span>
                       <b>{mudou && <s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL(antes)}</s>}{fmtBRL(valor)}</b>
                       {(primeira || ultima) ? (
@@ -3208,7 +3344,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 {pagamentos.length === 0 ? (
                   <div className={styles.pagEmpty}>{tr('Nenhum pagamento registrado.')}</div>
                 ) : (
-                  <>{pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} />)}</>
+                  <div className={styles.bkPags}>{pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} recolhivel={pagamentos.length > 1} />)}</div>
                 )}
                 {editavel && (
                   <button type="button" className={[styles.glAdd, styles.glAddPeq].join(' ')} disabled={totalNovo > 0 && totalNovo - totalPago <= 0.005}
@@ -3523,6 +3659,8 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const pagamentoDeGrupo = pagamentos.some((p) => !p.cancelado && p.grupoId != null);
   const pagoIntegral = !pagamentoDeGrupo && cardTotal > 0 && totalPago >= cardTotal - 0.005;
 
+  const quitado = cardTotal - totalPago <= 0.005;
+
   // Reserva em aberto: as opções (Hospedar, Voucher, edição…) ficam no período, ao lado das pessoas.
   const temOpcoes = !isOvernight && !['orcamento', 'solicitada', 'hospedado', 'finalizado', 'cancelado', 'ausente'].includes(reserva.status);
   // Hospedado/finalizado: sobra só o Voucher, que ocupa o mesmo lugar das opções.
@@ -3615,9 +3753,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               )}
               <div className={styles.rvAcoesDiv} />
               <button className={styles.rvAcoesItem}
-                disabled={pagamentoDeGrupo}
-                title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
-                onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
+                disabled={pagamentoDeGrupo || quitado}
+                title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : quitado ? tr('Pagamento total efetuado') : undefined}
+                onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); if (folha) { setPagInline(true); return; } setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
                 <DollarSign size={15}/> {tr('Adicionar pagamento')}
               </button>
               <button className={styles.rvAcoesItem} onClick={abrirEdicaoReserva}>
@@ -3711,6 +3849,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   // Em edição, trocar de aba leva a edição junto quando a aba tem edição própria.
   const trocaAba = (k) => {
     setAbaView(k);
+    setPagInline(false);
     if (edicao && EDICAO_ABA[k] && EDICAO_ABA[k] !== editActiveTab) { setShowPayModal(false); setPagRegistrado(null); setEditActiveTab(EDICAO_ABA[k]); }
   };
 
@@ -3741,15 +3880,21 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
             const qtdCriancas = criancasCadastradas + idadesSemCadastro.length;
             const qtdAdultos = (guestList.length || 1 + (reserva.quantidadeAcompanhantes ?? 0)) - criancasCadastradas;
             const registro = String(reserva.dataHoraRegistro ?? '');
-            const diaRegistro = [/^\d{4}-/.test(registro) ? fmtDiaMes(registro) : registro.slice(0, 5), registro.match(/\d{2}:\d{2}/)?.[0]]
-              .filter(Boolean).join(` ${tr('às')} `);
+            const dataRegistro = registro.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            const dataBr = registro.match(/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/);
+            const diaRegistro = [
+              dataRegistro ? `${dataRegistro[3]}/${dataRegistro[2]}/${dataRegistro[1].slice(2)}` : dataBr && [dataBr[1], dataBr[2], dataBr[3]?.slice(-2)].filter(Boolean).join('/'),
+              registro.match(/\d{2}:\d{2}/)?.[0],
+            ].filter(Boolean).join(' ');
+            const nomesFunc = String(reserva.funcionario ?? '').trim().split(/\s+/);
+            const nomeFunc = nomesFunc.length > 1 ? `${nomesFunc[0]} ${nomesFunc[nomesFunc.length - 1]}` : nomesFunc[0];
             const campos = [
-              [[tr('Apartamento'), `${fmtRoom(reserva.quarto)}${catNome ? `, ${catNome}` : ''}`], [tr('Tipo de hospedagem'), reserva.tipoHospedagem ? rotuloTipo(reserva.tipoHospedagem) : '-']],
+              [[tr('Apartamento'), `${fmtRoom(reserva.quarto)}${catNome ? `, ${catNome}` : ''}`], [tr('Status'), <span className={styles.bkEtiqueta} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>]],
+              [[tr('Tipo de hospedagem'), reserva.tipoHospedagem ? rotuloTipo(reserva.tipoHospedagem) : '-'], [tr('Pessoas'), `${qtdAdultos} ${qtdAdultos === 1 ? tr('adulto') : tr('adultos')}, ${qtdCriancas} ${qtdCriancas === 1 ? tr('criança') : tr('crianças')}${idadesSemCadastro.length ? ` (${idadesSemCadastro.map((i) => (i === 0 ? tr('menos de 1 ano') : `${i} ${i === 1 ? tr('ano') : tr('anos')}`)).join(', ')})` : ''}`]],
               [[tr('Check-in'), toBrDate(reserva.dataInicio)], [tr('Previsão de chegada'), checkinTime]],
               [[tr('Check-out'), toBrDate(reserva.dataFim)], [tr('Hora de saída'), reserva.meiaDiaria ? <span style={{ color: '#b45309' }}>{checkoutTime}</span> : checkoutTime]],
-              [tr('Pessoas'), `${qtdAdultos} ${qtdAdultos === 1 ? tr('adulto') : tr('adultos')}, ${qtdCriancas} ${qtdCriancas === 1 ? tr('criança') : tr('crianças')}${idadesSemCadastro.length ? ` (${idadesSemCadastro.map((i) => (i === 0 ? tr('menos de 1 ano') : `${i} ${i === 1 ? tr('ano') : tr('anos')}`)).join(', ')})` : ''}`],
               ...(reserva.empresaNome ? [[tr('Empresa'), reserva.empresaNome]] : []),
-              ...(reserva.funcionario ? [[tr('Registrada por'), diaRegistro ? `${reserva.funcionario} ${tr('em')} ${diaRegistro}` : reserva.funcionario]] : []),
+              ...(reserva.funcionario ? [[tr('Registrada por'), [nomeFunc, diaRegistro].filter(Boolean).join(' ')]] : []),
             ];
             return (
               <div className={styles.bkResumo}>
@@ -3786,36 +3931,27 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     ].filter(Boolean);
     return botoes.length ? botoes : null;
   };
-  const cabFolha = (ativa) => ({
-    header: (
-        <header className={styles.bkTopo}>
-          {onVoltar && <button type="button" className={styles.bkRedondoP} onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
-          <div>
-            <h2>{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</h2>
-            <div className={styles.bkSub}>
-              <span className={styles.bkStatus} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
-              <span>{tr('Apto')} {fmtRoom(reserva.quarto)}{catNome ? `, ${catNome}` : ''}</span>
-              <span>{fmtDiaMes(reserva.dataInicio)} {tr('a')} {fmtDiaMes(reserva.dataFim)}</span>
-            </div>
-          </div>
-          {!onVoltar && <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></button>}
-        </header>
-    ),
-    abas: (
+  const cabFolha = (ativa, titulo) => (
+    <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
+      {onVoltar && <button type="button" className={styles.bkRedondoP} onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
+      <div>
+        {titulo ? <h2>{titulo}</h2> : (
           <div className={styles.bkAbas} role="group" aria-label={tr('Seções da reserva')}>
             {abasView.map(([k, rotulo]) => <button key={k} type="button" aria-pressed={ativa === k} onClick={() => { if (showAdjPreco) setShowAdjPreco(false); trocaAba(k); }}>{rotulo}</button>)}
           </div>
-    ),
-  });
+        )}
+      </div>
+      {!onVoltar && <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></button>}
+    </header>
+  );
   const folhaEl = () => {
     const mostraEd = !!edicao && (editActiveTab === 'reserva' || abaAtiva === abaEdicao);
     const abaVista = mostraEd ? null : abaAtiva;
     const vEd = edicao?.valores;
     return (
     <>
-      {cabFolha(abaVista).header}
+      {cabFolha(abaVista, mostraEd && editActiveTab === 'reserva' ? tr('Editar reserva') : null)}
       <div className={styles.bkMiolo}>
-        {mostraEd && editActiveTab === 'reserva' ? <h3 className={styles.glCab}>{tr('Editar reserva')}</h3> : cabFolha(abaVista).abas}
         <div className={styles.bkConteudo}>
           {mostraEd && vEd && (
             <div className={styles.glDatas}>
@@ -3828,7 +3964,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               ) : (
                 <>
                   <div className={styles.nrRotulo}><span>{tr('Valor atual')}</span><b>{fmtBRL(vEd.antes)}</b></div>
-                  <div className={styles.nrRotulo}><span>{tr('Novo valor')}</span><b>{vEd.carregando ? <Loader2 size={15} className={styles.spin} /> : fmtBRL(vEd.novo)}</b></div>
+                  <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Novo valor')}</span><b style={{ color: '#b45309' }}>{vEd.carregando ? <Loader2 size={15} className={styles.spin} /> : fmtBRL(vEd.novo)}</b></div>
                 </>
               )}
             </div>
@@ -3878,19 +4014,32 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                   <div key={i} className={styles.nrRotulo}>
                     <span>
                       {tr('{{n}}ª Diária', { n: i + 1 })} · {fmtDiaMes(ini)} → {fmtDiaMes(addDaysStr(ini, 1))}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
-                      {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
+                      {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 7, color: '#b45309', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
                     </span>
-                    <b>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0) - adicionalMenor(d))}</b>
+                    {!isDiariaAdj && d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005
+                      ? <b><s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL((d.valor_final ?? 0) - adicionalMenor(d) - d.acrescimo_sazonalidade)}</s><span style={{ color: '#b45309' }}>{fmtBRL((d.valor_final ?? 0) - adicionalMenor(d))}</span></b>
+                      : <b>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0) - adicionalMenor(d))}</b>}
                   </div>
                 );
               })}
             </div>
             {resumoFinEl && <div className={styles.bkCartao}>{resumoFinEl}</div>}
           </>}
-          {abaVista === 'pagamentos' && <div>
-            {pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} />)}
-            {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
-            {temOpcoes && <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => editarAba('pagamentos', 'pagamentos', true)}>{tr('Registrar pagamento')}</button></div>}
+          {abaVista === 'pagamentos' && <div className={styles.bkPags}>
+            <div className={styles.glDatas}>
+              <div className={styles.glPar}>
+                <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(totalPago)}</b></div>
+                <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Pendente')}</span><b style={{ color: '#b45309' }}>{fmtBRL(Math.max(0, cardTotal - totalPago))}</b></div>
+              </div>
+            </div>
+            {pagInline && !quitado ? (
+              <PagamentoGl onClose={() => setPagInline(false)} onConfirm={salvarPagamento} isSubmitting={saving} tiposPagamento={tiposPagamento}
+                titularNome={reserva.titularNome} lastPayerName={pagamentos.filter((p) => !p.cancelado).at(-1)?.nomePagador ?? null} valorTotal={cardTotal} valorPago={totalPago} />
+            ) : (<>
+              {pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} recolhivel={pagamentos.length > 1} />)}
+              {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
+              {temOpcoes && <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagInline(true)}>{tr('Registrar pagamento')}</button></div>}
+            </>)}
           </div>}
         </div>
       </div>
@@ -3924,11 +4073,6 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
             )}
             <div className={styles.rcHeadLeft}>
               <span className={styles.rcTitle}>{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</span>
-              <span className={styles.bkSub}>
-                <span className={styles.bkStatus} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
-                <span>{tr('Apto')} {fmtRoom(reserva.quarto)}{catNome ? `, ${catNome}` : ''}</span>
-                <span>{fmtDiaMes(reserva.dataInicio)} {tr('a')} {fmtDiaMes(reserva.dataFim)}</span>
-              </span>
             </div>
             {!onVoltar && (
               <button type="button" className={styles.rcCloseBtn} onClick={handleClose} aria-label={tr('Fechar')}>
@@ -4662,6 +4806,7 @@ function LbLinhaDia({ r, onClick, corGrupo = null, semQuarto = false }) {
           {fmtDiaMes(r.dataInicio)} → {fmtDiaMes(r.dataFim)}
           <span className={styles.glPessoas}>{rotuloTipo(r.tipoHospedagem || TIPO_POR_PESSOAS[Math.min(Math.max(pessoas, 1), TIPO_POR_PESSOAS.length - 1)])}</span>
         </span>
+        {r.empresaNome && <small className={styles.glEmpresaNome} title={r.empresaNome}><Building2 size={12} aria-hidden="true" /><span>{r.empresaNome}</span></small>}
       </span>
       {r.status === 'hospedado' ? <span className={styles.glHsp} title={tr('Hospedado')}>HSP</span>
         : r.status === 'confirmada' ? <ChevronRight size={16} className={styles.lbSeta} />
@@ -4963,6 +5108,7 @@ function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, onRenom
   const [pagVer,    setPagVer]    = useState(null);
   const [salvando,  setSalvando]  = useState(false);
   const [nomeEdit,  setNomeEdit]  = useState(null); // string em edição
+  const [aba, setAba] = useState('resumo');
 
   const carregar = useCallback(() => {
     setLoading(true);
@@ -5129,340 +5275,245 @@ function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, onRenom
       const pago = pagsQuarto(r).filter((p) => !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0);
       return { pago, pend: Math.max(0, (r.valorTotal ?? 0) - pago) };
     };
-    const linhaReserva = (r, comPeriodo) => (
-      <tr key={r.id} className={r.status === 'cancelado' ? styles.dtCancelado : ''}>
-        <td><span className={styles.dtNum}>{fmtRoom(r.quarto)}</span></td>
-        <td className={styles.dtQuebra}>
-          {(r.hospedes?.length ? r.hospedes.map((h) => h.nome) : [r.titularNome]).map((nome, i, arr) => (
-            <span key={i} className={styles.dtCelTit}>{arr.length > 1 ? `${i + 1}. ${nome}` : nome}</span>
-          ))}
-        </td>
-        {comPeriodo && <td>{fmtDiaMes(r.dataInicio)} → {fmtDiaMes(r.dataFim)}</td>}
-        <td className={[styles.dtDir, styles.dtForte].join(' ')}>
-          <span className={[styles.dtStatus, styles[`dtStatus_${r.status}`]].join(' ')}>{STATUS_LABEL[r.status] ?? r.status}</span>
-          <span className={styles.dtValorSob}>{fmtBRL(r.valorTotal ?? 0)}</span>
-        </td>
-        <td className={styles.dtSetaCel}>
-          <button type="button" className={styles.dtSeta} onClick={() => onSelectReserva(r)} title={tr('Ver reserva')} aria-label={tr('Ver reserva')}>
-            <ChevronRight size={16} />
-          </button>
-        </td>
-      </tr>
+    const vivas = lista.filter((r) => r.status !== 'cancelado');
+    const soma = vivas.reduce((s, r) => s + (r.valorTotal ?? 0), 0);
+    const total = resumo?.total ?? soma;
+    const pendente = Math.max(0, resumo?.pendente ?? vivas.reduce((s, r) => s + finQuarto(r).pend, 0));
+    const pago = resumo?.pago ?? Math.max(0, total - pendente);
+    const quitado = total > 0 && pendente <= 0.005;
+    const periodos = porPeriodo ?? [{ inicio, fim: fimGrupo, itens: lista }];
+    const todosPags = [...pagamentosGrupo, ...lista.flatMap((r) => pagsQuarto(r))];
+    const iniciaisGrupo = String(titulo).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase();
+    const abrirPagamento = () => { setPagVer(null); setPerAberto(false); setAba('pagamentos'); setPagAberto(true); };
+    const trocaAba = (k) => { setAba(k); setPagAberto(false); setPagVer(null); };
+    const opcoes = [
+      ...(onAprovarGrupo && lista.some((r) => r.status === 'solicitada') ? [{
+        label: tr('Aprovar grupo'), icon: <Check size={15} />,
+        onClick: () => onAprovarGrupo(lista, gid, grupo.descricao ?? ''),
+      }] : []),
+      ...(editaveis.length > 0 ? [{ label: tr('Alterar período'), icon: <CalendarDays size={15} />, onClick: abrirPeriodo }] : []),
+      ...(!quitado ? [{ label: tr('Pagamento do grupo'), icon: <DollarSign size={15} />, onClick: abrirPagamento }] : []),
+      { label: tr('Nova reserva'), icon: <Plus size={15} />, onClick: () => onNovaReservaGrupo(gid, periodoUnico),
+        title: periodoUnico ? tr('Já abre em {{v0}} → {{v1}}', { v0: fmtDateBR(periodoUnico.dataInicio), v1: fmtDateBR(periodoUnico.dataFim) }) : undefined },
+      { label: tr('Responsável'), icon: <Pencil size={15} />, onClick: () => { setPerAberto(false); trocaAba('resumo'); setNomeEdit(grupo.descricao ?? ''); } },
+    ];
+    const rodape = perAberto ? (
+      <div className={styles.bkRodape}>
+        <button type="button" className={styles.bkBtn} onClick={() => setPerAberto(false)}>{tr('Cancelar')}</button>
+        <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
+          {perSalvando ? tr('Salvando…') : tr('Salvar período')}
+        </button>
+      </div>
+    ) : (
+      <div className={styles.bkRodape}>
+        <div className={styles.bkOpcoes}><RodapeOpcoes itens={opcoes} /></div>
+      </div>
     );
-    return (
-      <>
-        <GavetaDir classe={[styles.rvGavetaGrupo, styles.grpNovo].join(' ')} footer={<div className={styles.grpRodape}><RodapeOpcoes itens={[
-                ...(onAprovarGrupo && lista.some((r) => r.status === 'solicitada') ? [{
-                  label: tr('Aprovar grupo'), icon: <Check size={15} />,
-                  onClick: () => onAprovarGrupo(lista, gid, grupo.descricao ?? ''),
-                }] : []),
-                ...(editaveis.length > 0 ? [{ label: tr('Alterar período'), icon: <CalendarDays size={15} />, onClick: abrirPeriodo }] : []),
-                ...(!pagUnicoGrupo ? [{ label: tr('Pagamento do grupo'), icon: <DollarSign size={15} />, onClick: () => { setPagVer(null); setPagAberto(true); } }] : []),
-                { label: tr('Nova reserva'), icon: <Plus size={15} />, onClick: () => onNovaReservaGrupo(gid, periodoUnico),
-                  title: periodoUnico ? tr('Já abre em {{v0}} → {{v1}}', { v0: fmtDateBR(periodoUnico.dataInicio), v1: fmtDateBR(periodoUnico.dataFim) }) : undefined },
-                { label: tr('Responsável'), icon: <Pencil size={15} />, onClick: () => setNomeEdit(grupo.descricao ?? '') },
-              ]} />
-              {pagUnicoGrupo && <button type="button" className={styles.grpPagBtn} onClick={() => { setPagVer(null); setPagAberto(true); }}>{tr('Pagamento')}</button>}
-            </div>}>
-          <div className={styles.rcCard}>
-            <CabecalhoGaveta titulo={titulo}
-              meta={[
-                tr('Reserva em grupo'),
-                porPeriodo ? tr('{{n}} períodos', { n: porPeriodo.length }) : null,
-                `${qtd} ${qtd === 1 ? tr('apartamento') : tr('apartamentos')}`,
-                `${nPessoas} ${nPessoas === 1 ? tr('pessoa') : tr('pessoas')}`,
-              ].filter(Boolean).join(' · ')} onClose={onClose} />
-
-            <div className={[styles.rcSection, styles.grpCorpo].join(' ')}>
-              {/* Período único: datas do grupo no topo */}
-              {!porPeriodo && inicio && fimGrupo && (
-                <>
-                  <section className={styles.nrRsPeriodo} aria-label={tr('Período')}>
-                    <div>
-                      <span>{tr('Check-in')}</span>
-                      <b>{toBrDate(inicio)}</b>
-                      <small>{diaSemana(inicio)}</small>
-                    </div>
-                    <div className={styles.nrRsSeta}>
-                      <ArrowRight size={18} />
-                      <span>{diariasTxt(diffDays(inicio, fimGrupo))}</span>
-                    </div>
-                    <div className={styles.nrRsFim}>
-                      <span>{tr('Check-out')}</span>
-                      <b>{toBrDate(fimGrupo)}</b>
-                      <small>{diaSemana(fimGrupo)}</small>
-                    </div>
-                  </section>
-                  <div className={styles.grpSepPeriodo} />
-                </>
-              )}
-
-
-              {!pagUnicoGrupo && (
-                <div className={[styles.nrSecTit, styles.grpResTit].join(' ')}>
-                  <span className={styles.grpModo}>{tr('Pagamento individual por quarto')}</span>
-                </div>
-              )}
-
-              {loading && lista.length === 0 ? <Esqueleto linhas={4} /> : !pagUnicoGrupo && (
-                <div>
-                  {(porPeriodo ?? [{ inicio, fim: fimGrupo, itens: lista }]).map((pr, i) => (
-                    <div key={`${pr.inicio}|${pr.fim}|${i}`}>
-                      {porPeriodo && (
-                        <div className={[styles.grpPerCab, i === 0 ? styles.grpPerCabPrimeiro : ''].join(' ')}>
-                          <span>{tr('Período')} {i + 1}</span>
-                          <b>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)}</b>
-                        </div>
-                      )}
-                      {pr.itens.map((r) => {
-                        const nomes = r.hospedes?.length ? r.hospedes.map((h) => h.nome) : [r.titularNome];
-                        const fin = finQuarto(r);
-                        return (
-                          <button key={r.id} type="button" className={[styles.grpQuarto, r.status === 'cancelado' ? styles.grpLinhaOff : ''].join(' ')}
-                            onClick={() => onSelectReserva(r)} title={tr('Ver reserva')}>
-                            <span className={styles.grpNum}><b>{fmtRoom(r.quarto)}</b></span>
-                            <ol className={styles.grpNomes} aria-label={tr('Pessoas do quarto {{n}}', { n: fmtRoom(r.quarto) })}>
-                              {nomes.map((n, k) => <li key={k}><span>{k + 1}.</span><b>{n}</b></li>)}
-                            </ol>
-                            <span className={styles.grpDir}>
-                              {!pagUnicoGrupo && <b>{fmtBRL(r.valorTotal ?? 0)}</b>}
-                              <span className={styles.grpStatus}><i className={styles[`grpDot_${r.status}`]} aria-hidden="true" />{STATUS_LABEL[r.status] ?? r.status}</span>
-                            </span>
-                            {!pagUnicoGrupo && r.status !== 'cancelado' && (
-                              <span className={styles.grpPagQuarto}>
-                                <span>{fin.pago > 0.005 ? `${tr('Pago')} ${fmtBRL(fin.pago)}` : ''}</span>
-                                {fin.pend <= 0.005
-                                  ? <b className={styles.grpQuitado}>{tr('Quitado')}</b>
-                                  : <b className={styles.grpPend}>{tr('Pendente')} {fmtBRL(fin.pend)}</b>}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                  {lista.length === 0 && <p className={styles.sideVazio}>{tr('Nenhuma reserva neste grupo.')}</p>}
-                </div>
-              )}
-
-              {!pagUnicoGrupo && lista.length > 0 && (() => {
-                const soma = lista.filter((r) => r.status !== 'cancelado').reduce((s, r) => s + (r.valorTotal ?? 0), 0);
-                const pend = lista.filter((r) => r.status !== 'cancelado').reduce((s, r) => s + finQuarto(r).pend, 0);
-                return (
-                  <div className={styles.grpSoma}>
-                    <span>{tr('Soma do grupo')}</span>
-                    <span>{fmtBRL(soma)} · {tr('pendente')} {fmtBRL(pend)}</span>
-                  </div>
-                );
-              })()}
-
-              {/* Pagamento único: resumo financeiro do grupo */}
-              {pagUnicoGrupo && resumo && (() => {
-                const quitado = resumo.total > 0 && resumo.pendente <= 0.005;
-                return (
-                  <section className={styles.grpFin}>
-                    <h2 className={[styles.nrSecTit, !porPeriodo ? styles.grpFinTitLeve : ''].join(' ')}>
-                      {tr('Resumo')}
-                      {porPeriodo && <span className={styles.grpModo}>{tr('Pagamento único para o grupo')}</span>}
-                    </h2>
-                    {Object.values(lista.reduce((acc, r) => {
-                      const k = `${r.dataInicio}|${r.dataFim}`;
-                      (acc[k] ??= { inicio: r.dataInicio, fim: r.dataFim, itens: [] }).itens.push(r);
-                      return acc;
-                    }, {})).sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : a.fim < b.fim ? -1 : 1)).map((pr, pi) => (
-                      <div key={`${pr.inicio}|${pr.fim}`} className={[styles.grpFinPer, porPeriodo ? styles.grpFinPerCard : ''].join(' ')}>
-                        {porPeriodo && (
-                          <div className={styles.grpFinPerCab}>
-                            <span>{tr('Período')} {pi + 1}</span>
-                            <b>{toBrDate(pr.inicio)} <ArrowRight size={14} aria-hidden="true" /> {toBrDate(pr.fim)}</b>
-                            <small>{diaSemana(pr.inicio)} a {diaSemana(pr.fim)} · {diariasTxt(diffDays(pr.inicio, pr.fim))}</small>
-                          </div>
-                        )}
-                        {pr.itens.map((r) => (
-                          <div key={r.id} className={[styles.grpFinAptoBloco, r.status === 'cancelado' ? styles.grpLinhaOff : ''].join(' ')}>
-                            <button type="button" className={styles.grpFinAptoBtn} onClick={() => onSelectReserva(r)} title={tr('Ver reserva')}>
-                              <span className={styles.grpFinApto}>
-                                <span>{tr('Apt.')} {fmtRoom(r.quarto)}{(() => { const tp = r.tipoHospedagem || TIPO_POR_PESSOAS[r.hospedes?.length || 1]; return tp ? ` ${rotuloTipoUpper(tp)}` : ''; })()}
-                                  <span className={styles.grpStatus}><i className={styles[`grpDot_${r.status}`]} aria-hidden="true" />{STATUS_LABEL[r.status] ?? r.status}</span>
-                                </span>
-                                {r.status !== 'cancelado' && <b>{fmtBRL(r.valorTotal ?? 0)}</b>}
-                              </span>
-                              <ol className={[styles.grpNomes, styles.grpFinNomes].join(' ')} aria-label={tr('Pessoas do quarto {{n}}', { n: fmtRoom(r.quarto) })}>
-                                {(r.hospedes?.length ? r.hospedes.map((h) => h.nome) : [r.titularNome]).map((n, k) => <li key={k}><span>{k + 1}.</span><b>{n}</b></li>)}
-                              </ol>
-                            </button>
-                            {r.status !== 'cancelado' && (r.diarias ?? []).reduce((acc, d) => {
-                              const ocup = ocupComValorCriancas(d.ocupacao, d.valorCriancas);
-                              const porque = [d.meiaDiaria ? tr('Meia diária') : null, ocup].filter(Boolean).join(' · ');
-                              const valor = d.valor ?? 0;
-                              const igual = acc.find((g) => g.porque === porque && g.saz === d.sazonalidade && g.acr === (d.acrescimoSaz ?? null) && Math.abs(g.valor - valor) < 0.005);
-                              if (igual) igual.qtd += 1;
-                              else acc.push({ porque, saz: d.sazonalidade, acr: d.acrescimoSaz ?? null, valor, qtd: 1, id: d.id ?? acc.length });
-                              return acc;
-                            }, []).map((g, _i, todos) => (
-                              <div key={g.id} className={styles.grpFinDia}>
-                                <span>
-                                  <small>{[g.porque, diariasTxt(g.qtd)].filter(Boolean).join(' × ')}</small>
-                                  {g.saz && (
-                                    <span className={styles.gdSaz}>
-                                      <AlertTriangle size={14} className={styles.gdSazIco} />
-                                      {sazTexto(g.saz, g.valor, g.acr, g.qtd)}
-                                    </span>
-                                  )}
-                                </span>
-                                {(todos.length > 1 || (g.saz && g.acr != null)) && <span>{g.saz && <SazAntes valor={g.valor} acr={g.acr} qtd={g.qtd} />}{fmtBRL(g.valor * g.qtd)}</span>}
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                    <div className={styles.grpFinTotal}><span>{tr('Total')}</span><b>{fmtBRL(resumo.total)}</b></div>
-                    {pagamentosGrupo.filter((p) => !p.cancelado).map((p) => (
-                      <button key={p.id} type="button" className={[styles.nrRsPag, styles.grpPagLinha].join(' ')}
-                        onClick={() => { setPagAberto(false); setPagVer(p); }} title={tr('Ver detalhes')}>
-                        <span className={styles.nrRsPagTxt}>
-                          <b>{rotuloPagamento(p.formaPagamento, p.descricao)}</b>
-                          <small>{fmtDataHoraPag(p.dataRegistro) || '—'}</small>
-                        </span>
-                        <b>− {fmtBRL(p.valor)}</b>
-                      </button>
-                    ))}
-                    <div className={styles.nrRsSep} />
-                    <div className={styles.nrRsPend}>
-                      <span>{tr('Pendente')}</span>
-                      <b className={quitado ? styles.nrRsQuitado : ''}>{fmtBRL(Math.max(0, resumo.pendente))}</b>
-                    </div>
-                    {quitado && <p className={styles.rfOk}><CheckCircle2 size={14} /> {tr('Pagamento total efetuado')}</p>}
-                  </section>
-                );
-              })()}
+    const cartaoApto = (r) => {
+      const fin = finQuarto(r);
+      const cancelado = r.status === 'cancelado';
+      const tp = r.tipoHospedagem || TIPO_POR_PESSOAS[r.hospedes?.length || 1];
+      const pessoas = r.hospedes?.length ? r.hospedes : [{ nome: r.titularNome }];
+      const diarias = cancelado ? [] : (r.diarias ?? []).reduce((acc, d) => {
+        const porque = [d.meiaDiaria ? tr('Meia diária') : null, ocupComValorCriancas(d.ocupacao, d.valorCriancas)].filter(Boolean).join(' · ');
+        const valor = d.valor ?? 0;
+        const igual = acc.find((g) => g.porque === porque && g.saz === d.sazonalidade && g.acr === (d.acrescimoSaz ?? null) && Math.abs(g.valor - valor) < 0.005);
+        if (igual) igual.qtd += 1;
+        else acc.push({ porque, saz: d.sazonalidade, acr: d.acrescimoSaz ?? null, valor, qtd: 1, id: d.id ?? acc.length });
+        return acc;
+      }, []);
+      return (
+        <div key={r.id} className={styles.glDatas} style={cancelado ? { opacity: 0.55 } : undefined}>
+          <button type="button" className={styles.bkAptoCab} onClick={() => onSelectReserva(r)} title={tr('Ver reserva')}>
+            <b>{tr('Apt.')} {fmtRoom(r.quarto)}{tp ? ` · ${rotuloTipo(tp)}` : ''}</b>
+            <span className={styles.bkEtiqueta} data-status={r.status}>{STATUS_LABEL[r.status] ?? r.status}</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+          {pessoas.map((h, i) => (
+            <div key={h.id ?? i} className={styles.nrRotulo}>
+              <span>{h.nome}</span>
+              {h.cpf && <small>{fmtCpf(h.cpf)}</small>}
             </div>
-          </div>
-        </GavetaDir>
-
-        {pagVer && !pagAberto && createPortal(
-          <div className={[styles.rvGaveta, styles.rvGavetaAcao, styles.rvGavetaPag, styles.rvGavetaDoGrupo, styles.rvGavetaSobre].join(' ')}>
-            <div className={styles.rvPainelCorpo}><DetalhePagamento key={pagVer.id} p={pagVer} onVoltar={() => setPagVer(null)} /></div>
-          </div>,
-          dir,
-        )}
-
-        {perAberto && createPortal(
-          <div className={[styles.rvGaveta, styles.rvGavetaAcao, styles.rvGavetaPag, styles.rvGavetaDoGrupo].join(' ')}>
-            <header className={styles.janelaHead}>
-              <button type="button" className={styles.janelaVoltar} onClick={() => setPerAberto(false)}
-                title={tr('Voltar')} aria-label={tr('Voltar')}>
-                <ChevronLeft size={17} />
-              </button>
-              <div className={styles.janelaTit}><CalendarDays size={15} /> {tr('Alterar período')}</div>
-            </header>
-            <div className={[styles.rvPainelCorpo, styles.gpCorpo].join(' ')}>
-              <div className={styles.gpModos} role="tablist">
-                {[
-                  ['grupo', blocosAtuais.length > 1 ? tr('Unificar em um período') : tr('Todo o grupo')],
-                  ...(blocosAtuais.length > 1 ? [['periodo', tr('Por período')]] : []),
-                  ['reserva', tr('Por reserva')],
-                ].map(([m, rot]) => (
-                  <button key={m} type="button" role="tab" aria-selected={perModo === m}
-                    className={[styles.gpModo, perModo === m ? styles.gpModoAtivo : ''].join(' ')}
-                    onClick={() => setPerModo(m)}>{rot}</button>
+          ))}
+          {diarias.map((g) => (
+            <div key={g.id} className={styles.nrRotulo}>
+              <span>
+                {[g.porque, diariasTxt(g.qtd)].filter(Boolean).join(' × ')}
+                {g.saz && <small className={styles.bkSaz}><AlertTriangle size={13} aria-hidden="true" />{g.saz}</small>}
+              </span>
+              <b className={g.saz && g.acr != null ? styles.bkNovoValor : undefined}>{g.saz && <SazAntes valor={g.valor} acr={g.acr} qtd={g.qtd} />}{fmtBRL(g.valor * g.qtd)}</b>
+            </div>
+          ))}
+          {!cancelado && <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(r.valorTotal ?? 0)}</b></div>}
+          {!cancelado && !pagUnicoGrupo && (
+            <div className={styles.glPar}>
+              <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(fin.pago)}</b></div>
+              <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Pendente')}</span><b style={{ color: '#b45309' }}>{fmtBRL(fin.pend)}</b></div>
+            </div>
+          )}
+        </div>
+      );
+    };
+    return createPortal(
+      <div className={[styles.bkFolha, styles.bkFolhaGrupo].join(' ')} role="dialog">
+        <BalaoTopo />
+        <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
+          {perAberto && <button type="button" className={styles.bkRedondoP} onClick={() => setPerAberto(false)} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
+          <div>
+            {perAberto ? <h2>{tr('Alterar período')}</h2> : (
+              <div className={styles.bkAbas} role="group" aria-label={tr('Seções do grupo')}>
+                {[['resumo', tr('Resumo')], ['aptos', tr('Apartamentos')], ['pagamentos', tr('Pagamentos')]].map(([k, rot]) => (
+                  <button key={k} type="button" aria-pressed={aba === k} onClick={() => trocaAba(k)}>{rot}</button>
                 ))}
               </div>
-
-              {perModo === 'grupo' && (
-                <section className={styles.gpBloco}>
-                  <p className={styles.gpAjuda}>
-                    {blocosAtuais.length > 1
-                      ? tr('Todas as {{n}} reservas passam a ter o mesmo período.', { n: editaveis.length })
-                      : tr('O novo período vale para as {{n}} reservas do grupo.', { n: editaveis.length })}
-                  </p>
-                  {camposData(perUnico, setPerUnico)}
-                </section>
-              )}
-
-              {perModo === 'periodo' && blocosAtuais.map((b, i) => (
-                <section key={b.k} className={styles.gpBloco}>
-                  <div className={styles.gpBlocoCab}>
-                    <b>{tr('Período')} {i + 1}</b>
-                    <span>{fmtDiaMes(b.inicio)} → {fmtDiaMes(b.fim)} · {b.itens.map((r) => fmtRoom(r.quarto)).join(', ')}</span>
-                  </div>
-                  {camposData(perBlocos[b.k] ?? {}, (v) => setPerBlocos((p) => ({ ...p, [b.k]: v })))}
-                </section>
-              ))}
-
-              {perModo === 'reserva' && editaveis.map((r) => (
-                <section key={r.id} className={styles.gpBloco}>
-                  <div className={styles.gpBlocoCab}>
-                    <b>{tr('Apt.')} {fmtRoom(r.quarto)}</b>
-                    <span>{nomesRes(r)}</span>
-                  </div>
-                  {camposData(perRes[r.id] ?? {}, (v) => setPerRes((p) => ({ ...p, [r.id]: v })))}
-                </section>
-              ))}
-
-              {blocosAtuais.length > 1 && (
-                <button type="button" className={styles.gpAddPer}
-                  onClick={() => { setPerAberto(false); onNovaReservaGrupo(gid, null); }}>
-                  <Plus size={15} /> {tr('Adicionar período')}
-                </button>
-              )}
-
-              {perMudadas.length > 0 && !perInvalido && (
-                <p className={styles.gpAjuda}>
-                  {tr('{{n}} reserva(s) serão alteradas. As diárias e o valor são recalculados.', { n: perMudadas.length })}
-                </p>
-              )}
-              <div className={styles.gpAcoes}>
-                <Button variant="secondary" onClick={() => setPerAberto(false)}>{tr('Cancelar')}</Button>
-                <Button variant="primary" disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
-                  {perSalvando ? tr('Salvando…') : tr('Salvar período')}
-                </Button>
-              </div>
-            </div>
-          </div>,
-          dir,
-        )}
-
-        {pagAberto && createPortal(
-          <div className={[styles.rvGaveta, styles.rvGavetaAcao, styles.rvGavetaPag, styles.rvGavetaDoGrupo].join(' ')}>
-            <header className={styles.janelaHead}>
-              <button type="button" className={styles.janelaVoltar} onClick={() => setPagAberto(false)}
-                title={tr('Voltar')} aria-label={tr('Voltar')}>
-                <ChevronLeft size={17} />
-              </button>
-              <div className={styles.janelaTit}><DollarSign size={15} /> {tr('Pagamento do grupo')}</div>
-            </header>
-            <div className={styles.rvPainelCorpo}>
-              <PagamentoGl onClose={() => setPagAberto(false)} onConfirm={registrarPagamento}
-                tiposPagamento={tiposPagamento} isSubmitting={salvando}
-                titularNome={lista[0]?.titularNome ?? null} valorTotal={resumo?.total ?? null} valorPago={resumo?.pago ?? null} />
-            </div>
-          </div>,
-          dir,
-        )}
-
-      {/* Responsável principal — grupo_reserva.descricao */}
-      <Modal open={nomeEdit != null} onClose={() => setNomeEdit(null)} size="sm"
-        title={tr('Responsável do grupo')}
-        footer={
-          <div className={styles.footerRight}>
-            <Button variant="secondary" onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</Button>
-            <Button variant="primary" onClick={salvarNome}>{tr('Salvar')}</Button>
+            )}
           </div>
-        }
-      >
-        <FormField label={tr('Nome do responsável')}>
-          <Input placeholder={tr('Nome de quem responde pelo grupo')}
-            value={nomeEdit ?? ''}
-            onChange={(e) => setNomeEdit(e.target.value.toUpperCase())}
-            onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); }} />
-        </FormField>
-        <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-2)' }}>
-          {tr('É por este nome que o grupo aparece na lista e ao vincular novas reservas.')}
-        </p>
-      </Modal>
-      </>
+          <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></button>
+        </header>
+        <div className={styles.bkMiolo}>
+          <div className={styles.bkConteudo}>
+            {loading && lista.length === 0 ? <Esqueleto linhas={4} /> : perAberto ? (
+              <div className={styles.gpCorpo}>
+                <div className={styles.gpModos} role="tablist">
+                  {[
+                    ['grupo', blocosAtuais.length > 1 ? tr('Unificar em um período') : tr('Todo o grupo')],
+                    ...(blocosAtuais.length > 1 ? [['periodo', tr('Por período')]] : []),
+                    ['reserva', tr('Por reserva')],
+                  ].map(([m, rot]) => (
+                    <button key={m} type="button" role="tab" aria-selected={perModo === m}
+                      className={[styles.gpModo, perModo === m ? styles.gpModoAtivo : ''].join(' ')}
+                      onClick={() => setPerModo(m)}>{rot}</button>
+                  ))}
+                </div>
+
+                {perModo === 'grupo' && (
+                  <section className={styles.gpBloco}>
+                    <p className={styles.gpAjuda}>
+                      {blocosAtuais.length > 1
+                        ? tr('Todas as {{n}} reservas passam a ter o mesmo período.', { n: editaveis.length })
+                        : tr('O novo período vale para as {{n}} reservas do grupo.', { n: editaveis.length })}
+                    </p>
+                    {camposData(perUnico, setPerUnico)}
+                  </section>
+                )}
+
+                {perModo === 'periodo' && blocosAtuais.map((b, i) => (
+                  <section key={b.k} className={styles.gpBloco}>
+                    <div className={styles.gpBlocoCab}>
+                      <b>{tr('Período')} {i + 1}</b>
+                      <span>{fmtDiaMes(b.inicio)} → {fmtDiaMes(b.fim)} · {b.itens.map((r) => fmtRoom(r.quarto)).join(', ')}</span>
+                    </div>
+                    {camposData(perBlocos[b.k] ?? {}, (v) => setPerBlocos((p) => ({ ...p, [b.k]: v })))}
+                  </section>
+                ))}
+
+                {perModo === 'reserva' && editaveis.map((r) => (
+                  <section key={r.id} className={styles.gpBloco}>
+                    <div className={styles.gpBlocoCab}>
+                      <b>{tr('Apt.')} {fmtRoom(r.quarto)}</b>
+                      <span>{nomesRes(r)}</span>
+                    </div>
+                    {camposData(perRes[r.id] ?? {}, (v) => setPerRes((p) => ({ ...p, [r.id]: v })))}
+                  </section>
+                ))}
+
+                {blocosAtuais.length > 1 && (
+                  <button type="button" className={styles.gpAddPer}
+                    onClick={() => { setPerAberto(false); onNovaReservaGrupo(gid, null); }}>
+                    <Plus size={15} /> {tr('Adicionar período')}
+                  </button>
+                )}
+
+                {perMudadas.length > 0 && !perInvalido && (
+                  <p className={styles.gpAjuda}>
+                    {tr('{{n}} reserva(s) serão alteradas. As diárias e o valor são recalculados.', { n: perMudadas.length })}
+                  </p>
+                )}
+              </div>
+            ) : aba === 'resumo' ? (
+              <div className={styles.bkResumo}>
+                <div className={styles.bkPessoa}>
+                  <span className={styles.bkAvatar}>{iniciaisGrupo}</span>
+                  <div>
+                    <b>{titulo}</b>
+                    <small>{tr('Reserva em grupo')} · {tr('Grupo #')}{gid}</small>
+                  </div>
+                </div>
+                {nomeEdit != null && (
+                  <div className={styles.glDatas}>
+                    <div className={styles.nrRotulo}>
+                      <span>{tr('Responsável')}</span>
+                      <input className={styles.glCampo} autoFocus value={nomeEdit} placeholder={tr('Nome de quem responde pelo grupo')}
+                        onChange={(e) => setNomeEdit(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); if (e.key === 'Escape') setNomeEdit(null); }} />
+                    </div>
+                    <div className={styles.bkPagRodape}>
+                      <button type="button" className={styles.bkPagMais} onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</button>
+                      <button type="button" className={styles.bkPagMais} onClick={salvarNome}>{tr('Salvar')}</button>
+                    </div>
+                  </div>
+                )}
+                <div className={styles.glDatas}>
+                  <div className={styles.glPar}>
+                    <div className={styles.nrRotulo}><span>{tr('Apartamentos')}</span><b>{lista.map((r) => fmtRoom(r.quarto)).join(', ') || qtd}</b></div>
+                    <div className={styles.nrRotulo}><span>{tr('Pessoas')}</span><b>{nPessoas}</b></div>
+                  </div>
+                  {porPeriodo ? porPeriodo.map((pr, i) => (
+                    <div key={`${pr.inicio}|${pr.fim}`} className={styles.nrRotulo}>
+                      <span>{tr('Período')} {i + 1}</span>
+                      <b>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)} · {diariasTxt(diffDays(pr.inicio, pr.fim))}</b>
+                    </div>
+                  )) : inicio && fimGrupo && (<>
+                    <div className={styles.glPar}>
+                      <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><b>{toBrDate(inicio)} · {diaSemana(inicio)}</b></div>
+                      <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><b>{toBrDate(fimGrupo)} · {diaSemana(fimGrupo)}</b></div>
+                    </div>
+                    <div className={styles.nrRotulo}><span>{tr('Quantidade de diárias')}</span><b>{diffDays(inicio, fimGrupo)}</b></div>
+                  </>)}
+                  <div className={styles.nrRotulo}><span>{tr('Forma de cobrança')}</span><b>{pagUnicoGrupo ? tr('Pagamento único para o grupo') : tr('Pagamento individual por quarto')}</b></div>
+                </div>
+                <div className={styles.glDatas}>
+                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(total)}</b></div>
+                  <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(pago)}</b></div>
+                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Pendente')}</span><b className={quitado ? styles.nrRsQuitado : styles.glPend}>{fmtBRL(pendente)}</b></div>
+                </div>
+              </div>
+            ) : aba === 'aptos' ? (
+              <>
+                {lista.length === 0 && <p className={styles.bkVazio}>{tr('Nenhuma reserva neste grupo.')}</p>}
+                {periodos.map((pr, i) => (
+                  <Fragment key={`${pr.inicio}|${pr.fim}|${i}`}>
+                    {porPeriodo && <h3 className={styles.glCab}>{tr('Período')} {i + 1} · {fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)}</h3>}
+                    {pr.itens.map(cartaoApto)}
+                  </Fragment>
+                ))}
+              </>
+            ) : (
+              <div className={styles.bkPags}>
+                {pagVer ? <DetalhePagamento key={pagVer.id} p={pagVer} onVoltar={() => setPagVer(null)} /> : (<>
+                  <div className={styles.glDatas}>
+                    <div className={styles.glPar}>
+                      <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(pago)}</b></div>
+                      <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Pendente')}</span><b style={{ color: '#b45309' }}>{fmtBRL(pendente)}</b></div>
+                    </div>
+                  </div>
+                  {pagAberto && !quitado ? (
+                    <PagamentoGl onClose={() => setPagAberto(false)} onConfirm={registrarPagamento}
+                      tiposPagamento={tiposPagamento} isSubmitting={salvando}
+                      titularNome={lista[0]?.titularNome ?? null} valorTotal={total} valorPago={pago} />
+                  ) : (<>
+                    {todosPags.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setPagVer} recolhivel={todosPags.length > 1} />)}
+                    {todosPags.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
+                    <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagAberto(true)}>{tr('Registrar pagamento')}</button></div>
+                  </>)}
+                </>)}
+              </div>
+            )}
+          </div>
+        </div>
+        <footer className={styles.bkPe}>{rodape}</footer>
+      </div>,
+      dir,
     );
   }
 
@@ -5646,6 +5697,7 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
   const gruposVis = termo
     ? grupos.filter((g) => [nomeGrupo(g), g.titulares, String(g.grupo_id)].some((t) => (t || '').toLowerCase().includes(termo)))
     : grupos;
+  const rotPeriodos = (g) => (g.periodos ? ` · ${g.periodos > 1 ? tr('{{n}} períodos', { n: g.periodos }) : tr('Período único')}` : '');
   const rotSituacao = { abertos: tr('em aberto'), finalizados: tr('finalizados'), cancelados: tr('cancelados') };
 
   const aplicarNome = (gid, nome) => {
@@ -5700,7 +5752,7 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
                     <i className={styles.glPonto} style={{ background: grupoColor(g.grupo_id) }} aria-hidden="true" />
                     <span className={styles.glInfo}>
                       <b>{nomeGrupo(g)}</b>
-                      <span>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}</span>
+                      <span>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}{rotPeriodos(g)}</span>
                     </span>
                     <ChevronRight size={16} className={styles.lbSeta} />
                   </button>
@@ -5752,7 +5804,7 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
                 <div key={g.grupo_id} className={styles.dayRoomRow} onClick={() => setDetalhe(g)}>
                   <div className={styles.searchDropInfo}>
                     <div className={styles.searchDropName}>{nome}</div>
-                    <div className={styles.searchDropMeta}>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}</div>
+                    <div className={styles.searchDropMeta}>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}{rotPeriodos(g)}</div>
                   </div>
                   <ChevronRight size={15} style={{ color: 'var(--text-2)', flexShrink: 0 }} />
                 </div>
@@ -6263,6 +6315,8 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
   const [expanded,    setExpanded]    = useState(new Set()); // Set de IDs expandidos
   const [editOrc,     setEditOrc]     = useState(null);      // orçamento sendo editado
   const [editNome,    setEditNome]    = useState('');
+  const [editHosp,    setEditHosp]    = useState([]);
+  const [editErro,    setEditErro]    = useState('');
   const [editSaving,  setEditSaving]  = useState(false);
   const [showCreate,    setShowCreate]    = useState(false); // abre CreateModal como Novo Orçamento
   const [cancelOrc,     setCancelOrc]     = useState(null);  // orçamento a cancelar
@@ -6343,18 +6397,66 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
     e.stopPropagation();
     setEditOrc(orc);
     setEditNome(orc.nome_solicitante ?? '');
+    setEditErro('');
+    setEditHosp((orc.hospedagens ?? []).map((h, i) => ({
+      key: h.id ?? `n${i}`,
+      quarto: String(h.quarto_id ?? h.quarto?.id ?? ''),
+      tipo: h.tipo_hospedagem ?? '',
+      ini: parseBrDate(h.data_hora_checkin),
+      fim: parseBrDate(h.data_hora_checkout),
+      horaIni: String(h.data_hora_checkin ?? '').split(' ')[1] ?? '14:00',
+      horaFim: String(h.data_hora_checkout ?? '').split(' ')[1] ?? '12:00',
+      obs: h.observacao ?? '',
+      pessoas: (h.pessoas_orcamento ?? []).map((p, k) => ({ key: p.id ?? `p${k}`, nome: p.nome ?? '', nasc: parseBrDate(p.data_nascimento) })),
+    })));
   };
 
+  const fecharEdicao = () => { setEditOrc(null); setEditNome(''); setEditHosp([]); setEditErro(''); };
+  const setHosp = (key, patch) => setEditHosp((l) => l.map((h) => (h.key === key ? { ...h, ...patch } : h)));
+  const setPessoa = (key, pk, patch) => setEditHosp((l) => l.map((h) => (h.key === key ? { ...h, pessoas: h.pessoas.map((p) => (p.key === pk ? { ...p, ...patch } : p)) } : h)));
+  const addApto = () => setEditHosp((l) => {
+    const base = l[l.length - 1];
+    return [...l, { key: `n${Date.now()}`, quarto: '', tipo: '', ini: base?.ini ?? '', fim: base?.fim ?? '', horaIni: base?.horaIni ?? '14:00', horaFim: base?.horaFim ?? '12:00', obs: '', pessoas: [{ key: `p${Date.now()}`, nome: '', nasc: '' }] }];
+  });
+  const editValido = !!editNome.trim() && (editHosp.length === 0 || editHosp.every((h) => h.quarto && h.ini && h.fim && h.ini < h.fim && h.pessoas.length > 0 && h.pessoas.every((p) => p.nome.trim() && p.nasc && p.nasc <= formatDate(new Date()))));
+
+
   const handleSaveEditNome = async () => {
-    if (!editOrc || !editNome.trim()) return;
-    setEditSaving(true);
+    if (!editOrc || !editValido) return;
+    setEditSaving(true); setEditErro('');
     try {
-      await orcamentoApi.editar({ id: editOrc.id, nome_solicitante: editNome.trim() });
-      setOrcamentos((prev) => prev.map((o) =>
-        o.id === editOrc.id ? { ...o, nome_solicitante: editNome.trim() } : o
-      ));
-      setEditOrc(null);
-    } catch { /* silencia */ } finally {
+      if (!editHosp.length) {
+        await orcamentoApi.editar({ id: editOrc.id, nome_solicitante: editNome.trim() });
+      } else {
+        const calc = await orcamentoApi.calcularPreco(editHosp.map((h) => ({
+          fk_quarto: Number(h.quarto),
+          data_entrada: toBrDate(h.ini),
+          data_saida: toBrDate(h.fim),
+          ...buildGuestCalcParams(h.pessoas.map((p) => ({ dataNascimento: p.nasc }))),
+          ...(h.tipo ? { tipo_hospedagem: h.tipo } : {}),
+        })));
+        const lista = Array.isArray(calc) ? calc : [calc];
+        await orcamentoApi.editar({
+          id: editOrc.id,
+          nome_solicitante: editNome.trim(),
+          hospedagens: editHosp.map((h, k) => ({
+            quarto_id: Number(h.quarto),
+            status: 'ORCAMENTO',
+            data_hora_checkin: `${toBrDate(h.ini)} ${h.horaIni}`,
+            data_hora_checkout: `${toBrDate(h.fim)} ${h.horaFim}`,
+            pessoas_orcamento: h.pessoas.map((p) => ({ nome: p.nome.trim(), data_nascimento: toBrDate(p.nasc) })),
+            ...(h.obs.trim() ? { observacao: h.obs.trim() } : {}),
+            valor_total: lista[k]?.valor_total ?? 0,
+            ...(h.tipo ? { tipo_hospedagem: h.tipo } : {}),
+          })),
+        });
+      }
+      fecharEdicao();
+      fetchOrcamentos(search);
+      onAlterado?.();
+    } catch (err) {
+      setEditErro(err?.message || tr('Não foi possível salvar o orçamento.'));
+    } finally {
       setEditSaving(false);
     }
   };
@@ -6714,7 +6816,7 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
           { label: tr('Editar'), icon: <Pencil size={15} />, onClick: () => openEditOrc(ev, orc) },
           { label: tr('Excluir'), icon: <Trash2 size={14} />, danger: true, divider: true, onClick: (_, anchor) => openCancelOrc(ev, orc, anchor) },
         ]} />
-          <button type="button" className={styles.grpPagBtn} onClick={() => handleVoucher(ev, orc)}><FileDown size={15} /> {tr('Gerar PDF')}</button>
+          <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(" ")} style={{ marginLeft: "auto" }} onClick={() => handleVoucher(ev, orc)}><FileDown size={15} /> {tr("Gerar PDF")}</button>
         </div>}>
           <div className={[styles.rcCard, isCancelado ? styles.rvCancelado : ''].join(' ')}>
             {(() => {
@@ -6728,62 +6830,62 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
               const ini = blocos[0]?.inicio; const fim = blocos[0]?.fim;
               const ativos = hospedagens.filter((h) => mapStatus(h) !== 'cancelado');
               const qid = (h) => h.quarto_id ?? h.quarto?.id ?? null;
+              const par = (a, b) => (
+                <div className={styles.glPar}>
+                  {[a, b].map(([k, v]) => <div key={k} className={styles.nrRotulo}><span>{k}</span><b>{v}</b></div>)}
+                </div>
+              );
               return (
                 <>
-                  <CabecalhoGaveta titulo={orc.nome_solicitante || tr('Orçamento')}
+                  <CabecalhoGaveta titulo={tr('Orçamento')}
                     chips={[isCancelado && { txt: tr('Cancelado'), red: true }, isExpired && { txt: tr('Vencido'), red: true }]}
-                    meta={[
-                      `${tr('Orçamento #')}${orc.id}`,
-                      multi ? tr('{{n}} períodos', { n: blocos.length }) : null,
-                      `${hospedagens.length} ${hospedagens.length === 1 ? tr('apartamento') : tr('apartamentos')}`,
-                      `${nPessoas} ${nPessoas === 1 ? tr('pessoa') : tr('pessoas')}`,
-                    ].filter(Boolean).join(' · ')}
                     onClose={() => setOrcAberto(null)} />
 
                   <div className={[styles.rcSection, styles.grpCorpo].join(' ')}>
                     <div className={styles.nrResumo}>
-                      {!multi && ini && fim && (
-                        <div className={styles.glDatas}>
-                          <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><b>{toBrDate(ini)} · {diaSemana(ini)}</b></div>
-                          <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><b>{toBrDate(fim)} · {diaSemana(fim)}</b></div>
-                          <div className={styles.nrRotulo}><span>{tr('Quantidade de diárias')}</span><b>{diffDays(ini, fim)}</b></div>
-                        </div>
-                      )}
+                      <div className={styles.glDatas}>
+                        <div className={styles.nrRotulo}><span>{tr('Nome do grupo')}</span><b>{orc.nome_solicitante || '—'}</b></div>
+                        {par([tr('ID'), `#${orc.id}`], [tr('Pessoas'), nPessoas])}
+                        {par([tr('Apartamentos'), hospedagens.length], [tr('Períodos'), blocos.length])}
+                      </div>
                       {hospedagens.length === 0 && <p className={styles.sideVazio}>{tr('Nenhuma hospedagem neste orçamento.')}</p>}
                       {blocos.map((pr) => {
                         const itens = pr.itens.filter((h) => mapStatus(h) !== 'cancelado');
                         if (!itens.length) return null;
                         const n = pr.inicio && pr.fim ? diffDays(pr.inicio, pr.fim) : 0;
+                        const totalPeriodo = itens.reduce((t, h) => t + (h.valor_total ?? 0), 0);
+                        const linhas = itens.map((h) => {
+                          const pes = h.pessoas_orcamento ?? [];
+                          const idades = pes.map((x) => calcAge(x.data_nascimento)).filter((i) => i !== null && i < 18);
+                          const tp = h.tipo_hospedagem || TIPO_POR_PESSOAS[pes.length] || null;
+                          const calc = orcCalcs[h.id];
+                          const det = meiaPorUltimo(calc?.detalhes);
+                          const vals = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
+                          const iguais = vals.length > 0 && vals.every((v) => Math.abs(v - vals[0]) < 0.005);
+                          const dif = calc ? (h.valor_total ?? 0) - det.reduce((t, d) => t + (d.valor_final ?? 0), 0) : 0;
+                          return {
+                            key: h.id,
+                            quarto: qid(h) ? fmtRoom(qid(h)) : '—',
+                            hospedagem: tp ? rotuloTipo(tp) : '—',
+                            total: fmtBRL(h.valor_total ?? 0),
+                            detalhe: (
+                              <>
+                                <div className={styles.nrRotulo}><span>{tr('Diárias')}</span><b>{calc ? (iguais ? `${vals.length}x ${fmtBRL(vals[0])}` : fmtBRL(vals.reduce((t, v) => t + v, 0))) : n > 0 ? `${n}x ${fmtBRL((h.valor_total ?? 0) / n)}` : '—'}</b></div>
+                                {idades.length > 0 && <div className={styles.nrRotulo}><span>{tr('Menores de idade')}</span><b>{idades.length} ({idades.join(', ')} {tr('anos')})</b></div>}
+                                {det.some((d) => d.sazonalidade) && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(det)} /></div>}
+                                {linhasMenores(det).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
+                                {Math.abs(dif) >= 0.005 && <div className={styles.nrRotulo}><span>{dif < 0 ? tr('Desconto') : tr('Acréscimo')}</span><b>{dif < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(dif))}</b></div>}
+                              </>
+                            ),
+                          };
+                        });
                         return (
                           <div key={`${pr.inicio}|${pr.fim}`} className={styles.glBloco}>
-                            {multi && <h3 className={styles.glCab}>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)} · {diariasTxt(n)}</h3>}
-                            {itens.map((h) => {
-                              const pes = h.pessoas_orcamento ?? [];
-                              const idades = pes.map((x) => calcAge(x.data_nascimento)).filter((i) => i !== null && i < 18);
-                              const nAd = pes.length - idades.length;
-                              const tp = h.tipo_hospedagem || TIPO_POR_PESSOAS[pes.length] || null;
-                              const calc = orcCalcs[h.id];
-                              const det = meiaPorUltimo(calc?.detalhes);
-                              const vals = det.map((d) => (d.valor_final ?? 0) - adicionalMenor(d));
-                              const iguais = vals.length > 0 && vals.every((v) => Math.abs(v - vals[0]) < 0.005);
-                              const dif = calc ? (h.valor_total ?? 0) - det.reduce((t, d) => t + (d.valor_final ?? 0), 0) : 0;
-                              return (
-                                <div key={h.id} className={styles.glDatas}>
-                                  {qid(h) && <div className={styles.nrRotulo}><span>{tr('Apartamento')}</span><b>{fmtRoom(qid(h))}</b></div>}
-                                  <div className={styles.nrRotulo}><span>{tr('Hospedagem')}</span><b>{tp ? rotuloTipo(tp) : '—'}</b></div>
-                                  {nAd > 0 && <div className={styles.nrRotulo}><span>{tr('Adultos')}</span><b>{nAd}</b></div>}
-                                  {idades.length > 0 && <div className={styles.nrRotulo}><span>{tr('Menores de idade')}</span><b>{idades.length} ({idades.join(', ')} {tr('anos')})</b></div>}
-                                  <div className={styles.nrRotulo}>
-                                    <span>{tr('Diárias')}</span>
-                                    <b>{calc ? (iguais ? `${vals.length}x ${fmtBRL(vals[0])}` : fmtBRL(vals.reduce((t, v) => t + v, 0))) : n > 0 ? `${n}x ${fmtBRL((h.valor_total ?? 0) / n)}` : '—'}</b>
-                                  </div>
-                                  {det.some((d) => d.sazonalidade) && <div className={styles.glExtra}><LinhasDiariasGl grupos={groupDiarias(det)} /></div>}
-                                  {linhasMenores(det).map((m) => <div key={m.k} className={styles.nrRotulo}><span>{m.rotulo}</span><b style={{ whiteSpace: 'nowrap' }}>{m.valor}</b></div>)}
-                                  {Math.abs(dif) >= 0.005 && <div className={styles.nrRotulo}><span>{dif < 0 ? tr('Desconto') : tr('Acréscimo')}</span><b>{dif < 0 ? '− ' : '+ '}{fmtBRL(Math.abs(dif))}</b></div>}
-                                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(h.valor_total ?? 0)}</b></div>
-                                </div>
-                              );
-                            })}
+                            <div className={styles.glDatas}>
+                              {par([tr('Check-in'), `${toBrDate(pr.inicio)} · ${diaSemana(pr.inicio)}`], [tr('Check-out'), `${toBrDate(pr.fim)} · ${diaSemana(pr.fim)}`])}
+                              {par([tr('Diárias'), n], [tr('Total'), fmtBRL(totalPeriodo)])}
+                              <QuartosOrcamento linhas={linhas} />
+                            </div>
                           </div>
                         );
                       })}
@@ -6803,12 +6905,12 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
     })()}
 
     {/* ── Modal: editar nome do orçamento ── */}
-    <GavetaLado open={!!editOrc} onClose={() => { setEditOrc(null); setEditNome(''); }} size="sm"
+    <GavetaLado open={!!editOrc} onClose={fecharEdicao} size="sm"
       title={<><Pencil size={14} /> {tr('Editar Orçamento')}</>}
       footer={
         <div className={styles.footerRight}>
-          <Button variant="secondary" onClick={() => { setEditOrc(null); setEditNome(''); }}>{tr('Cancelar')}</Button>
-          <Button variant="primary" disabled={!editNome.trim() || editSaving} onClick={handleSaveEditNome}>
+          <Button variant="secondary" onClick={fecharEdicao}>{tr('Cancelar')}</Button>
+          <Button variant="primary" disabled={!editValido || editSaving} onClick={handleSaveEditNome}>
             {editSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar')}
           </Button>
         </div>
@@ -6816,17 +6918,61 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
     >
       <div className={styles.glDatas}>
         <label className={styles.nrRotulo}>
-          <span>{(editOrc?.hospedagens?.length ?? 0) > 1 ? tr('Nome do Grupo') : tr('Nome do Solicitante')}</span>
-          <input
-            className={[styles.glCampo, styles.glCampoCheio].join(' ')}
-            value={editNome}
-            onChange={(e) => setEditNome(e.target.value.toUpperCase())}
-            placeholder={(editOrc?.hospedagens?.length ?? 0) > 1 ? tr('NOME DO GRUPO') : tr('NOME DO SOLICITANTE')}
-            autoFocus
-            onKeyDown={(e) => { if (e.key === 'Enter') handleSaveEditNome(); }}
-          />
+          <span>{tr('Nome do grupo')}</span>
+          <input className={[styles.glCampo, styles.glCampoCheio].join(' ')} value={editNome} autoFocus
+            onChange={(e) => setEditNome(e.target.value.toUpperCase())} placeholder={tr('NOME DO GRUPO')} />
         </label>
       </div>
+      {editHosp.map((h, idx) => (
+        <div key={h.key} className={styles.edApto}>
+          <div className={styles.edAptoCab}>
+            <b>{tr('Apartamento')} {h.quarto ? fmtRoom(h.quarto) : idx + 1}</b>
+            {editHosp.length > 1 && (
+              <button type="button" className={styles.edRemover} onClick={() => setEditHosp((l) => l.filter((x) => x.key !== h.key))} aria-label={tr('Remover')}><Trash2 size={14} /></button>
+            )}
+          </div>
+          <div className={styles.glDatas}>
+            <label className={styles.nrRotulo}>
+              <span>{tr('Apartamento')}</span>
+              <select value={h.quarto} onChange={(e) => setHosp(h.key, { quarto: e.target.value })}>
+                <option value="">{tr('Selecione')}</option>
+                {categorias.flatMap((c) => c.quartos).map((q) => <option key={q} value={String(q)}>{fmtRoom(q)}</option>)}
+              </select>
+            </label>
+            <label className={styles.nrRotulo}>
+              <span>{tr('Hospedagem')}</span>
+              <select value={h.tipo} onChange={(e) => setHosp(h.key, { tipo: e.target.value })}>
+                <option value="">{tr('Automática')}</option>
+                {TIPOS_HOSPEDAGEM.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {h.tipo && !TIPO_HOSPEDAGEM_LABEL[h.tipo] && <option value={h.tipo}>{h.tipo}</option>}
+              </select>
+            </label>
+            <div className={styles.glPar}>
+              <label className={styles.nrRotulo}><span>{tr('Check-in')}</span><input type="date" className={styles.edData} value={h.ini} onChange={(e) => setHosp(h.key, { ini: e.target.value })} /></label>
+              <label className={styles.nrRotulo}><span>{tr('Check-out')}</span><input type="date" className={styles.edData} value={h.fim} min={h.ini} onChange={(e) => setHosp(h.key, { fim: e.target.value })} /></label>
+            </div>
+            <label className={styles.nrRotulo}>
+              <span>{tr('Observação')}</span>
+              <input className={styles.glCampo} value={h.obs} onChange={(e) => setHosp(h.key, { obs: e.target.value })} />
+            </label>
+          </div>
+          <div className={styles.edPessoas}>
+            <small>{tr('Pessoas')}</small>
+            {h.pessoas.map((p) => (
+              <div key={p.key} className={styles.edPessoa}>
+                <input className={styles.edNome} value={p.nome} placeholder={tr('Nome')} onChange={(e) => setPessoa(h.key, p.key, { nome: e.target.value })} />
+                <input type="date" className={styles.edData} value={p.nasc} max={formatDate(new Date())} aria-label={tr('Data de nascimento')} onChange={(e) => setPessoa(h.key, p.key, { nasc: e.target.value })} />
+                {h.pessoas.length > 1 && (
+                  <button type="button" className={styles.edRemover} onClick={() => setHosp(h.key, { pessoas: h.pessoas.filter((x) => x.key !== p.key) })} aria-label={tr('Remover')}><X size={14} /></button>
+                )}
+              </div>
+            ))}
+            <button type="button" className={styles.edAdd} onClick={() => setHosp(h.key, { pessoas: [...h.pessoas, { key: `p${Date.now()}`, nome: '', nasc: '' }] })}><Plus size={14} /> {tr('Adicionar pessoa')}</button>
+          </div>
+        </div>
+      ))}
+      {editHosp.length > 0 && <button type="button" className={styles.edAdd} onClick={addApto}><Plus size={14} /> {tr('Adicionar apartamento')}</button>}
+      {editErro && <p className={styles.edErro} role="alert">{editErro}</p>}
     </GavetaLado>
 
     {/* ── Cancelar orçamento: balão de decisão (gaveta) ou modal ── */}
@@ -8400,6 +8546,13 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
     );
   };
 
+  const linhaEmpresa = () => (
+    <label className={styles.nrRotulo}>
+      <span>{tr('Hospedar como empresa')}<Dica texto={tr('Escolha a empresa e, na etapa de hóspedes, a busca mostrará apenas as pessoas vinculadas a ela.')} /></span>
+      <input type="checkbox" checked={hospEmpresa} onChange={(e) => alternarEmpresa(e.target.checked)} />
+    </label>
+  );
+
   const nomeGrupoLinha = () => (tipo !== 'grupo' || isOrcamento || isSolicitacao || isOrcSemCadastro || (grupoVinculado != null && !hospEmpresa)) ? null : (
     <>
       <div className={[styles.nrRotulo, styles.glEmpresaLinha].join(' ')}>
@@ -9098,7 +9251,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                     ))}
                   </select>
                 </div>
-                {curId === 'mpPeriodos' && nomeGrupoLinha()}
+                {curId === 'mpPeriodos' && <>{linhaEmpresa()}{nomeGrupoLinha()}</>}
               </div>
             </>
           )}
@@ -9225,6 +9378,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                     </select>
                   </div>
                 )}
+                {tipo === 'grupo' && !isOrcSemCadastro && gruposExistentes.length > 0 && checkinStr && checkoutStr && dias > 0 && linhaEmpresa()}
                 {!isOrcSemCadastro && gruposExistentes.length > 0 && nomeGrupoLinha()}
               </div>
               </div>
@@ -9239,7 +9393,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   </div>
                 </div>
               )}
-              {checkinStr && checkoutStr && dias > 0 && (!isOrcSemCadastro) && (
+              {checkinStr && checkoutStr && dias > 0 && (!isOrcSemCadastro) && !(tipo === 'grupo' && gruposExistentes.length > 0) && (
                 <div className={styles.glDatas}>
                   {!isOrcSemCadastro && tipo !== 'grupo' && (
                     <label className={styles.nrRotulo}>
@@ -9259,12 +9413,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       </div>
                     </div>
                   )}
-                  {!isOrcSemCadastro && (
-                    <label className={styles.nrRotulo}>
-                      <span>{tr('Hospedar como empresa')}<Dica texto={tr('Escolha a empresa e, na etapa de hóspedes, a busca mostrará apenas as pessoas vinculadas a ela.')} /></span>
-                      <input type="checkbox" checked={hospEmpresa} onChange={(e) => alternarEmpresa(e.target.checked)} />
-                    </label>
-                  )}
+                  {!isOrcSemCadastro && linhaEmpresa()}
                   {gruposExistentes.length === 0 && nomeGrupoLinha()}
                   {!isOrcSemCadastro && hospEmpresa && !(tipo === 'grupo' && !isOrcSemCadastro) && (
                     <div className={[styles.nrRotulo, styles.glEmpresaLinha].join(' ')}>
@@ -9413,18 +9562,14 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
 
           {curId === 'mpPeriodos' && (
             <>
-              <div className={styles.glBloco}>
-                {/*<h3 className={styles.glCab}>{tr('Nome do grupo')} *</h3>*/}
-                <div className={styles.glDatas}>
-                  {!isOrcSemCadastro && (
-                    <label className={styles.nrRotulo}>
-                      <span>{tr('Hospedar como empresa')}<Dica texto={tr('Escolha a empresa e, na etapa de hóspedes, a busca mostrará apenas as pessoas vinculadas a ela.')} /></span>
-                      <input type="checkbox" checked={hospEmpresa} onChange={(e) => alternarEmpresa(e.target.checked)} />
-                    </label>
-                  )}
-                  {!(!isOrcSemCadastro && gruposExistentes.length > 0) && nomeGrupoLinha()}
+              {!(!isOrcSemCadastro && gruposExistentes.length > 0) && (
+                <div className={styles.glBloco}>
+                  <div className={styles.glDatas}>
+                    {!isOrcSemCadastro && linhaEmpresa()}
+                    {nomeGrupoLinha()}
+                  </div>
                 </div>
-              </div>
+              )}
               <div className={styles.mpPerLista}>
                 {periodos.map((p, i) => {
                   const ci = p.checkin ? formatDate(p.checkin) : '';
@@ -10653,6 +10798,7 @@ export default function BookingCalendar() {
 
   const goToToday = () => {
     const d = new Date(today); d.setDate(d.getDate() - 1); setViewDate(d);
+    gridScrollRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
     // A box esquerda volta para as reservas de hoje, recarregadas.
     setDayModal(null); setRoomModal(null); setStatusModalFilter(null); setShowGrupos(false); setGrupoInicial(null);
     setShowOrcamentos(false); setShowSolicitacoes(false);
@@ -11182,20 +11328,19 @@ export default function BookingCalendar() {
       : isCancelado  ? Math.min(opacity, 0.55)
       : isFinalizado ? Math.min(opacity, 0.6)
       : opacity;
-    // grupoCor: cor real do grupo (independe do status) — usada no ticket e no painel flutuante.
-    // gColor: cor de fundo da barra — null em hospedado, mantendo o corpo cinza escuro.
     const grupoCor      = !isGhost && orig.grupo_id != null ? grupoColor(orig.grupo_id) : null;
-    const gColor        = grupoCor && orig.status !== 'hospedado' && orig.status !== 'finalizado' ? grupoCor : null;
 
     return (
       <div key={key}
-        className={[styles.bar, styles[`bar_${orig.status}`], orig.status === 'confirmada' && !grupoCor && !orig.empresaNome ? styles.barSimples : '', isGhost ? styles.barGhost : '', isDragging ? styles.barDragging : '', novasIds.has(orig.id) ? styles.barNova : ''].join(' ')}
+        className={[styles.bar, styles[`bar_${orig.status}`], orig.status === 'confirmada' && !orig.empresaNome ? styles.barSimples : '', isGhost ? styles.barGhost : '', isDragging ? styles.barDragging : '', novasIds.has(orig.id) ? styles.barNova : ''].join(' ')}
         data-nova={novasIds.has(orig.id) ? '' : undefined}
+        data-grupo={grupoCor ? orig.grupo_id : undefined}
+        onMouseEnter={grupoCor ? () => realcaGrupo(orig.grupo_id) : undefined}
+        onMouseLeave={grupoCor ? () => realcaGrupo(null) : undefined}
         style={{
           left: left + insetL, width: width - insetL - insetR, borderRadius,
           opacity: barOpacity,
           cursor: pagamentoModoAtivo ? 'pointer' : undefined,
-          ...(gColor ? { background: gColor } : {}),
           ...(isSelSelected ? { outline: '2px solid #fff', outlineOffset: '1px', filter: 'brightness(1.15)' } : {}),
         }}
         onMouseDown={isGhost || pagamentoModoAtivo || multiSel || selStart ? undefined : (e) => handleBarMouseDown(e, orig)}
@@ -11223,17 +11368,18 @@ export default function BookingCalendar() {
         {!isGhost && (
           <div
             className={startInView ? styles.barStatusTag : styles.barStatusTagInline}
-            style={grupoCor ? { background: `color-mix(in srgb, ${grupoCor} 70%, #000)` } : undefined}
+            style={['confirmada', 'hospedado'].includes(orig.status) && (grupoCor || !orig.empresaNome) ? { background: corTipo(orig.tipoHospedagem, totalPeople) } : undefined}
           >
-            {orig.status === 'confirmada' && (grupoCor ? <>{rotuloReservaTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> {tr('Reserva empresa')}</> : <><Check size={9} strokeWidth={3} /> {rotuloReservaTipo(orig.tipoHospedagem, totalPeople)}</>)}
+            {orig.status === 'confirmada' && (orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> <span className={styles.tagEmpresa} title={orig.empresaNome}>{orig.empresaNome}</span>{grupoCor && <> · {tr('Grupo')} {orig.grupo_id}</>}</> : grupoCor ? <>{rotuloReservaTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : <><Check size={9} strokeWidth={3} /> {rotuloReservaTipo(orig.tipoHospedagem, totalPeople)}</>)}
             {orig.status === 'solicitada' && <>{tr('Reserva solicitada')}</>}
-            {orig.status === 'hospedado'  && (grupoCor ? <>{rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> {tr('Hospedagem empresa')}</> : <><Check size={9} strokeWidth={3} /> {rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)}</>)}
+            {orig.status === 'hospedado'  && (orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> <span className={styles.tagEmpresa} title={orig.empresaNome}>{orig.empresaNome}</span>{grupoCor && <> · {tr('Grupo')} {orig.grupo_id}</>}</> : grupoCor ? <>{rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : <><Check size={9} strokeWidth={3} /> {rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)}</>)}
             {orig.status === 'finalizado' && <>{tr('Finalizado')}</>}
             {orig.status === 'cancelado'  && <>{tr('Cancelado')}</>}
             {orig.status === 'orcamento'  && <>{tr('Orçamento')}</>}
           </div>
         )}
 
+        {grupoCor && <i className={styles.barFaixa} style={{ background: grupoCor }} aria-hidden="true" />}
         {startInView && !isGhost && !pagamentoModoAtivo && (
           <div className={styles.resizeHandle} onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-l')} />
         )}
@@ -11249,11 +11395,11 @@ export default function BookingCalendar() {
         {endInView && !isGhost && !pagamentoModoAtivo && (
           <div className={[styles.resizeHandle, styles.resizeHandleRight].join(' ')} onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-r')} />
         )}
-        {/* Meio ticket (meia diária) — estende metade de célula até a borda, cor do ticket a 70%. */}
+        {/* Meio ticket (meia diária) — estende metade de célula até a borda, cor da barra a 70%. */}
         {temMeia && (
           <div
             className={styles.barHalf}
-            style={{ width: (cellW / 2), ...(gColor ? { background: gColor } : {}) }}
+            style={{ width: (cellW / 2) }}
             title={tr('Meia diária — saída tardia')}
           >
             <Clock size={12} />
@@ -11583,8 +11729,8 @@ export default function BookingCalendar() {
             </p>
           </BalaoCelula>
         )}
-        {(multiSel || selStart) && !showCreateModal && !selectedReserva && <VeuSelecao alvos={[selecoes.length === 0 && !selStart ? veuHint : null, veuGrade]} />}
-        {multiSel && selecoes.length === 0 && !selStart && (
+        {(multiSel || selStart) && !showCreateModal && !selectedReserva && <VeuSelecao alvos={[multiSel ? veuHint : null, veuGrade]} rolagem={gridScrollRef} />}
+        {multiSel && (
           <div ref={setVeuHint} className={styles.selHintWrap}>
             <Liquid><div className={[styles.selHint, styles.selHintMulti, 'lg-light'].join(' ')}>
               <CopyPlus size={15} className={styles.selHintIco} aria-hidden="true" />
@@ -11650,9 +11796,7 @@ export default function BookingCalendar() {
           ) : (
             <>
               <div className={styles.dayHeaderRow} style={{ width: gridTotalW }}>
-                <div className={styles.cornerCell} style={{ width: leftW, height: HDR_H }}>
-                  {tr('Apto')}
-                </div>
+                <div className={styles.cornerCell} style={{ width: leftW, height: HDR_H }} />
                 {days.map((day, idx) => {
                   const dStr      = daysStr[idx];
                   const isWeekend = day.getDay() === 0 || day.getDay() === 6;
@@ -11740,7 +11884,7 @@ export default function BookingCalendar() {
       </div>
       <div ref={setSlotDir} className={[styles.slotDireita, styles.slotFechaFora].join(" ")} onMouseDown={fecharGavetaPorFora} />
       <div className={styles.listaFundo} onMouseDown={(e) => { if (e.target !== e.currentTarget) return; setDayModal(null); setRoomModal(null); setShowGrupos(false); setGrupoInicial(null); setStatusModalFilter(null); }}>
-        <div ref={setSlotLista} className={styles.slotLista} />
+        <div ref={setSlotLista} className={[styles.slotLista, statusModalFilter ? '' : styles.slotListaEstreita].join(' ')} />
       </div>
       </div>
       {/* Modals */}
@@ -12017,4 +12161,4 @@ export default function BookingCalendar() {
 }
 
 // Recepção e outras telas montam as gavetas na mesma área da direita do calendário.
-export { styles as calendarStyles, JanelaDirCtx, JanelaCtx, rotuloHospedagemTipo, rotuloReservaTipo, BalaoConfirma, tiposDaCategoria };
+export { styles as calendarStyles, JanelaDirCtx, JanelaCtx, rotuloHospedagemTipo, rotuloReservaTipo, BalaoConfirma, Balao, BalaoAcoes, tiposDaCategoria };

@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Percent, DollarSign, FileUp, Tag, X, Loader2, Eye, Trash2 } from 'lucide-react';
 import { arquivoApi } from '../../services/api';
 import { Modal }            from './Modal';
 import { Button }           from './Button';
 import { Input, Select, FormField } from './Input';
+import { Cartao, Grade, Campo, Marcar, Linha, Botao, Redondo } from './Vidro';
 import styles from './PaymentModal.module.css';
 import { tr } from '../../i18n';
 
@@ -152,6 +153,8 @@ export function PaymentModal({
   backdropStyle      = undefined,
   inline             = false,
   compacto           = false,
+  semRodape          = false,
+  onChange           = undefined,
 }) {
   const emGrupo = grupoTotal !== null && grupoPago !== null;
   const [tipoPagId,   setTipoPagId]   = useState('');
@@ -169,6 +172,7 @@ export function PaymentModal({
   const [despesaInterna,   setDespesaInterna]   = useState(false);
   const [localSubmitting,  setLocalSubmitting]  = useState(false);
   const [limiteAtingido,   setLimiteAtingido]   = useState(false);
+  const fileRef = useRef(null);
 
   // Inicializa ao abrir
   useEffect(() => {
@@ -262,6 +266,37 @@ export function PaymentModal({
   const canConfirm = despesaPessoal
     || (!!tipoPagId && !!nomePagador && !!valor && !excedeTeto(valorNum));
 
+  const montarPagamento = () => {
+    const descontoFinal = desconto
+      ? { ...desconto, ...(descontoOrigUuid ? { _uuid: descontoOrigUuid } : {}) }
+      : undefined;
+    const payment = {
+      tipo_pagamento: { id: Number(tipoPagId) },
+      nome_pagador:   nomePagador.trim(),
+      descricao:      descricao.trim() || undefined,
+      valor:          valorNum,
+      ...(descontoFinal ? { desconto: descontoFinal } : {}),
+      ...(initialPayment?.uuid ? { uuid: initialPayment.uuid } : {}),
+    };
+    if (arquivo)      payment._arquivo       = arquivo;
+    if (arquivoRemov) payment._arquivoRemov  = true;
+    if (quartos.length && quartoSel) payment._quarto = Number(quartoSel);
+    return payment;
+  };
+
+  useEffect(() => {
+    if (!open || !onChange || !canConfirm) return;
+    const ini = initialPayment;
+    const igual = ini
+      && Number(ini.tipo_pagamento?.id) === Number(tipoPagId)
+      && (ini.nome_pagador ?? '').toUpperCase() === nomePagador.trim()
+      && (ini.descricao ?? '').toUpperCase() === descricao.trim()
+      && Math.abs((ini.valor ?? 0) - valorNum) < 0.005
+      && !arquivo && !arquivoRemov;
+    if (!igual) onChange(montarPagamento());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipoPagId, nomePagador, descricao, valor, arquivo, arquivoRemov]);
+
   const handleConfirm = () => {
     if (!canConfirm || localSubmitting || isSubmitting) return;
     setLocalSubmitting(true);
@@ -341,112 +376,104 @@ export function PaymentModal({
     </FormField>
   );
 
-  // Dentro de um painel (Financeiro): os mesmos campos agrupados em seções.
+  // Dentro de um painel (Financeiro): mesmos componentes e campos do cadastro.
   if (inline) {
     if (!open) return null;
-    const outros = [
-      lastPayerName && lastPayerName.toUpperCase() !== titularNome?.toUpperCase() && [tr('Último pagador'), lastPayerName.toUpperCase()],
-      titularNome && [tr('Titular'), titularNome.toUpperCase()],
-      loggedUser?.pessoa?.nome && [tr('Funcionário'), loggedUser.pessoa.nome.toUpperCase()],
+    const upTitular = titularNome?.toUpperCase();
+    const ultimo = lastPayerName && lastPayerName.toUpperCase() !== upTitular ? lastPayerName.toUpperCase() : null;
+    const atalhos = [
+      titularNome && [tr('Titular'), upTitular],
+      ultimo && [tr('Último pagador'), ultimo],
     ].filter(Boolean);
+    const nomeFunc = loggedUser?.pessoa?.nome?.toUpperCase();
+    const corValor = tipoRegistro === 'SAIDA' ? 'var(--danger)' : tipoRegistro === 'ENTRADA' ? 'var(--success)' : undefined;
+    const ocupado = localSubmitting || isSubmitting;
     return (
-      <div className={[styles.inline, compacto ? styles.compacto : ''].join(' ')}>
-        <section className={styles.secao}>
-          {!compacto && <h4 className={styles.secaoTit}>{tr('Valor')}</h4>}
-          <div className={styles.secaoGrid}>
-            <FormField label={tr('Valor *')}>
+      <>
+        <Cartao>
+          <Grade>
+            <Campo label={tr('Valor')} obrigatorio erro={limiteAtingido}
+              tom="ruim" nota={limiteAtingido ? tr('Acima do pendente') : null}>
               <Input type="text" inputMode="numeric" placeholder={tr('R$ 0,00')} autoFocus
-                className={[styles.valorGrande, tipoRegistro === 'SAIDA' ? styles.valorOut : styles.valorIn].join(' ')}
+                style={{ color: corValor, fontWeight: 600 }}
                 value={valor} onChange={e => handleValorChange(e.target.value)} />
-            </FormField>
-            <FormField label={tr('Tipo de Pagamento *')}>
+            </Campo>
+            <Campo span={quartos.length > 0 ? undefined : '2'} label={tr('Tipo de Pagamento')} obrigatorio>
               <Select value={tipoPagId} onChange={e => setTipoPagId(e.target.value)}>
                 <option value="">{tr('Selecione...')}</option>
-                {tiposPagamento.map(tp => (
-                  <option key={tp.id} value={tp.id}>{tp.descricao}</option>
-                ))}
+                {tiposPagamento.map(tp => <option key={tp.id} value={tp.id}>{tp.descricao}</option>)}
               </Select>
-            </FormField>
-          </div>
-        </section>
-
-        <section className={styles.secao}>
-          {!compacto && <h4 className={styles.secaoTit}>{tipoRegistro === 'SAIDA' ? tr('Pago a') : tr('Pagador')}</h4>}
-          {compacto && titularNome ? (
-            <div className={styles.nomeLinha}>
-              <FormField label={tr('Nome do Pagador *')}>
-                <Input placeholder={tr('Nome completo')}
-                  value={nomePagador} onChange={e => setNomePagador(e.target.value.toUpperCase())} />
-              </FormField>
-              <label className={styles.nomeTitular}>
-                <input type="checkbox" checked={nomePagador === titularNome.toUpperCase()}
-                  onChange={e => setNomePagador(e.target.checked ? titularNome.toUpperCase() : '')} />
-                {tr('Titular')}
-              </label>
-            </div>
-          ) : (
-            <FormField label={tr('Nome do Pagador *')}>
-              <Input placeholder={tr('Nome completo')}
-                value={nomePagador} onChange={e => setNomePagador(e.target.value.toUpperCase())} />
-            </FormField>
-          )}
-          {/* Compacto: atalhos de pagador como checkbox, igual ao "Titular" */}
-          {compacto && outros.filter(([rot]) => rot !== tr('Titular')).length > 0 && (
-            <div className={styles.atalhosCheck}>
-              {outros.filter(([rot]) => rot !== tr('Titular')).map(([rot, nome]) => (
-                <label key={rot} className={styles.nomeTitular}>
-                  <input type="checkbox" checked={nomePagador === nome}
-                    onChange={e => setNomePagador(e.target.checked ? nome : '')} />
-                  {rot}
-                </label>
-              ))}
-            </div>
-          )}
-          {!compacto && outros.length > 0 && (
-            <div className={styles.atalhos}>
-              {outros.map(([rot, nome]) => (
-                <button key={rot} type="button"
-                  className={[styles.atalho, nomePagador === nome ? styles.atalhoOn : ''].join(' ')}
-                  onClick={() => setNomePagador(nomePagador === nome ? '' : nome)}>
-                  {rot}
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className={styles.secao}>
-          {!compacto && <h4 className={styles.secaoTit}>{tr('Detalhes')}</h4>}
-          <div className={styles.secaoGrid}>
-            <div className={styles.secaoLarga}>
-              <FormField label={tr('Descrição')}>
-                <Input placeholder={tr('Descrição do pagamento')}
-                  value={descricao} onChange={e => setDescricao(e.target.value.toUpperCase())} />
-              </FormField>
-            </div>
+            </Campo>
             {quartos.length > 0 && (
-              <FormField label={tr('Quarto')}>
+              <Campo label={tr('Quarto')}>
                 <Select value={quartoSel} onChange={e => setQuartoSel(e.target.value)}>
                   <option value="">{tr('Nenhum')}</option>
                   {quartos.map(q => (
-                    <option key={q.id} value={q.id}>{tr('Quarto {{id}} - {{descricao}}', { id: q.id, descricao: q.descricao })}</option>
+                    <option key={q.id} value={q.id}>{tr('Quarto {{id}}', { id: q.id })}</option>
                   ))}
                 </Select>
-              </FormField>
+              </Campo>
             )}
+            <Campo span="3" label={tipoRegistro === 'SAIDA' ? tr('Pago a') : tr('Nome do Pagador')} obrigatorio>
+              <div className={styles.nomeLinha}>
+                <Input placeholder={tr('Nome completo')} value={nomePagador}
+                  onChange={e => setNomePagador(e.target.value.toUpperCase())} />
+                {nomeFunc && (
+                  <label className={styles.nomeFuncionario}>
+                    <span>{tr('Funcionário')}</span>
+                    <input type="checkbox" checked={nomePagador === nomeFunc}
+                      onChange={e => setNomePagador(e.target.checked ? nomeFunc : '')} />
+                  </label>
+                )}
+              </div>
+            </Campo>
+            <Campo span="3" label={tr('Descrição')}>
+              <Input placeholder={tr('Descrição do pagamento')} value={descricao}
+                onChange={e => setDescricao(e.target.value.toUpperCase())} />
+            </Campo>
+          </Grade>
+        </Cartao>
+
+        {(atalhos.length > 0 || despesaInternaEnabled) && (
+          <Cartao>
+            {atalhos.map(([rot, nome]) => (
+              <Marcar key={rot} label={rot} checked={nomePagador === nome}
+                onChange={(on) => setNomePagador(on ? nome : '')} />
+            ))}
             {despesaInternaEnabled && (
-              <label className={[styles.checkRow, styles.checkAlinhado].join(' ')}>
-                <input type="checkbox" checked={despesaInterna} onChange={e => setDespesaInterna(e.target.checked)} />
-                <span>{tr('Despesa interna do Hotel')}</span>
-              </label>
+              <Marcar label={tr('Despesa interna do Hotel')} checked={despesaInterna} onChange={setDespesaInterna} />
             )}
-          </div>
-        </section>
+          </Cartao>
+        )}
 
-        <section className={styles.secao}>{comprovante}</section>
+        <Cartao>
+          <Linha label={tr('Comprovante (opcional)')}>
+            <span className={styles.comprovanteAcoes}>
+              {arquivo && <span className={styles.arquivoNome}>{arquivo.name}</span>}
+              {arquivoAtual && !arquivoRemov && !arquivo && (
+                <>
+                  <span className={styles.arquivoNome}>{arquivoAtual.split(/[\\/]/).pop()}</span>
+                  <Redondo onClick={() => arquivoApi.abrir(arquivoAtual)} aria-label={tr('Ver')}><Eye size={15} /></Redondo>
+                </>
+              )}
+              {(arquivo || (arquivoAtual && !arquivoRemov)) ? (
+                <Redondo onClick={() => (arquivo ? setArquivo(null) : setArquivoRemov(true))} aria-label={tr('Remover')}><Trash2 size={15} /></Redondo>
+              ) : (
+                <Botao onClick={() => fileRef.current?.click()}><FileUp size={14} /> {arquivoRemov ? tr('Selecionar novo arquivo...') : tr('Selecionar arquivo...')}</Botao>
+              )}
+              <input ref={fileRef} type="file" style={{ display: 'none' }} accept="image/*,application/pdf"
+                onChange={e => setArquivo(e.target.files?.[0] ?? null)} />
+            </span>
+          </Linha>
+        </Cartao>
 
-        <div className={styles.inlineFooter}>{footer}</div>
-      </div>
+        {!semRodape && <div className={styles.inlineFooter}>
+          <Botao onClick={onClose}>{tr('Cancelar')}</Botao>
+          <Botao variante="primario" onClick={handleConfirm} disabled={ocupado || !canConfirm}>
+            {ocupado ? <><Loader2 size={13} className={styles.spin} /> {tr('Salvando...')}</> : tr('Confirmar')}
+          </Botao>
+        </div>}
+      </>
     );
   }
 

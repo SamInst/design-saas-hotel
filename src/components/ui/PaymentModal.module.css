@@ -304,3 +304,19 @@
 .compacto .arquivoAtual { border-radius: 3px; background: none; }
 .compacto .arquivoBtn { border-radius: 3px; }
 .compacto .arquivoBtn:hover { color: var(--l-primary, var(--text)); border-color: var(--l-primary, var(--text)); }
+
+.comprovanteAcoes { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.comprovanteAcoes .arquivoNome { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.inlineFooter { display: flex; gap: 10px; }
+.inlineFooter > button { flex: 1; }
+.inlineFooter { border-top: 0; padding-top: 0; }
+.nomeFuncionario { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 14px; cursor: pointer; }
+.nomeFuncionario { justify-content: flex-start; }
+.nomeFuncionario > span { order: 0; }
+.nomeFuncionario > input { order: 1; }
+.nomeFuncionario { justify-content: flex-end; }
+.nomeLinha { display: flex; align-items: center; gap: 12px; }
+.nomeLinha > input { flex: 1 1 auto; min-width: 0; }
+.nomeLinha .nomeFuncionario { flex: 0 0 auto; margin-top: 0; white-space: nowrap; }
+.inlineFooter { justify-content: flex-end; }
+.inlineFooter > button { flex: 0 0 auto; }

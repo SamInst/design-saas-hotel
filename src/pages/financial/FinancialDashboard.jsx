@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  CreditCard, Calendar, Filter, Search, ChevronLeft, ChevronRight, Plus, Edit2,
-  Wallet, Banknote, Smartphone, Building2, Clock, ArrowRight,
-  ArrowUpRight, ArrowDownRight, TrendingUp, TrendingDown,
-  Loader2, AlertCircle, Download, Tag, X, History, User, FileText, LayoutDashboard,
-} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, Plus, Download, X, LayoutDashboard } from 'lucide-react';
 
-import { Button }           from '../../components/ui/Button';
-import { Modal }            from '../../components/ui/Modal';
-import { Input, Select, FormField } from '../../components/ui/Input';
+import { Select }           from '../../components/ui/Input';
+import {
+  Painel, Topo, Abas, Miolo, Rodape, Titulo, Cartao, Linha, Par, Campo, Marcar,
+  Botao, Redondo, Busca, Item, Vazio,
+}                           from '../../components/ui/Vidro';
 import { Notification }     from '../../components/ui/Notification';
 import { DatePicker }       from '../../components/ui/DatePicker';
 import { PaymentModal }     from '../../components/ui/PaymentModal';
@@ -17,12 +15,6 @@ import { usePermissions } from '../../hooks/usePermissions';
 import { relatorioDiaPdf, relatorioFiltroPdf } from './financeiroReport';
 import { ComparativoBarras } from './FinanceCharts';
 
-import icoPix           from '../../assets/pagamento/pix.png';
-import icoCartao        from '../../assets/pagamento/cartao.png';
-import icoDinheiro      from '../../assets/pagamento/dinheiro.png';
-import icoTransferencia from '../../assets/pagamento/transferencia.png';
-import icoLink          from '../../assets/pagamento/link.png';
-import icoBoleto        from '../../assets/pagamento/boleto.png';
 
 import styles from './FinancialDashboard.module.css';
 import { tr, locale } from '../../i18n';
@@ -33,19 +25,6 @@ const fmt = (v) =>
   Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 // ─── Icon por forma de pagamento ───────────────────────────────
-function PayMethodIcon({ descricao = '', size = 15, className = '' }) {
-  const d = (descricao ?? '').toUpperCase();
-  const p = { size, className };
-  if (d.includes('PIX'))                              return <Smartphone  {...p} />;
-  if (d.includes('CREDITO') || d.includes('CRÉDITO')) return <CreditCard  {...p} />;
-  if (d.includes('DEBITO')  || d.includes('DÉBITO'))  return <CreditCard  {...p} />;
-  if (d.includes('DINHEIRO'))                         return <Banknote    {...p} />;
-  if (d.includes('NUBANK'))                           return <Smartphone  {...p} />;
-  if (d.includes('TRANSFER'))                         return <Building2   {...p} />;
-  if (d.includes('PENDENTE'))                         return <Clock       {...p} />;
-  return <Wallet {...p} />;
-}
-
 // Ícone do filtro — o mesmo SVG da tela de Cadastros; herda a cor do botão.
 function FilterIcon({ size = 16 }) {
   return (
@@ -61,34 +40,7 @@ function FilterIcon({ size = 16 }) {
 }
 
 // Mesmos ícones do histórico de hospedagem (Cadastros). Pendente fica com o relógio.
-const imgPagamento = (desc) => {
-  const d = (desc ?? '').toUpperCase();
-  if (d.includes('PENDENTE')) return null;
-  return d.includes('PIX') ? icoPix
-    : /CART|CR[EÉ]DITO|D[EÉ]BITO/.test(d) ? icoCartao
-    : /DINHEIRO|ESP[EÉ]CIE/.test(d) ? icoDinheiro
-    : /TRANSFER|TED|DOC|NUBANK/.test(d) ? icoTransferencia
-    : /LINK/.test(d) ? icoLink
-    : icoBoleto;
-};
 
-const accentOf = (d = '') => {
-  const u = (d ?? '').toUpperCase();
-  if (u.includes('PIX'))      return 'sky';
-  if (u.includes('CREDITO') || u.includes('CRÉDITO')) return 'violet';
-  if (u.includes('DEBITO')  || u.includes('DÉBITO'))  return 'indigo';
-  if (u.includes('DINHEIRO')) return 'emerald';
-  if (u.includes('NUBANK'))   return 'fuchsia';
-  if (u.includes('TRANSFER')) return 'amber';
-  if (u.includes('PENDENTE')) return 'slate';
-  return 'violet';
-};
-
-const ACCENT_HEX = {
-  sky: '#1b9a8c', violet: '#5b5bd6', indigo: '#3a7bc8', emerald: '#2f8a57',
-  fuchsia: '#9046c4', amber: '#c08a1e', slate: '#8a94a6',
-};
-const methodColor = (m) => ACCENT_HEX[accentOf(m)] ?? '#7c3aed';
 
 // Datas do back-end chegam como dd/mm/aaaa (dia) e dd/mm/aaaa hh:mm (lançamento).
 const parseDia  = (s) => { const [d, m, y] = (s ?? '').split('/').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
@@ -97,16 +49,7 @@ const dataLonga = (s) => parseDia(s).toLocaleDateString(locale(), { day: 'numeri
 const horaDe = (s) => (s ?? '').split(' ')[1] ?? '—';
 
 // Campo da ficha — mesmo desenho dos dados cadastrais em Cadastros.
-function Field({ label, value, mono = false, className = '' }) {
-  return (
-    <div>
-      <p className={styles.fLabel}>{label}</p>
-      <p className={[styles.fVal, mono ? styles.fMono : '', className].join(' ')}>{value || '—'}</p>
-    </div>
-  );
-}
-
-const fmtQuarto = (q) => tr('Quarto {{id}} - {{descricao}}', { id: q.id, descricao: q.descricao });
+const fmtQuarto = (q) => tr('Quarto {{id}}', { id: q.id });
 
 // ─────────────────────────────────────────────────────────────
 export default function FinancialDashboard() {
@@ -137,14 +80,20 @@ export default function FinancialDashboard() {
   const [dashRef,        setDashRef]        = useState(() => new Date());
   const [dashDados,      setDashDados]      = useState(null); // { pagamentos, grupos }
   const [dashLoading,    setDashLoading]    = useState(false);
+  const [dashFil,        setDashFil]        = useState({ modo: 'data', data: null, ini: null, fim: null, registro: '', pag: '', quarto: '', func: '' });
+  const [dashFiltroAberto, setDashFiltroAberto] = useState(false);
+  const [semanasAbertas, setSemanasAbertas] = useState(false);
+  const dashCabRef = useRef(null);
+  const dashBtnRef = useRef(null);
+  const buscaBtnRef = useRef(null);
   const [isDesktop,      setIsDesktop]      = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   const [activeFilters,  setActiveFilters]  = useState({});
-  const [abaLanc,        setAbaLanc]        = useState('dados');
 
   // modais
   const [showPaymentAdd,  setShowPaymentAdd]  = useState(false);
   const [showFilter,      setShowFilter]      = useState(false);
   const [showDetail,      setShowDetail]      = useState(false);
+  const [abaLanc,         setAbaLanc]         = useState('relatorio');
   const [showEdit,        setShowEdit]        = useState(false);
   const [editInicial,     setEditInicial]     = useState('');
   const [showPaymentEdit, setShowPaymentEdit] = useState(false);
@@ -324,9 +273,8 @@ export default function FinancialDashboard() {
   const openDetail = (t) => {
     setShowEdit(false);
     setItem(t);
-    setAbaLanc('dados');
     setShowPaymentAdd(false);
-    setShowDetail(true);
+    setShowDetail(true); setAbaLanc("relatorio");
     setHistorico([]);
     setLoadingHist(true);
     relatorioApi.historico(t.id)
@@ -350,7 +298,6 @@ export default function FinancialDashboard() {
     setEditPagamento(ini.pagamento);
     setEditInicial(JSON.stringify(ini));
     // Na gaveta (desktop, com o dia aberto) a edição abre no lugar dos detalhes.
-    if (!(isDesktop && diaAberto)) setShowDetail(false);
     setShowEdit(true);
   };
 
@@ -377,8 +324,35 @@ export default function FinancialDashboard() {
     fetchData();
   };
 
-  // ── DASHBOARD: período por mês ou semana ─────────────────
+  // ── DASHBOARD: período por mês, semana ou ano, ou personalizado ──
+  const isoLocal = (d) => toApiDate(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())));
+  const dm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const iniSemana = (ref) => {
+    const ini = new Date(ref); ini.setHours(0, 0, 0, 0);
+    ini.setDate(ini.getDate() - ((ini.getDay() + 6) % 7));
+    return ini;
+  };
+  const rotuloSemana = (ini) => {
+    const fim = new Date(ini); fim.setDate(ini.getDate() + 6);
+    return `${dm(ini)} – ${dm(fim)}/${fim.getFullYear()}`;
+  };
+  const dashCustom = (() => {
+    if (dashFil.modo === 'data') return dashFil.data ? { ini: dashFil.data, fim: dashFil.data } : null;
+    return dashFil.ini || dashFil.fim ? { ini: dashFil.ini, fim: dashFil.fim } : null;
+  })();
+  const dashExtra = {};
+  if (dashFil.registro) dashExtra.registro = dashFil.registro;
+  if (dashFil.pag)      dashExtra.tipo_pagamento_id = Number(dashFil.pag);
+  if (dashFil.quarto)   dashExtra.quarto_id = Number(dashFil.quarto);
+  if (dashFil.func)     dashExtra.funcionario_id = Number(dashFil.func);
+  const dashNFiltros = Object.keys(dashExtra).length + (dashCustom ? 1 : 0);
   const dashPeriodo = (() => {
+    if (dashCustom) {
+      const { ini, fim } = dashCustom;
+      const rotulo = ini && fim ? (isoLocal(ini) === isoLocal(fim) ? ini.toLocaleDateString('pt-BR') : `${ini.toLocaleDateString('pt-BR')} – ${fim.toLocaleDateString('pt-BR')}`)
+        : ini ? tr('A partir de {{data}}', { data: ini.toLocaleDateString('pt-BR') }) : tr('Até {{data}}', { data: fim.toLocaleDateString('pt-BR') });
+      return { ini, fim, rotulo, custom: true };
+    }
     if (dashModo === 'mes') {
       const ini = new Date(dashRef.getFullYear(), dashRef.getMonth(), 1);
       const fim = new Date(dashRef.getFullYear(), dashRef.getMonth() + 1, 0);
@@ -386,32 +360,60 @@ export default function FinancialDashboard() {
       return { ini, fim, rotulo: nome.charAt(0).toUpperCase() + nome.slice(1) };
     }
     if (dashModo === 'semana') {
-      const ini = new Date(dashRef); ini.setHours(0, 0, 0, 0);
-      ini.setDate(ini.getDate() - ((ini.getDay() + 6) % 7)); // segunda-feira
+      const ini = iniSemana(dashRef);
       const fim = new Date(ini); fim.setDate(ini.getDate() + 6);
-      const dm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-      return { ini, fim, rotulo: `${dm(ini)} – ${dm(fim)}/${fim.getFullYear()}` };
+      return { ini, fim, rotulo: rotuloSemana(ini) };
+    }
+    if (dashModo === 'ano') {
+      const a = dashRef.getFullYear();
+      return { ini: new Date(a, 0, 1), fim: new Date(a, 11, 31), rotulo: String(a) };
     }
     return null;
   })();
-  const dashIniIso = dashPeriodo ? toApiDate(new Date(Date.UTC(dashPeriodo.ini.getFullYear(), dashPeriodo.ini.getMonth(), dashPeriodo.ini.getDate()))) : null;
-  const dashFimIso = dashPeriodo ? toApiDate(new Date(Date.UTC(dashPeriodo.fim.getFullYear(), dashPeriodo.fim.getMonth(), dashPeriodo.fim.getDate()))) : null;
+  const dashPorPeriodo = !!dashPeriodo || dashNFiltros > 0;
+  const dashParams = dashPorPeriodo ? {
+    size: 200,
+    ...(dashPeriodo ? {} : activeFilters),
+    ...dashExtra,
+    ...(dashPeriodo?.ini ? { data_inicio: isoLocal(dashPeriodo.ini) } : {}),
+    ...(dashPeriodo?.fim ? { data_fim: isoLocal(dashPeriodo.fim) } : {}),
+  } : null;
+  const dashChave = dashParams ? JSON.stringify(dashParams) : '';
   const moverDash = (n) => setDashRef((d) => {
     const x = new Date(d);
-    if (dashModo === 'mes') x.setMonth(x.getMonth() + n, 1); else x.setDate(x.getDate() + 7 * n);
+    if (dashModo === 'mes') x.setMonth(x.getMonth() + n, 1);
+    else if (dashModo === 'ano') x.setFullYear(x.getFullYear() + n, 0, 1);
+    else x.setDate(x.getDate() + 7 * n);
     return x;
   });
+  const proximasSemanas = (() => {
+    const base = iniSemana(dashRef);
+    return Array.from({ length: 12 }, (_, i) => { const d = new Date(base); d.setDate(base.getDate() + 7 * i); return d; });
+  })();
+  const setDF = (k, v) => setDashFil((f) => ({ ...f, [k]: v }));
+  const limparDashFiltro = () => setDashFil({ modo: 'data', data: null, ini: null, fim: null, registro: '', pag: '', quarto: '', func: '' });
 
   useEffect(() => {
-    if (!showFormas || !dashIniIso) return;
+    if (!showFormas || !dashChave) return;
     let vivo = true;
     setDashLoading(true);
-    relatorioApi.listar({ size: 200, data_inicio: dashIniIso, data_fim: dashFimIso })
+    relatorioApi.listar(JSON.parse(dashChave))
       .then((res) => { if (vivo) setDashDados({ pagamentos: res?.pagamentos ?? {}, grupos: res?.page?.content ?? [] }); })
       .catch(() => { if (vivo) setDashDados({ pagamentos: {}, grupos: [] }); })
       .finally(() => { if (vivo) setDashLoading(false); });
     return () => { vivo = false; };
-  }, [showFormas, dashIniIso, dashFimIso]);
+  }, [showFormas, dashChave]);
+
+  useEffect(() => {
+    if (!semanasAbertas && !dashFiltroAberto) return;
+    const fora = (e) => {
+      if (dashCabRef.current?.contains(e.target)) return;
+      if (!pageRef.current?.contains(e.target)) return;
+      setSemanasAbertas(false); setDashFiltroAberto(false);
+    };
+    document.addEventListener('mousedown', fora);
+    return () => document.removeEventListener('mousedown', fora);
+  }, [semanasAbertas, dashFiltroAberto]);
 
   // ── RESUMO ────────────────────────────────────────────────
   const total = pagamentos?.TOTAL ?? { receitas: 0, despesas: 0, lucro: 0 };
@@ -522,12 +524,6 @@ export default function FinancialDashboard() {
     relatorioDiaPdf(grupo, { permissoes: permissoesRelatorio, usuario: usuarioRelatorio });
 
   // Helpers para exibir pagamento chips nos formulários
-  const descPag = (pag) => {
-    if (!pag) return null;
-    const desc = tiposPagamento.find(t => t.id === pag.tipo_pagamento?.id)?.descricao
-      ?? pag.tipo_pagamento?.descricao ?? '—';
-    return `${desc} · ${pag.nome_pagador ?? '—'} · ${fmt(pag.valor ?? 0)}`;
-  };
 
   // ── Dia aberto no livro-caixa ─────────────────────────────
   const diaAberto = visibleGrupos.find(g => g.data === selDay) ?? null;
@@ -558,296 +554,207 @@ export default function FinancialDashboard() {
 
   const verSaldoCaixa = canDashboard || canValorParcial;
 
-  const SkLinhas = ({ n = 5 }) => (
-    <div className={styles.skLista} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className={styles.skLinha}>
-          <span className={[styles.sk, styles.skDot].join(' ')} />
-          <span className={styles.skCol}>
-            <span className={[styles.sk, styles.skTxt].join(' ')} style={{ width: `${70 - (i % 3) * 12}%` }} />
-            <span className={[styles.sk, styles.skSub].join(' ')} />
-          </span>
-          <span className={[styles.sk, styles.skValor].join(' ')} />
-        </div>
-      ))}
-    </div>
-  );
+  const valorTag = (t) => {
+    const isExp = t.valor < 0;
+    return <span className={[styles.fxValor, isExp ? styles.vOut : styles.vIn].join(' ')}>{isExp ? '−' : '+'}{fmt(valorFinal(t))}</span>;
+  };
 
-  const renderCarregandoPainel = () => (
-    <div className={styles.detailPanel} aria-busy="true">
-      <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-        <div className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-          <span className={[styles.sk, styles.skTxt].join(' ')} style={{ width: 140 }} />
-        </div>
-        <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-          <div className={[styles.sk, styles.skHero].join(' ')} />
-          <SkLinhas n={6} />
-        </div>
-      </section>
-    </div>
-  );
+  const carregandoTxt = <Vazio>{tr('Carregando...')}</Vazio>;
 
-  // ── Receita por forma de pagamento (painel da direita) ─────
+  // ── Receita por forma de pagamento ─────────────────────────
+  const posFiltro = (ref = dashBtnRef) => {
+    const r = ref.current?.getBoundingClientRect();
+    return r ? { top: r.bottom + 10, right: Math.max(12, window.innerWidth - r.right) } : undefined;
+  };
   const renderFormas = () => {
     const fechar = () => setShowFormas(false);
     const ini = activeFilters.data_inicio;
     const fim = activeFilters.data_fim;
-    const porPeriodo = dashModo !== 'total';
+    const porPeriodo = dashPorPeriodo;
     const dPag     = porPeriodo ? (dashDados?.pagamentos ?? {}) : pagamentos;
     const dGrupos  = porPeriodo ? (dashDados?.grupos ?? []) : grupos;
-    const total         = dPag?.TOTAL ?? { receitas: 0, despesas: 0, lucro: 0 };
-    const methodEntries = Object.entries(dPag ?? {}).filter(([k]) => k !== 'TOTAL');
+    const totalD        = dPag?.TOTAL ?? { receitas: 0, despesas: 0, lucro: 0 };
+    const entradas      = Object.entries(dPag ?? {}).filter(([k]) => k !== 'TOTAL');
     const carregando    = porPeriodo ? (dashLoading || !dashDados) : loadingData;
-    const periodoTitulo = porPeriodo ? dashPeriodo.rotulo : (ini || fim) ? periodoTexto : tr('Todos os dias listados');
-    const periodoSub    = porPeriodo ? (dashModo === 'mes' ? tr('Mês') : tr('Semana')) : tr('Período');
+    const periodoTitulo = dashPeriodo ? dashPeriodo.rotulo : (ini || fim) ? periodoTexto : tr('Todos os dias listados');
     const saldoCx = verSaldoCaixa && dGrupos.length ? saldoFechamento(dGrupos[0]) : null;
     return (
-      <div className={styles.detailPanel}>
-        <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-          <h3 className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-            <button type="button" className={styles.backBtn} onClick={fechar}
-              title={tr('Voltar para os dias')} aria-label={tr('Voltar para os dias')}>
-              <ChevronLeft size={17} />
-            </button>
-            <LayoutDashboard size={16} />
-            <span className={styles.dCardTitle}>{tr('Dashboard financeiro')}</span>
-            <div className={styles.dCardActions}>
-              <div className={styles.dashFiltro}>
-                <div className={styles.dashSeg} role="tablist">
-                  {[['total', tr('Total')], ['mes', tr('Mensal')], ['semana', tr('Semanal')]].map(([k, rot]) => (
-                    <button key={k} type="button" role="tab" aria-selected={dashModo === k}
-                      className={[styles.dashSegBtn, dashModo === k ? styles.dashSegBtnOn : ''].join(' ')}
-                      onClick={() => { setDashModo(k); setDashRef(new Date()); }}>
-                      {rot}
-                    </button>
-                  ))}
+      <>
+      <Painel>
+        <Topo titulo={tr('Dashboard financeiro')} sub={periodoTitulo} onVoltar={isDesktop ? undefined : fechar} onFechar={isDesktop ? fechar : undefined}
+          fim={
+            <div className={styles.fxCab} ref={dashCabRef}>
+              <Abas rotulo={tr('Período')} aba={dashModo} onAba={(k) => { setDashModo(k); setDashRef(new Date()); setSemanasAbertas(false); }}
+                itens={[['total', tr('Total')], ['mes', tr('Mensal')], ['semana', tr('Semanal')], ['ano', tr('Anual')]]} />
+              {dashPeriodo && !dashPeriodo.custom && (
+                <div className={styles.fxNav}>
+                  <Redondo onClick={() => moverDash(-1)} aria-label={tr('Anterior')}><ChevronLeft size={16} /></Redondo>
+                  {dashModo === 'semana' ? (
+                    <button type="button" className={styles.fxNavMeio} aria-expanded={semanasAbertas} onClick={() => setSemanasAbertas(v => !v)}>{dashPeriodo.rotulo}</button>
+                  ) : <b className={styles.fxNavMeio}>{dashPeriodo.rotulo}</b>}
+                  <Redondo onClick={() => moverDash(1)} aria-label={tr('Próximo')}><ChevronRight size={16} /></Redondo>
+                  {dashModo === 'semana' && semanasAbertas && (
+                    <div className={[styles.fxPop, styles.fxPopSemanas].join(' ')}>
+                      <Cartao>
+                        {proximasSemanas.map((d, i) => (
+                          <Item key={i} titulo={rotuloSemana(d)} sub={i === 0 ? tr('Semana selecionada') : undefined} ativo={i === 0}
+                            onClick={() => { setDashRef(d); setSemanasAbertas(false); }} />
+                        ))}
+                      </Cartao>
+                    </div>
+                  )}
                 </div>
-                {dashPeriodo && (
-                  <div className={styles.dashNav}>
-                    <button type="button" className={styles.dashNavBtn} onClick={() => moverDash(-1)}
-                      aria-label={dashModo === 'mes' ? tr('Mês anterior') : tr('Semana anterior')}><ChevronLeft size={15} /></button>
-                    <span className={styles.dashNavRot}>{dashPeriodo.rotulo}</span>
-                    <button type="button" className={styles.dashNavBtn} onClick={() => moverDash(1)}
-                      aria-label={dashModo === 'mes' ? tr('Próximo mês') : tr('Próxima semana')}><ChevronRight size={15} /></button>
-                  </div>
-                )}
-              </div>
-              <button type="button" className={styles.idClose} onClick={fechar}
-                title={tr('Fechar')} aria-label={tr('Fechar')}>
-                <X size={16} />
-              </button>
-            </div>
-          </h3>
-          <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-            {carregando ? (<>
-              <div className={[styles.sk, styles.skHero].join(' ')} />
-              <SkLinhas n={5} />
-            </>) : (<>
-              <div className={styles.diaTopo}>
-                <div className={styles.diaHero}>
-                  <div className={styles.diaHeroTopo}>
-                    <div className={styles.diaData}>
-                      <span className={styles.diaSemana}>{periodoSub}</span>
-                      <h2 className={styles.diaNome}>{periodoTitulo}</h2>
-                    </div>
-                  </div>
-                  <div className={styles.dashBoxes}>
-                    <div className={[styles.diaCaixa, styles.boxFat].join(' ')}>
-                      <span className={styles.diaCaixaRot}><ArrowUpRight size={14} /> {tr('Faturamento')}</span>
-                      <span className={styles.diaCaixaVal}>{fmt(total.receitas)}</span>
-                    </div>
-                    <div className={[styles.diaCaixa, styles.boxDesp].join(' ')}>
-                      <span className={styles.diaCaixaRot}><ArrowDownRight size={14} /> {tr('Despesas')}</span>
-                      <span className={styles.diaCaixaVal}>{fmt(Math.abs(total.despesas))}</span>
-                    </div>
-                    <div className={[styles.diaCaixa, styles.boxLucro].join(' ')}>
-                      <span className={styles.diaCaixaRot}>
-                        {total.lucro < 0 ? <TrendingDown size={14} /> : <TrendingUp size={14} />} {tr('Lucro')}
-                      </span>
-                      <span className={[styles.diaCaixaVal, total.lucro < 0 ? styles.hOut : ''].join(' ')}>{fmt(total.lucro)}</span>
-                    </div>
-                    {saldoCx != null && (
-                      <div className={styles.diaCaixa}>
-                        <span className={styles.diaCaixaRot}><Banknote size={14} /> {tr('Saldo do caixa')}</span>
-                        <span className={[styles.diaCaixaVal, saldoCx < 0 ? styles.hOut : ''].join(' ')}>{fmt(saldoCx)}</span>
+              )}
+              {canFiltros && (
+                <button type="button" ref={dashBtnRef} className={[styles.fxFiltroBtn, styles.fxFiltroDash, (dashNFiltros > 0 || dashFiltroAberto) ? styles.fxFiltroOn : ''].join(' ')}
+                  onClick={() => { setDashFiltroAberto(v => !v); setSemanasAbertas(false); }} title={tr('Filtros')} aria-label={tr('Filtros')} aria-expanded={dashFiltroAberto}>
+                  <FilterIcon size={16} />
+                </button>
+              )}
+              {canFiltros && dashFiltroAberto && (
+                createPortal(<div className={[styles.fxPop, styles.fxPopFiltro].join(' ')} style={posFiltro()}>
+                  <Cartao>
+                    <Campo label={tr('Data')}>
+                      <Select value={dashFil.modo} onChange={e => setDF('modo', e.target.value)}>
+                        <option value="data">{tr('Data específica')}</option>
+                        <option value="periodo">{tr('Período específico')}</option>
+                      </Select>
+                    </Campo>
+                    <Campo label={dashFil.modo === 'data' ? tr('Dia') : tr('Período')}>
+                      <div className={styles.fxCompacto}>
+                        {dashFil.modo === 'data' ? (
+                          <DatePicker sobrio align="end" placement="bottom" value={dashFil.data} onChange={(d) => setDF('data', d)} placeholder={tr('Selecione a data...')} />
+                        ) : (
+                          <DatePicker mode="range" sobrio align="end" placement="bottom" startDate={dashFil.ini} endDate={dashFil.fim}
+                            onRangeChange={({ start, end }) => setDashFil((f) => ({ ...f, ini: start, fim: end }))}
+                            placeholder={tr('Selecione o período...')} />
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </Campo>
+                    <Campo label={tr('Tipo de valor')}>
+                      <Select value={dashFil.registro} onChange={e => setDF('registro', e.target.value)}>
+                        <option value="">{tr('Todos')}</option>
+                        <option value="ENTRADA">{tr('Receitas')}</option>
+                        <option value="SAIDA">{tr('Despesas')}</option>
+                      </Select>
+                    </Campo>
+                    <Campo label={tr('Tipo de pagamento')}>
+                      <Select value={dashFil.pag} onChange={e => setDF('pag', e.target.value)}>
+                        <option value="">{tr('Todos')}</option>
+                        {tiposPagamento.map(tp => <option key={tp.id} value={tp.id}>{tp.descricao}</option>)}
+                      </Select>
+                    </Campo>
+                    <Campo label={tr('Quarto')}>
+                      <Select value={dashFil.quarto} onChange={e => setDF('quarto', e.target.value)}>
+                        <option value="">{tr('Todos')}</option>
+                        {quartos.map(q => <option key={q.id} value={q.id}>{fmtQuarto(q)}</option>)}
+                      </Select>
+                    </Campo>
+                    <Campo label={tr('Funcionário')}>
+                      <Select value={dashFil.func} onChange={e => setDF('func', e.target.value)}>
+                        <option value="">{tr('Todos')}</option>
+                        {funcionarios.map(f => <option key={f.id} value={f.id}>{f.pessoa?.nome}</option>)}
+                      </Select>
+                    </Campo>
+                    <div className={styles.fxAcoesCartao}>
+                      <Botao onClick={limparDashFiltro}>{tr('Limpar')}</Botao>
+                      <Botao variante="primario" onClick={() => setDashFiltroAberto(false)}>{tr('Concluir')}</Botao>
+                    </div>
+                  </Cartao>
+                </div>, document.getElementById('root') ?? document.body)
+              )}
+            </div>
+          } />
+        <Miolo>
+          {carregando ? carregandoTxt : (<>
+            <Cartao>
+              <Par colunas={saldoCx != null ? 4 : 3}>
+                <Linha label={tr('Faturamento')}><span className={styles.vIn}>{fmt(totalD.receitas)}</span></Linha>
+                <Linha label={tr('Despesas')}><span className={styles.vOut}>{fmt(Math.abs(totalD.despesas))}</span></Linha>
+                <Linha label={tr('Lucro')}><span className={totalD.lucro < 0 ? styles.vOut : undefined}>{fmt(totalD.lucro)}</span></Linha>
+                {saldoCx != null && <Linha label={tr('Saldo do caixa')}><span className={saldoCx < 0 ? styles.vOut : undefined}>{fmt(saldoCx)}</span></Linha>}
+              </Par>
+            </Cartao>
+            <div className={styles.charts}>
+              <ComparativoBarras entries={entradas} total={totalD.receitas} />
+            </div>
+            <Titulo>{tr('Faturamento por forma de pagamento')}</Titulo>
+            {entradas.length === 0 ? <Vazio>{tr('Nenhum lançamento registrado.')}</Vazio> : (
+              <Cartao>
+                <div className={styles.fxTabCab}>
+                  <span>{tr('Forma')}</span><span>{tr('Lançamentos')}</span><span>{tr('Faturamento')}</span><span>{tr('Despesas')}</span><span>{tr('Lucro')}</span><span>%</span>
                 </div>
-              </div>
-              <div className={styles.charts}>
-                <ComparativoBarras entries={methodEntries} total={total.receitas} />
-              </div>
-              <div className={styles.reguaTit}>
-                <span>{tr('Faturamento por forma de pagamento')}</span>
-                <span className={styles.reguaQtd}>{porPeriodo ? dashPeriodo.rotulo : periodoTexto}</span>
-              </div>
-              <div className={styles.tScroll}>
-                <table className={styles.iTable}>
-                  <thead><tr>
-                    <th>{tr('Forma')}</th>
-                    <th>{tr('Lançamentos')}</th>
-                    <th>{tr('Faturamento')}</th>
-                    <th>{tr('Despesas')}</th>
-                    <th>{tr('Lucro')}</th>
-                    <th>{tr('Participação')}</th>
-                  </tr></thead>
-                  <tbody>
-                    {methodEntries.map(([m, v]) => {
-                      const pct = total.receitas > 0 ? (v.receitas / total.receitas) * 100 : 0;
-                      return (
-                        <tr key={m}>
-                          <td>
-                            <span className={styles.forma} style={{ '--m': methodColor(m) }}>
-                              <span className={styles.formaIco}><PayMethodIcon descricao={m} size={14} /></span>
-                              <span className={styles.formaNome}>{m}</span>
-                            </span>
-                          </td>
-                          <td className={styles.tMuted}>{v.amount ?? 0}</td>
-                          <td className={styles.tValor}>{fmt(v.receitas)}</td>
-                          <td className={[styles.tValor, styles.vOut].join(' ')}>{fmt(Math.abs(v.despesas ?? 0))}</td>
-                          <td className={[styles.tValor, (v.lucro ?? 0) < 0 ? styles.vOut : ''].join(' ')}>{fmt(v.lucro ?? 0)}</td>
-                          <td className={styles.tMuted}>{Math.round(pct)}%</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>)}
-          </div>
-        </section>
-      </div>
+                {entradas.map(([m, v], i) => {
+                  const pct = totalD.receitas > 0 ? (v.receitas / totalD.receitas) * 100 : 0;
+                  return (
+                    <div key={m} className={[styles.fxTabLinha, i % 2 ? styles.fxZebra : ''].join(' ')}><Par colunas={6}>
+                      <Linha label={tr('Forma')}>{m}</Linha>
+                      <Linha label={tr('Lançamentos')}>{v.amount ?? 0}</Linha>
+                      <Linha label={tr('Faturamento')}>{fmt(v.receitas)}</Linha>
+                      <Linha label={tr('Despesas')}>{fmt(Math.abs(v.despesas ?? 0))}</Linha>
+                      <Linha label={tr('Lucro')}>{fmt(v.lucro ?? 0)}</Linha>
+                      <Linha label="%">{Math.round(pct)}%</Linha>
+                    </Par></div>
+                  );
+                })}
+              </Cartao>
+            )}
+          </>)}
+        </Miolo>
+      </Painel>
+      </>
     );
   };
 
-  // ── Movimento do dia: extrato com linha do tempo ───────────
+  // ── Movimento do dia ───────────────────────────────────────
   const renderDia = (g) => {
     const entrada = g.total_entrada_dia ?? 0;
     const saida   = Math.abs(g.total_saida_dia ?? 0);
     const lucro   = g.lucro_total_dia ?? 0;
     const saldoCx = verSaldoCaixa ? saldoFechamento(g) : null;
     return (
-      <div className={styles.detailPanel}>
-        <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-          <h3 className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-            <button type="button" className={styles.backBtn} onClick={() => setSelDay(null)}
-              title={tr('Voltar para os dias')} aria-label={tr('Voltar para os dias')}>
-              <ChevronLeft size={17} />
-            </button>
-            <Calendar size={16} />
-            <span className={styles.dCardTitle}>{tr('Movimento do dia')}</span>
-            {canValorTotalDia && (
-              <div className={styles.dCardActions}>
-                <Button className={styles.btnSolid} onClick={() => baixarRelatorioDia(g)}>
-                  <Download size={14} /> {tr('Relatório do dia')}
-                </Button>
-              </div>
-            )}
-          </h3>
-
-          <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-            <div className={styles.diaTopo}>
-              <div className={styles.diaHero}>
-                <div className={styles.diaHeroTopo}>
-                  <div className={styles.diaData}>
-                    <span className={styles.diaSemana}>{diaSemana(g.data)}</span>
-                    <h2 className={styles.diaNome}>{dataLonga(g.data)}</h2>
-                  </div>
-                  {saldoCx != null && (
-                    <div className={styles.diaCaixa}>
-                      <span className={styles.diaCaixaRot}><Banknote size={13} /> {tr('Saldo do caixa')}</span>
-                      <span className={[styles.diaCaixaVal, saldoCx < 0 ? styles.hOut : ''].join(' ')}>{fmt(saldoCx)}</span>
-                    </div>
-                  )}
-                </div>
-                {canValorTotalDia && (
-                  <ul className={styles.diaLinhaTot}>
-                    <li>
-                      <ArrowUpRight size={15} className={styles.hIn} />
-                      <span className={styles.diaTotRot}>{tr('Entrou')}</span>
-                      <b className={styles.hIn}>{fmt(entrada)}</b>
-                    </li>
-                    <li>
-                      <ArrowDownRight size={15} className={styles.hOut} />
-                      <span className={styles.diaTotRot}>{tr('Saiu')}</span>
-                      <b className={styles.hOut}>{fmt(saida)}</b>
-                    </li>
-                    <li>
-                      {lucro < 0
-                        ? <TrendingDown size={15} className={styles.hOut} />
-                        : <TrendingUp size={15} className={styles.hIn} />}
-                      <span className={styles.diaTotRot}>{tr('Resultado')}</span>
-                      <b className={lucro < 0 ? styles.hOut : undefined}>{fmt(lucro)}</b>
-                    </li>
-                  </ul>
-                )}
-              </div>
+      <Painel>
+        <Topo titulo={dataLonga(g.data)} sub={diaSemana(g.data)} onVoltar={isDesktop ? undefined : () => setSelDay(null)}
+          fim={(canValorTotalDia || saldoCx != null) && (
+            <div className={styles.fxStats}><Cartao>
+              <Par colunas={(canValorTotalDia ? 3 : 0) + (saldoCx != null ? 1 : 0)} modelo={canValorTotalDia ? undefined : "minmax(0, 1fr)"}>
+                {canValorTotalDia && <>
+                <Linha label={tr('Faturamento')}><span className={styles.vIn}>{fmt(entrada)}</span></Linha>
+                <Linha label={tr('Despesas')}><span className={styles.vOut}>{fmt(saida)}</span></Linha>
+                <Linha label={tr('Lucro do dia')}><span className={lucro < 0 ? styles.vOut : undefined}>{fmt(lucro)}</span></Linha>
+                </>}
+                {saldoCx != null && <Linha label={tr('Saldo do caixa')}><span className={saldoCx < 0 ? styles.vOut : undefined}>{fmt(saldoCx)}</span></Linha>}
+              </Par>
+            </Cartao></div>
+          )} />
+        <Miolo>
+          <Cartao>
+            <div className={[styles.fxLanc, styles.fxLancCab, canHistoricoSaldo ? styles.fxLancSaldo : ''].join(' ')}>
+              <span>{tr('Hora')}</span><span>{tr('Descrição')}</span><span>{tr('Forma de pagamento')}</span><span className={styles.fxDir}>{tr('Valor')}</span>
+              {canHistoricoSaldo && <span className={styles.fxDir}>{tr('Saldo do caixa')}</span>}
             </div>
-
-            <div className={styles.tScroll}>
-              <table className={[styles.iTable, styles.ledger].join(' ')}>
-                <thead><tr>
-                  <th className={styles.cTl} aria-label={tr('Forma')} />
-                  <th className={styles.cHora}>{tr('Hora')}</th>
-                  <th>{tr('Lançamento')}</th>
-                  <th className={styles.cForma}>{tr('Forma')}</th>
-                  <th className={styles.cValor}>{tr('Valor')}</th>
-                  {canHistoricoSaldo && <th className={styles.cSaldo}>{tr('Saldo do caixa')}</th>}
-                </tr></thead>
-                <tbody>
-                  {g._items.map(t => {
-                    const isExp   = t.valor < 0;
-                    const metDesc = t.pagamento?.tipo_pagamento?.descricao;
-                    const pagador = t.pagamento?.nome_pagador;
-                    const hora    = horaDe(t.data_hora_registro);
-                    return (
-                      <tr key={t.id}
-                        className={[styles.lRow, showDetail && item?.id === t.id ? styles.lRowAtivo : ''].join(' ')}
-                        tabIndex={0}
-                        onClick={() => openDetail(t)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') openDetail(t); }}>
-                        <td className={styles.cTl}>
-                          <span className={[styles.tlDot, isExp ? styles.tlDotOut : ''].join(' ')}
-                            style={{ '--m': methodColor(metDesc) }} title={metDesc ?? ''}>
-                            {imgPagamento(metDesc)
-                              ? <img src={imgPagamento(metDesc)} alt="" draggable={false} />
-                              : <Clock size={11} />}
-                          </span>
-                        </td>
-                        <td className={[styles.cHora, styles.tMuted].join(' ')}>{hora}</td>
-                        <td className={styles.cDesc}>
-                          <span className={styles.lDesc}>{t.relatorio ?? '—'}</span>
-                          <span className={styles.lSub}>
-                            <span className={styles.lHoraMob}>{hora}</span>
-                            {pagador && <span>{pagador}</span>}
-                            {t.despesa_pessoal && <span className={styles.flagInterna}>{tr('Despesa interna')}</span>}
-                            {t.pagamento?.desconto && <span className={styles.flagDesconto}><Tag size={11} /> {tr('Com desconto')}</span>}
-                            {t.editado && <span className={styles.flagEditado}>{tr('Editado')}</span>}
-                          </span>
-                        </td>
-                        <td className={[styles.cForma, styles.tMuted].join(' ')}>{metDesc ?? '—'}</td>
-                        <td className={[styles.cValor, styles.tValor, isExp ? styles.vOut : styles.vIn].join(' ')}>
-                          {isExp ? '−' : '+'}{fmt(valorFinal(t))}
-                        </td>
-                        {canHistoricoSaldo && (
-                          <td className={[styles.cSaldo, (t.valor_historico_dinheiro ?? 0) < 0 ? styles.vOut : styles.tMuted].join(' ')}>
-                            {fmt(t.valor_historico_dinheiro ?? 0)}
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      </div>
+            {g._items.map(t => (
+              <button key={t.id} type="button" onClick={() => openDetail(t)}
+                className={[styles.fxLanc, styles.fxLancLinha, canHistoricoSaldo ? styles.fxLancSaldo : '', (showDetail && item?.id === t.id) ? styles.fxAtivo : ''].join(' ')}>
+                <span>{horaDe(t.data_hora_registro)}</span>
+                <b>{t.relatorio ?? '—'}</b>
+                <span>{t.pagamento?.tipo_pagamento?.descricao ?? '—'}</span>
+                <span className={styles.fxDir}>{valorTag(t)}</span>
+                {canHistoricoSaldo && <span className={styles.fxDir}>{fmt(t.valor_historico_dinheiro ?? 0)}</span>}
+              </button>
+            ))}
+          </Cartao>
+        </Miolo>
+        {canValorTotalDia && (
+          <Rodape>
+            <Botao onClick={() => baixarRelatorioDia(g)}><Download size={14} /> {tr('Relatório do dia')}</Botao>
+          </Rodape>
+        )}
+      </Painel>
     );
   };
 
-  // ── Lançamento aberto: ficha no padrão do cliente em Cadastros ───
+  // ── Lançamento: detalhes e edição no mesmo painel ──────────
   const renderLancamento = () => {
     const pag     = item.pagamento;
     const metDesc = pag?.tipo_pagamento?.descricao;
@@ -856,178 +763,37 @@ export default function FinancialDashboard() {
     const bruto   = Math.abs(pag?.valor ?? item.valor);
     const d       = pag?.desconto;
     const desc    = d ? (d.porcentagem > 0 ? bruto * (d.porcentagem / 100) : (d.valor ?? 0)) : 0;
-    const img     = imgPagamento(metDesc);
     const fechar  = () => setShowDetail(false);
-    return (
-      <div key={`l${item.id}`} className={[styles.detailPanel, styles.girar].join(' ')}>
-        <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-          <h3 className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-            <button type="button" className={styles.backBtnSempre} onClick={fechar}
-              title={tr('Voltar para o dia')} aria-label={tr('Voltar para o dia')}>
-              <ChevronLeft size={17} />
-            </button>
-            <FileText size={16} />
-            <span className={styles.dCardTitle}>{tr('Lançamento')}</span>
-            <div className={styles.dCardActions}>
-              <span className={[styles.fichaStatus, isExp ? styles.fichaStatusOut : ''].join(' ')}>
-                {isExp ? tr('Despesa') : tr('Receita')}
-              </span>
-              {canEditar && (
-                <Button className={styles.btnSolid} onClick={openEdit}>{tr('Editar')}</Button>
-              )}
-              <button type="button" className={styles.idClose} onClick={fechar}
-                title={tr('Fechar')} aria-label={tr('Fechar')}>
-                <X size={16} />
-              </button>
-            </div>
-          </h3>
 
-          <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-            <div className={styles.fichaTopo}>
-              <div className={styles.fichaId}>
-                <span className={[styles.fichaAvatar, isExp ? styles.fichaAvatarOut : ''].join(' ')}
-                  style={{ '--m': methodColor(metDesc) }}>
-                  {img ? <img src={img} alt="" draggable={false} /> : <Clock size={26} />}
-                </span>
-                <div className={styles.fichaIdMain}>
-                  <h2 className={styles.fichaNome}>{item.relatorio ?? '—'}</h2>
-                  <p className={styles.fichaSub}>
-                    <span className={[styles.fichaValor, isExp ? styles.vOut : styles.vIn].join(' ')}>
-                      {sinal}{fmt(bruto - desc)}
-                    </span>
-                    {metDesc && <span>{metDesc}</span>}
-                    {item.despesa_pessoal && <span className={styles.flagInterna}>{tr('Despesa interna')}</span>}
-                    {item.editado && <span className={styles.flagEditado}>{tr('Editado')}</span>}
-                  </p>
-                  <p className={styles.fichaSub}>
-                    {item.funcionario?.nome
-                      ? tr('Registrado por {{nome}}', { nome: item.funcionario.nome })
-                      : tr('Registrado')}
-                    {item.data_hora_registro && ` · ${item.data_hora_registro}`}
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.fichaTabs} role="tablist">
-                {[['dados', tr('Dados do lançamento')], ['historico', tr('Histórico de alterações')]].map(([k, label]) => (
-                  <button key={k} type="button" role="tab" aria-selected={abaLanc === k}
-                    className={[styles.fichaTab, abaLanc === k ? styles.fichaTabAtiva : ''].join(' ')}
-                    onClick={() => setAbaLanc(k)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {abaLanc === 'historico' ? (
-              loadingHist ? (
-                <div className={styles.histList} aria-busy="true" aria-label={tr('Carregando histórico...')}>
-                  {[0, 1].map(i => (
-                    <div key={i} className={styles.histItem}>
-                      <span className={[styles.sk, styles.skTxt].join(' ')} style={{ width: '45%' }} />
-                      <span className={[styles.sk, styles.skSub].join(' ')} style={{ width: '70%', marginTop: 10 }} />
-                    </div>
-                  ))}
-                </div>
-              ) : historico.length === 0 ? (
-                <p className={styles.histEmpty}>{tr('Nenhuma alteração registrada.')}</p>
-              ) : (
-                <div className={styles.histList}>
-                  {historico.map(h => (
-                    <div key={h.id} className={styles.histItem}>
-                      <div className={styles.histHead}>
-                        <span className={styles.histWho}><User size={12} /> {h.funcionario?.nome ?? '—'}</span>
-                        <span className={styles.histWhen}>{h.data_hora}</span>
-                      </div>
-                      <div className={styles.histChanges}>
-                        {(h.alteracoes ?? []).map((a, i) => (
-                          <div key={i} className={styles.histChange}>
-                            <span className={styles.histField}>{a.campo}</span>
-                            <span className={styles.histFrom}>{a.de ?? '—'}</span>
-                            <ArrowRight size={11} className={styles.histArrow} />
-                            <span className={styles.histTo}>{a.para ?? '—'}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            ) : (<>
-              <div className={styles.fieldGrid}>
-                <Field label={tr('Valor')} value={`${sinal}${fmt(bruto - desc)}`} className={isExp ? styles.vOut : styles.vIn} />
-                <Field label={tr('Data / Hora')} value={item.data_hora_registro} />
-                <Field label={tr('Quarto')} value={item.quarto ? fmtQuarto(item.quarto) : ''} />
-                <Field label={tr('Funcionário')} value={item.funcionario?.nome} />
-                <Field label={tr('Tipo')} value={item.despesa_pessoal ? tr('Despesa interna') : isExp ? tr('Despesa') : tr('Receita')} />
-                {canHistoricoSaldo && <Field label={tr('Saldo do caixa')} value={fmt(item.valor_historico_dinheiro ?? 0)} />}
-              </div>
-
-              <div className={styles.dadosGrupoSep}>
-                <div className={styles.dadosHead}><CreditCard size={16} /><span>{tr('Pagamento')}</span></div>
-                <div className={styles.fieldGrid}>
-                  <Field label={tr('Forma')} value={metDesc} />
-                  <Field label={tr('Pagador')} value={pag?.nome_pagador} />
-                  <Field label={tr('Comprovante')} value={pag?.path_arquivo ? (
-                    <button type="button" className={styles.arquivoLink} onClick={() => arquivoApi.abrir(pag.path_arquivo)}>
-                      <Download size={13} /> {tr('Ver comprovante')}
-                    </button>
-                  ) : ''} />
-                  <Field label="UUID" value={pag?.uuid} mono />
-                </div>
-              </div>
-
-              {d && (
-                <div className={styles.dadosGrupoSep}>
-                  <div className={styles.dadosHead}><Tag size={16} /><span>{tr('Desconto')}</span></div>
-                  <div className={styles.fieldGrid}>
-                    <Field label={tr('Valor bruto')} value={`${sinal}${fmt(bruto)}`} />
-                    <Field label={tr('Desconto')} value={`−${fmt(desc)}${d.porcentagem > 0 ? ` (${d.porcentagem}%)` : ''}`} className={styles.vOut} />
-                    <Field label={tr('Valor final')} value={`${sinal}${fmt(bruto - desc)}`} />
-                    <Field label={tr('Autorizado por')} value={d.funcionario?.nome} />
-                    <Field label={tr('Data / Hora')} value={d.data_hora_registro} />
-                    <Field label="UUID" value={d.uuid} mono />
-                  </div>
-                </div>
-              )}
-            </>)}
-          </div>
-        </section>
-      </div>
-    );
-  };
-
-  // ── Lançamento na gaveta lateral: mesmo desenho dos detalhes de pagamento da reserva ──
-  const renderLancamentoGaveta = () => {
-    const pag     = item.pagamento;
-    const metDesc = pag?.tipo_pagamento?.descricao;
-    const isExp   = item.valor < 0;
-    const sinal   = isExp ? '−' : '+';
-    const bruto   = Math.abs(pag?.valor ?? item.valor);
-    const d       = pag?.desconto;
-    const desc    = d ? (d.porcentagem > 0 ? bruto * (d.porcentagem / 100) : (d.valor ?? 0)) : 0;
-    const fechar  = () => setShowDetail(false);
-    const linha   = (rot, val, mono = false) => (
-      <div><span>{rot}</span><b className={mono ? styles.lgMono : undefined}>{val || '—'}</b></div>
-    );
     if (showEdit) {
       const alterado = JSON.stringify({ tipo: editTipoRegistro, quarto: editQuarto, pessoal: editPessoal, pagamento: editPagamento }) !== editInicial;
-      const sair = () => { if (showPaymentEdit) setShowPaymentEdit(false); else setShowEdit(false); };
       return (
-        <div key={`e${item.id}`} className={styles.lgPainel}>
-          <header className={styles.lgHead}>
-            <Edit2 size={15} />
-            <span className={styles.lgTit}>{showPaymentEdit ? tr('Pagamento') : tr('Editar lançamento')}</span>
-            <button type="button" className={styles.lgFechar} onClick={sair} title={tr('Fechar')} aria-label={tr('Fechar')}>
-              <X size={17} />
-            </button>
-          </header>
-          {showPaymentEdit ? (
-            <div className={styles.lgCorpo}>
+        <Painel>
+          <Topo titulo={tr('Editar lançamento')} onVoltar={() => setShowEdit(false)} />
+          <Miolo>
+            <Cartao>
+              <Campo label={tr('Tipo')}>
+                <Select value={editTipoRegistro} onChange={e => setEditTipoRegistro(e.target.value)}>
+                  <option value="ENTRADA">{tr('Receita (+)')}</option>
+                  <option value="SAIDA">{tr('Despesa (−)')}</option>
+                </Select>
+              </Campo>
+              <Campo label={tr('Quarto')}>
+                <Select value={editQuarto} onChange={e => setEditQuarto(e.target.value)}>
+                  <option value="">{tr('Nenhum')}</option>
+                  {quartos.map(q => <option key={q.id} value={q.id}>{fmtQuarto(q)}</option>)}
+                </Select>
+              </Campo>
+              <Marcar label={tr('Despesa interna do Hotel')} checked={editPessoal} onChange={setEditPessoal} />
+            </Cartao>
+            <Titulo>{tr('Pagamento')}</Titulo>
+            {canEditarPagamento ? (
               <PaymentModal
-                inline compacto open
-                onClose={() => setShowPaymentEdit(false)}
-                onConfirm={pg => { setEditPagamento(pg); setShowPaymentEdit(false); }}
+                key={item?.id}
+                inline compacto open semRodape
+                onClose={() => setShowEdit(false)}
+                onConfirm={pg => setEditPagamento(pg)}
+                onChange={pg => setEditPagamento(pg)}
                 tiposPagamento={tiposPagamento}
                 initialPayment={editPagamento}
                 defaultValor={Math.abs(editPagamento?.valor ?? 0)}
@@ -1035,138 +801,110 @@ export default function FinancialDashboard() {
                 loggedUser={loggedUser}
                 canAplicarDesconto={false}
               />
-            </div>
-          ) : (<>
-            <div className={[styles.lgCorpo, styles.lgForm].join(' ')}>
-              <FormField label={tr('Tipo')}>
-                <Select value={editTipoRegistro} onChange={e => setEditTipoRegistro(e.target.value)}>
-                  <option value="ENTRADA">{tr('Receita (+)')}</option>
-                  <option value="SAIDA">{tr('Despesa (−)')}</option>
-                </Select>
-              </FormField>
-              <FormField label={tr('Quarto')}>
-                <Select value={editQuarto} onChange={e => setEditQuarto(e.target.value)}>
-                  <option value="">{tr('Nenhum')}</option>
-                  {quartos.map(q => <option key={q.id} value={q.id}>{fmtQuarto(q)}</option>)}
-                </Select>
-              </FormField>
-              <label className={styles.checkRow}>
-                <input type="checkbox" checked={editPessoal} onChange={e => setEditPessoal(e.target.checked)} />
-                <span>{tr('Despesa interna do Hotel')}</span>
-              </label>
-
-              <h5 className={styles.lgSecao}>{tr('Pagamento')}</h5>
-              {editPagamento ? (
-                <div className={styles.lgLista}>
-                  {linha(tr('Forma'), editPagamento.tipo_pagamento?.descricao)}
-                  {linha(tr('Valor'), fmt(Math.abs(editPagamento.valor ?? 0)))}
-                  {linha(tr('Pagador'), editPagamento.nome_pagador)}
-                </div>
-              ) : <p className={styles.lgVazio}>{tr('Sem pagamento definido.')}</p>}
-              {canEditarPagamento && (
-                <div className={styles.lgAcaoSec}>
-                  <button type="button" className={styles.linkBtn} onClick={() => setShowPaymentEdit(true)}>
-                    {editPagamento ? tr('Alterar pagamento') : tr('Definir pagamento')}
-                  </button>
-                </div>
-              )}
-            </div>
-            {alterado && (
-              <footer className={styles.lgRodape}>
-                <Button variant="primary" onClick={handleEdit} disabled={isSubmitting}>
-                  {isSubmitting ? <><Loader2 size={13} className={styles.spinnerInline} /> {tr('Salvando...')}</> : tr('Salvar alterações')}
-                </Button>
-              </footer>
-            )}
-          </>)}
-        </div>
+            ) : editPagamento ? (
+              <Cartao>
+                <Linha label={tr('Forma')}>{editPagamento.tipo_pagamento?.descricao}</Linha>
+                <Linha label={tr('Valor')}>{fmt(Math.abs(editPagamento.valor ?? 0))}</Linha>
+                <Linha label={tr('Pagador')}>{editPagamento.nome_pagador}</Linha>
+              </Cartao>
+            ) : <Vazio>{tr('Sem pagamento definido.')}</Vazio>}
+          </Miolo>
+          {alterado && (
+            <Rodape>
+              <Botao variante="primario" carregando={isSubmitting} onClick={handleEdit}>{tr('Salvar alterações')}</Botao>
+            </Rodape>
+          )}
+        </Painel>
       );
     }
-    return (
-      <div key={`g${item.id}`} className={styles.lgPainel}>
-        <header className={styles.lgHead}>
-          <FileText size={15} />
-          <span className={styles.lgTit}>{tr('Detalhes do lançamento')}</span>
-          {canEditar && <Button className={styles.btnSolid} onClick={openEdit}>{tr('Editar')}</Button>}
-          <button type="button" className={styles.lgFechar} onClick={fechar} title={tr('Fechar')} aria-label={tr('Fechar')}>
-            <X size={17} />
-          </button>
-        </header>
-        <div className={styles.lgCorpo}>
-          <h5 className={[styles.lgSecao, styles.lgSecaoPrimeira].join(' ')}>{tr('Lançamento')}</h5>
-          <div className={styles.lgLista}>
-            <div className={styles.lgLinhaValor}><span>{tr('Valor')}</span><b className={isExp ? styles.vOut : styles.vIn}>{sinal}{fmt(bruto - desc)}</b></div>
-            {linha(tr('Tipo'), item.despesa_pessoal ? tr('Despesa interna') : isExp ? tr('Despesa') : tr('Receita'))}
-            {item.editado && linha(tr('Editado'), tr('Sim'))}
-            {linha(tr('Descrição'), item.relatorio)}
-            {linha(tr('Quarto'), item.quarto ? fmtQuarto(item.quarto) : '')}
-            {canHistoricoSaldo && linha(tr('Saldo do caixa'), fmt(item.valor_historico_dinheiro ?? 0))}
-          </div>
 
-          <h5 className={styles.lgSecao}>{tr('Pagamento')}</h5>
-          <div className={styles.lgLista}>
-            {linha(tr('Forma'), metDesc)}
-            {linha(tr('Pagador'), pag?.nome_pagador)}
-            {pag?.path_arquivo && linha(tr('Comprovante'), (
-              <button type="button" className={styles.arquivoLink} onClick={() => arquivoApi.abrir(pag.path_arquivo)}>
-                <Download size={13} /> {tr('Ver comprovante')}
-              </button>
-            ))}
-            {linha('UUID', pag?.uuid, true)}
-          </div>
+    return (
+      <Painel>
+        <Topo onVoltar={isDesktop ? undefined : fechar} onFechar={isDesktop ? fechar : undefined}>
+          <Abas rotulo={tr('Lançamento')} aba={abaLanc} onAba={setAbaLanc} itens={[['relatorio', tr('Relatório')], ['historico', tr('Histórico de alterações')]]} />
+        </Topo>
+        <Miolo>
+          {abaLanc === 'relatorio' && (<>
+          <Cartao>
+            <Par modelo="minmax(0, 1fr)"><Linha label={tr('Descrição')}>{item.relatorio ?? '—'}</Linha></Par>
+            <Par colunas={3}>
+              <Linha label={tr('Valor')}><span className={isExp ? styles.vOut : styles.vIn}>{sinal}{fmt(bruto - desc)}</span></Linha>
+              <Linha label={tr('Tipo')}>{item.despesa_pessoal ? tr('Despesa interna') : isExp ? tr('Despesa') : tr('Receita')}</Linha>
+              <Linha label={tr('Quarto')}>{item.quarto ? fmtQuarto(item.quarto) : ''}</Linha>
+            </Par>
+            {(canHistoricoSaldo || item.editado) && (
+              <Par colunas={2}>
+                  {canHistoricoSaldo && <Linha label={tr('Saldo do caixa')}>{fmt(item.valor_historico_dinheiro ?? 0)}</Linha>}
+                  {item.editado && <Linha label={tr('Editado')}>{tr('Sim')}</Linha>}
+                </Par>
+            )}
+          </Cartao>
+
+          <Titulo>{tr('Pagamento')}</Titulo>
+          <Cartao>
+            <Par colunas={3}>
+              <Linha label={tr('Forma')}>{metDesc}</Linha>
+              <Linha label={tr('Pagador')}>{pag?.nome_pagador}</Linha>
+              <Linha label={tr('Comprovante')}>{pag?.path_arquivo ? (
+                <Botao onClick={() => arquivoApi.abrir(pag.path_arquivo)}><Download size={13} /> {tr('Ver comprovante')}</Botao>
+              ) : ''}</Linha>
+            </Par>
+            <Linha label="UUID">{pag?.uuid}</Linha>
+          </Cartao>
 
           {d && (<>
-            <h5 className={styles.lgSecao}>{tr('Desconto')}</h5>
-            <div className={styles.lgLista}>
-              {linha(tr('Valor bruto'), `${sinal}${fmt(bruto)}`)}
-              {linha(tr('Desconto'), `−${fmt(desc)}${d.porcentagem > 0 ? ` (${d.porcentagem}%)` : ''}`)}
-              {linha(tr('Autorizado por'), d.funcionario?.nome)}
-              {linha(tr('Data'), d.data_hora_registro)}
-            </div>
+            <Titulo>{tr('Desconto')}</Titulo>
+            <Cartao>
+              <Par colunas={3}>
+                <Linha label={tr('Valor bruto')}>{`${sinal}${fmt(bruto)}`}</Linha>
+                <Linha label={tr('Desconto')}>{`−${fmt(desc)}${d.porcentagem > 0 ? ` (${d.porcentagem}%)` : ''}`}</Linha>
+                <Linha label={tr('Valor final')}>{`${sinal}${fmt(bruto - desc)}`}</Linha>
+              </Par>
+              <Par colunas={2}>
+                <Linha label={tr('Autorizado por')}>{d.funcionario?.nome}</Linha>
+                <Linha label={tr('Data / Hora')}>{d.data_hora_registro}</Linha>
+              </Par>
+            </Cartao>
           </>)}
 
-          <h5 className={styles.lgSecao}>{tr('Registro')}</h5>
-          <div className={styles.lgLista}>
-            {linha(tr('Registrado por'), item.funcionario?.nome)}
-            {linha(tr('Data'), item.data_hora_registro)}
-          </div>
+          <Titulo>{tr('Registro')}</Titulo>
+          <Cartao>
+            <Par colunas={2}>
+              <Linha label={tr('Registrado por')}>{item.funcionario?.nome}</Linha>
+              <Linha label={tr('Data / Hora')}>{item.data_hora_registro}</Linha>
+            </Par>
+          </Cartao>
 
-          <h5 className={styles.lgSecao}>{tr('Histórico de alterações')}</h5>
-          {loadingHist ? (
-            <span className={[styles.sk, styles.skTxt].join(' ')} style={{ width: '60%' }} />
-          ) : historico.length === 0 ? (
-            <p className={styles.lgVazio}>{tr('Nenhuma alteração registrada.')}</p>
-          ) : (
-            <div className={styles.lgLista}>
-              {historico.map(h => (
-                <div key={h.id} className={styles.lgHist}>
-                  <span>{h.funcionario?.nome ?? '—'} · {h.data_hora}</span>
-                  {(h.alteracoes ?? []).map((a, i) => (
-                    <small key={i}>{a.campo}: {a.de ?? '—'} → {a.para ?? '—'}</small>
-                  ))}
-                </div>
+          </>)}
+
+          {abaLanc === 'historico' && (<>
+          {loadingHist ? carregandoTxt : historico.length === 0 ? (
+            <Vazio>{tr('Nenhuma alteração registrada.')}</Vazio>
+          ) : historico.map(h => (
+            <Cartao key={h.id}>
+              <Linha label={h.funcionario?.nome ?? '—'}>{h.data_hora}</Linha>
+              {(h.alteracoes ?? []).map((a, i) => (
+                <Linha key={i} label={a.campo}>{`${a.de ?? '—'} → ${a.para ?? '—'}`}</Linha>
               ))}
-            </div>
-          )}
-        </div>
-      </div>
+            </Cartao>
+          ))}
+          </>)}
+        </Miolo>
+        {canEditar && (
+          <Rodape><Botao variante="primario" onClick={openEdit}>{tr('Editar')}</Botao></Rodape>
+        )}
+      </Painel>
     );
   };
 
-  // ── Nova receita / despesa na gaveta lateral (desktop, com o dia à vista) ──
-  const renderNovoGaveta = () => {
+  // ── Nova receita / despesa ─────────────────────────────────
+  const renderNovo = () => {
     const fechar = () => setShowPaymentAdd(false);
     const despesa = addTipoRegistro === 'SAIDA';
     return (
-      <div key={`ng${addTipoRegistro}`} className={styles.lgPainel}>
-        <header className={styles.lgHead}>
-          {despesa ? <ArrowDownRight size={15} className={styles.vOut} /> : <ArrowUpRight size={15} className={styles.vIn} />}
-          <span className={styles.lgTit}>{despesa ? tr('Nova despesa') : tr('Nova receita')}</span>
-          <button type="button" className={styles.lgFechar} onClick={fechar} title={tr('Fechar')} aria-label={tr('Fechar')}>
-            <X size={17} />
-          </button>
-        </header>
-        <div className={[styles.lgCorpo, styles.lgNovo].join(' ')}>
+      <Painel>
+        <Topo titulo={despesa ? tr('Nova despesa') : tr('Nova receita')} onVoltar={isDesktop ? undefined : fechar} onFechar={isDesktop ? fechar : undefined} />
+        <Miolo>
           <PaymentModal
             key={addTipoRegistro}
             inline compacto open
@@ -1180,312 +918,144 @@ export default function FinancialDashboard() {
             loggedUser={loggedUser}
             canAplicarDesconto={false}
           />
-        </div>
-      </div>
+        </Miolo>
+      </Painel>
     );
   };
 
-  // ── Nova receita / despesa: campos no painel da direita ────
-  const renderNovo = () => {
-    const fechar = () => setShowPaymentAdd(false);
-    const despesa = addTipoRegistro === 'SAIDA';
-    return (
-      <div key={`n${addTipoRegistro}`} className={[styles.detailPanel, styles.girar].join(' ')}>
-        <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-          <h3 className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-            <button type="button" className={styles.backBtnSempre} onClick={fechar}
-              title={tr('Voltar')} aria-label={tr('Voltar')}>
-              <ChevronLeft size={17} />
-            </button>
-            {despesa ? <ArrowDownRight size={16} className={styles.vOut} /> : <ArrowUpRight size={16} className={styles.vIn} />}
-            <span className={styles.dCardTitle}>{despesa ? tr('Nova despesa') : tr('Nova receita')}</span>
-          </h3>
-          <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-            <PaymentModal
-              key={addTipoRegistro}
-              inline
-              open
-              onClose={fechar}
-              onConfirm={handleAddFromPayment}
-              tiposPagamento={tiposPagamento}
-              tipoRegistro={addTipoRegistro}
-              quartos={quartos}
-              despesaInternaEnabled={despesa}
-              isSubmitting={isSubmitting}
-              loggedUser={loggedUser}
-              canAplicarDesconto={false}
-            />
-          </div>
-        </section>
-      </div>
-    );
+  const painelDireita = () => {
+    if (showPaymentAdd) return renderNovo();
+    if (showDetail && item) {
+      if (!isDesktop) return renderLancamento();
+      return <>{baseDireita()}<div className={styles.fxGaveta}>{renderLancamento()}</div></>;
+    }
+    return baseDireita();
+  };
+
+  const baseDireita = () => {
+    if (showFormas) return renderFormas();
+    if (loadingData) return isDesktop ? <Painel><Miolo topo>{carregandoTxt}</Miolo></Painel> : null;
+    if (diaAberto) return renderDia(diaAberto);
+    if (isDesktop && visibleGrupos.length > 0) return <Painel><Miolo topo><Vazio>{tr('Escolha um dia para ver os lançamentos.')}</Vazio></Miolo></Painel>;
+    return null;
   };
 
   // ─────────────────────────────────────────────────────────
   return (
     <div className={styles.page} ref={pageRef}>
       <div className={styles.container}>
-        <main className={[styles.split, (diaAberto || showFormas || showPaymentAdd || (showDetail && item)) ? styles.splitListHidden : ''].join(' ')}>
+        <main className={[styles.fxSplit, (diaAberto || showFormas || showPaymentAdd || (showDetail && item)) ? styles.fxListaOculta : ''].join(' ')}>
 
-          {/* ══ DIAS ═══════════════════════════════════════ */}
-          <aside className={styles.listPanel}>
-            <div className={styles.listTopoEscuro}>
-            {canNovoLancamento && (
-              <div className={styles.novoRow}>
-                <Button className={[styles.btnSolid, styles.btnIn].join(' ')} onClick={openNovaReceita}>
-                  <Plus size={14} /> {tr('Nova receita')}
-                </Button>
-                <Button className={[styles.btnSolid, styles.btnOut].join(' ')} onClick={openNovaDespesa}>
-                  <Plus size={14} /> {tr('Nova despesa')}
-                </Button>
-              </div>
-            )}
-
-            <div className={styles.searchRow}>
-              <div className={[styles.searchWrap, searchTerm ? styles.searchAtiva : ''].join(' ')}>
-                <Search size={16} className={styles.searchIcon} />
-                <Input value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-                  placeholder={tr('Buscar por descrição ou pagador')} className={styles.searchInput}
-                  aria-label={tr('Buscar lançamento')} />
-                {searchTerm && (
-                  <button type="button" className={styles.searchClear} onClick={() => setSearchTerm('')}
-                    aria-label={tr('Limpar busca')}>
-                    <X size={14} />
-                  </button>
+          <div className={styles.fxLista}>
+            <Painel>
+              <Miolo topo>
+                {canNovoLancamento && (
+                  <div className={styles.fxDuplo}>
+                    <Botao variante="primario" onClick={openNovaReceita}><Plus size={15} /> {tr('Nova receita')}</Botao>
+                    <Botao variante="perigo" onClick={openNovaDespesa}><Plus size={15} /> {tr('Nova despesa')}</Botao>
+                  </div>
                 )}
-              </div>
-              {canFiltros && (
-                <div className={styles.filtroWrap} ref={filtroRef}>
-                  <button type="button"
-                    className={[styles.filterBtn, (nFilters > 0 || showFilter) ? styles.filterBtnOn : ''].join(' ')}
-                    onClick={() => setShowFilter(v => !v)}
-                    title={tr('Filtros')} aria-label={tr('Filtros')} aria-expanded={showFilter}>
-                    <FilterIcon size={18} />
-                    {nFilters > 0 && <span className={styles.filterDot} />}
-                  </button>
-                  {showFilter && (
-                    <div className={styles.filtroPop} role="dialog" aria-label={tr('Filtros')}>
-                      <DatePicker
-                        mode="range" label={tr('Período')} sobrio
-                        startDate={fStart} endDate={fEnd}
-                        onRangeChange={({ start, end }) => { setFStart(start); setFEnd(end); }}
-                        placeholder={tr('Selecione o período...')}
-                      />
-                      <label className={styles.filtroCampo}>
-                        <span>{tr('Tipo de Valor')}</span>
+
+                <div className={styles.fxBusca} ref={filtroRef}>
+                  <Busca value={searchTerm} onChange={setSearchTerm} placeholder={tr('Buscar por descrição ou pagador')}
+                    fim={canFiltros && (
+                      <button type="button" ref={buscaBtnRef} className={[styles.fxFiltroBtn, (nFilters > 0 || showFilter) ? styles.fxFiltroOn : ''].join(' ')}
+                        onClick={() => setShowFilter(v => !v)} title={tr('Filtros')} aria-label={tr('Filtros')} aria-expanded={showFilter}>
+                        <FilterIcon size={16} />
+                      </button>
+                    )} />
+                  {canFiltros && showFilter && createPortal(<div className={[styles.fxPop, styles.fxPopFiltro].join(' ')} style={posFiltro(buscaBtnRef)}>
+                    <Cartao>
+                      <Campo label={tr('Período')}>
+                        <div className={styles.fxCompacto}><DatePicker mode="range" sobrio align="end" placement="bottom" startDate={fStart} endDate={fEnd}
+                          onRangeChange={({ start, end }) => { setFStart(start); setFEnd(end); }}
+                          placeholder={tr('Selecione o período...')} /></div>
+                      </Campo>
+                      <Campo label={tr('Tipo de valor')}>
                         <Select value={fValores} onChange={e => setFValores(e.target.value)}>
                           <option value="">{tr('Todos')}</option>
                           <option value="ENTRADA">{tr('Entradas')}</option>
                           <option value="SAIDA">{tr('Saídas')}</option>
                         </Select>
-                      </label>
-                      <label className={styles.filtroCampo}>
-                        <span>{tr('Tipo de Pagamento')}</span>
+                      </Campo>
+                      <Campo label={tr('Tipo de pagamento')}>
                         <Select value={fPagId} onChange={e => setFPagId(e.target.value)}>
                           <option value="">{tr('Todos')}</option>
                           {tiposPagamento.map(tp => <option key={tp.id} value={tp.id}>{tp.descricao}</option>)}
                         </Select>
-                      </label>
-                      <label className={styles.filtroCampo}>
-                        <span>{tr('Quarto')}</span>
+                      </Campo>
+                      <Campo label={tr('Quarto')}>
                         <Select value={fQuarto} onChange={e => setFQuarto(e.target.value)}>
                           <option value="">{tr('Todos')}</option>
                           {quartos.map(q => <option key={q.id} value={q.id}>{fmtQuarto(q)}</option>)}
                         </Select>
-                      </label>
-                      <label className={styles.filtroCampo}>
-                        <span>{tr('Funcionário')}</span>
+                      </Campo>
+                      <Campo label={tr('Funcionário')}>
                         <Select value={fFuncId} onChange={e => setFFuncId(e.target.value)}>
                           <option value="">{tr('Todos')}</option>
                           {funcionarios.map(f => <option key={f.id} value={f.id}>{f.pessoa?.nome}</option>)}
                         </Select>
-                      </label>
-                      <div className={styles.filtroAcoes}>
-                        <button type="button" className={styles.linkBtn} onClick={clearFilter}>{tr('Limpar')}</button>
-                        <Button className={[styles.btnSolid, styles.filtroAplicar].join(' ')} onClick={applyFilter}>{tr('Aplicar')}</Button>
+                      </Campo>
+                      <div className={styles.fxAcoesCartao}>
+                        <Botao onClick={clearFilter}>{tr('Limpar')}</Botao>
+                        <Botao variante="primario" onClick={applyFilter}>{tr('Aplicar')}</Botao>
                       </div>
-                    </div>
-                  )}
+                    </Cartao>
+                  </div>, document.getElementById('root') ?? document.body)}
                 </div>
-              )}
-            </div>
 
-            {canFiltros && nFilters > 0 && (
-              <div className={styles.filtroChips}>
-                {filtrosResumo().map(p => (
-                  <span key={p.type} className={styles.filtroChip}>
-                    <span className={styles.filtroChipRot}>{p.label}:</span> {p.value}
-                    <button type="button" className={styles.filtroChipX}
-                      onClick={() => removeFiltro(p.type)}
-                      title={tr('Remover filtro: {{label}}', { label: p.label })}
-                      aria-label={tr('Remover filtro: {{label}}', { label: p.label })}>
-                      <X size={12} />
-                    </button>
-                  </span>
-                ))}
-                <span className={styles.filtrosAcoes}>
-                  <button type="button" className={styles.linkBtn} onClick={baixarRelatorioFiltro}>
-                    <Download size={13} /> {tr('Relatório PDF')}
-                  </button>
-                  <button type="button" className={styles.linkBtn} onClick={clearFilter}>
-                    {tr('Limpar filtros')}
-                  </button>
-                </span>
-              </div>
-            )}
+                {canFiltros && nFilters > 0 && (
+                  <div className={styles.fxChips}>
+                    {filtrosResumo().map(p => (
+                      <Botao key={p.type} onClick={() => removeFiltro(p.type)}
+                        title={tr('Remover filtro: {{label}}', { label: p.label })}>
+                        {p.label}: {p.value} <X size={12} />
+                      </Botao>
+                    ))}
+                    <Botao onClick={baixarRelatorioFiltro}><Download size={13} /> {tr('Relatório PDF')}</Botao>
+                    <Botao onClick={clearFilter}>{tr('Limpar filtros')}</Botao>
+                  </div>
+                )}
 
-            </div>
-            <div className={styles.listCorpo}>
-            <div className={styles.listMeta}>
-              <span>
-                {loadingData ? tr('Carregando...')
-                  : visibleGrupos.length === 1 ? tr('1 dia com lançamentos')
-                  : tr('{{n}} dias com lançamentos', { n: visibleGrupos.length })}
-              </span>
-              {canDashboard && methodEntries.length > 0 && (
-                <button type="button"
-                  className={[styles.listMetaLink, showFormas ? styles.listMetaLinkOn : ''].join(' ')}
-                  onClick={abrirFormas}>
-                  {tr('Dashboard financeiro')}
-                </button>
-              )}
-            </div>
+                <Titulo>
+                  {loadingData ? tr('Carregando...')
+                    : visibleGrupos.length === 1 ? tr('1 dia com lançamentos')
+                    : tr('{{n}} dias com lançamentos', { n: visibleGrupos.length })}
+                </Titulo>
+                {canDashboard && methodEntries.length > 0 && (
+                  <Botao className={showFormas ? styles.fxAtivo : undefined} onClick={abrirFormas}><LayoutDashboard size={15} /> {tr('Dashboard financeiro')}</Botao>
+                )}
 
-            <div className={styles.listScroll}>
-              {loadingData ? (
-                <div aria-busy="true">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <div key={i} className={styles.skDia}>
-                      <span className={styles.skCol}>
-                        <span className={[styles.sk, styles.skTxt].join(' ')} style={{ width: `${62 - (i % 3) * 10}%` }} />
-                        <span className={[styles.sk, styles.skSub].join(' ')} />
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : visibleGrupos.length === 0 ? (
-                <div className={styles.empty}>
-                  <AlertCircle size={24} opacity={0.3} />
-                  <span>
+                {loadingData ? carregandoTxt : visibleGrupos.length === 0 ? (
+                  <Vazio>
                     {searchTerm ? tr('Nenhum lançamento encontrado para "{{search}}".', { search: searchTerm })
                       : nFilters > 0 ? tr('Nenhum lançamento com esses filtros.')
                       : tr('Nenhum lançamento registrado.')}
-                  </span>
-                </div>
-              ) : visibleGrupos.map((g) => {
-                const lucro   = g.lucro_total_dia ?? 0;
-                const ativo   = !showFormas && !showPaymentAdd && diaAberto?.data === g.data;
-                return (
-                  <button key={g.data} type="button"
-                    className={[styles.dia, ativo ? styles.diaAtivo : ''].join(' ')}
-                    onClick={() => abrirDia(g.data)}>
-                    <span className={styles.diaBody}>
-                      <span className={styles.diaLinha}>
-                        <span className={styles.diaTitulo}>{g.data}</span>
-                        {canValorTotalDia && (
-                          <span className={[styles.diaLucro, lucro < 0 ? styles.vOut : ''].join(' ')}>{fmt(lucro)}</span>
-                        )}
-                      </span>
-                      <span className={styles.diaSub}>
-                        <span className={styles.diaSemanaLista}>{diaSemana(g.data)}</span>
-                        <span>{g._items.length === 1 ? tr('1 lançamento') : tr('{{n}} lançamentos', { n: g._items.length })}</span>
-                      </span>
-                    </span>
-                    <ChevronRight size={16} className={styles.listChevron} />
-                  </button>
-                );
-              })}
-            </div>
-            </div>
-          </aside>
+                  </Vazio>
+                ) : (
+                  <Cartao>
+                    {visibleGrupos.map((g) => {
+                      const lucro = g.lucro_total_dia ?? 0;
+                      const ativo = !showFormas && !showPaymentAdd && diaAberto?.data === g.data;
+                      return (
+                        <Item key={g.data} ativo={ativo} titulo={g.data}
+                          sub={`${diaSemana(g.data)} · ${g._items.length === 1 ? tr('1 lançamento') : tr('{{n}} lançamentos', { n: g._items.length })}`}
+                          fim={<>
+                            {canValorTotalDia && <span className={[styles.fxValor, lucro < 0 ? styles.vOut : ''].join(' ')}>{fmt(lucro)}</span>}
+                            <ChevronRight size={16} />
+                          </>}
+                          onClick={() => abrirDia(g.data)} />
+                      );
+                    })}
+                  </Cartao>
+                )}
+              </Miolo>
+            </Painel>
+          </div>
 
-          {/* ══ DIREITA ═══════════════════════════════════ */}
-          {showPaymentAdd && diaAberto && isDesktop ? (
-              <div className={styles.diaComGaveta}>
-                {renderDia(diaAberto)}
-                <div className={[styles.lancGaveta, styles.lancGavetaNovo].join(' ')}>{renderNovoGaveta()}</div>
-              </div>
-            )
-            : showPaymentAdd ? renderNovo()
-            // No desktop o lançamento abre numa gaveta lateral, com o dia continuando à vista.
-            : showDetail && item && diaAberto && isDesktop ? (
-              <div className={styles.diaComGaveta}>
-                {renderDia(diaAberto)}
-                <div className={styles.lancGaveta}>{renderLancamentoGaveta()}</div>
-              </div>
-            )
-            : showDetail && item ? renderLancamento()
-            : showFormas ? renderFormas()
-            : loadingData ? (isDesktop ? renderCarregandoPainel() : null)
-            : diaAberto ? renderDia(diaAberto)
-            : isDesktop && visibleGrupos.length > 0 ? (
-              <div className={styles.detailPanel}>
-                <div className={[styles.dCard, styles.empty].join(' ')}>
-                  <Calendar size={24} opacity={0.3} />
-                  <span>{tr('Escolha um dia para ver os lançamentos.')}</span>
-                </div>
-              </div>
-            ) : null}
+          <div className={styles.fxDetalhe}>{painelDireita()}</div>
         </main>
       </div>
-
-      {/* ══ MODAL: EDITAR ═══════════════════════════════════ */}
-      <Modal open={showEdit && !(isDesktop && diaAberto && showDetail)} onClose={() => setShowEdit(false)} title={tr('Editar Lançamento')}
-        footer={
-          <div className={styles.modalFooter}>
-            <Button onClick={() => setShowEdit(false)} className={styles.full}>{tr('Cancelar')}</Button>
-            <Button variant="primary" onClick={handleEdit} disabled={isSubmitting} className={styles.full}>
-              {isSubmitting ? <><Loader2 size={13} className={styles.spinnerInline} /> {tr('Salvando...')}</> : tr('Salvar')}
-            </Button>
-          </div>
-        }>
-        <FormField label={tr('Tipo')}>
-          <Select value={editTipoRegistro} onChange={e => setEditTipoRegistro(e.target.value)}>
-            <option value="ENTRADA">{tr('Receita (+)')}</option>
-            <option value="SAIDA">{tr('Despesa (−)')}</option>
-          </Select>
-        </FormField>
-        <FormField label={tr('Quarto')}>
-          <Select value={editQuarto} onChange={e => setEditQuarto(e.target.value)}>
-            <option value="">{tr('Nenhum')}</option>
-            {quartos.map(q => <option key={q.id} value={q.id}>{fmtQuarto(q)}</option>)}
-          </Select>
-        </FormField>
-        <label className={styles.checkRow}>
-          <input type="checkbox" checked={editPessoal}
-            onChange={e => setEditPessoal(e.target.checked)} />
-          <span>{tr('Despesa interna do Hotel')}</span>
-        </label>
-
-        {editPagamento ? (
-          <div className={styles.pagamentoChip}>
-            <PayMethodIcon descricao={editPagamento.tipo_pagamento?.descricao} size={13} />
-            <span>{descPag(editPagamento)}</span>
-            {canEditarPagamento && (
-              <button className={styles.pagamentoEdit} onClick={() => setShowPaymentEdit(true)}>
-                {tr('Alterar')}
-              </button>
-            )}
-          </div>
-        ) : canEditarPagamento && (
-          <button className={styles.definePagamento} onClick={() => setShowPaymentEdit(true)}>
-            <CreditCard size={13} /> {tr('Definir Pagamento')}
-          </button>
-        )}
-      </Modal>
-
-      {/* ══ PAYMENT MODALS ══════════════════════════════════ */}
-      <PaymentModal
-        open={showPaymentEdit && !(isDesktop && diaAberto && showDetail)}
-        onClose={() => setShowPaymentEdit(false)}
-        onConfirm={pag => { setEditPagamento(pag); setShowPaymentEdit(false); }}
-        tiposPagamento={tiposPagamento}
-        initialPayment={editPagamento}
-        defaultValor={Math.abs(editPagamento?.valor ?? 0)}
-        tipoRegistro={editTipoRegistro}
-        loggedUser={loggedUser}
-        canAplicarDesconto={false}
-      />
 
       <Notification notification={notification} />
     </div>

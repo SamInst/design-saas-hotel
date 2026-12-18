@@ -2,26 +2,26 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, Plus, User, Building2, Car,
-  Loader2, AlertCircle, Calendar,
-  Users, Trash2, CheckCircle2, XCircle,
-  AlertTriangle, Camera, ChevronLeft, ChevronRight as ChevRight,
+  AlertCircle, Calendar,
+  Users, Trash2, XCircle,
+  ChevronLeft, ChevronRight as ChevRight,
   X, Contact, MapPin, CalendarDays, ArrowRight, BedDouble, Package, Moon, FileText,
-  Check, LayoutDashboard, UserPlus, Pencil, Sparkles, Mail, Download,
+  Check, LayoutDashboard, UserPlus, Sparkles, Mail, Download,
   Clock, ShieldCheck, Printer,
 } from 'lucide-react';
 
 import { Button }                   from '../../components/ui/Button';
-import { Modal }                    from '../../components/ui/Modal';
-import { Input, Select, FormField } from '../../components/ui/Input';
+import { Balao, BalaoAcoes, calendarStyles } from '../calendar/BookingCalendar';
+import { Input, Select }            from '../../components/ui/Input';
+import {
+  Painel, Topo, Abas, Miolo, Pilha, Rodape, Titulo, Cartao, Linha, Par, Lado, Grade, CelulaAcao, Campo, Marcar,
+  Botao, Redondo, Etiqueta, Busca, Item, Registro, MenuFiltro, Pessoa, Vazio, Opcoes,
+}                                   from '../../components/ui/Vidro';
 import { Notification }             from '../../components/ui/Notification';
 import { cadastroApi, hospedagemApi, userStorage } from '../../services/api';
 import { usePermissions }           from '../../hooks/usePermissions';
 import iconWhatsapp from '../../assets/whatsapp.png';
 import iconGmail    from '../../assets/gmail.png';
-import imgUsuario     from '../../assets/avatar/usuario.png';
-import imgMasculino   from '../../assets/avatar/masculino.png';
-import imgFeminino    from '../../assets/avatar/feminino.png';
-import imgEmpresa     from '../../assets/avatar/empresa.png';
 import icoPix           from '../../assets/pagamento/pix.png';
 import icoCartao        from '../../assets/pagamento/cartao.png';
 import icoDinheiro      from '../../assets/pagamento/dinheiro.png';
@@ -138,6 +138,24 @@ function SearchableCombobox({ value, onChange, options, placeholder, hasError = 
       )}
     </div>
   );
+}
+
+function useDecisao() {
+  const [d, setD] = useState(null);
+  const fechar = useCallback(() => setD(null), []);
+  const pedir = (alvo, cfg) => {
+    const el = alvo?.currentTarget ?? (alvo instanceof Element ? alvo : null);
+    if (!el) { cfg.onConfirm(); return; }
+    setD({ anchor: el, ...cfg });
+  };
+  const balao = d && (
+    <Balao anchor={d.anchor} onClose={fechar}>
+      <p className={calendarStyles.balaoMsg}>{d.mensagem}</p>
+      <BalaoAcoes onCancelar={fechar} confirmar={d.confirmar ?? tr('Confirmar')} perigo={d.perigo}
+        onConfirmar={() => { fechar(); d.onConfirm(); }} />
+    </Balao>
+  );
+  return [pedir, balao];
 }
 
 // ── Máscaras ──────────────────────────────────────────────────
@@ -435,13 +453,7 @@ const idadeDe = (d) => {
 };
 
 function ConfirmRow({ label, value }) {
-  if (!value) return null;
-  return (
-    <div className={styles.cfRow}>
-      <span className={styles.cfLabel}>{label}:</span>
-      <span className={styles.cfValue}>{value}</span>
-    </div>
-  );
+  return value ? <Linha label={label}>{value}</Linha> : null;
 }
 
 function ConfirmPessoa({ pessoa, dependente, usaTitular, empresa, empresaNome }) {
@@ -452,83 +464,76 @@ function ConfirmPessoa({ pessoa, dependente, usaTitular, empresa, empresaNome })
   const local = [pessoa.municipio, pessoa.estado].filter(Boolean).join(', ');
   const veiculos = pessoa.veiculos ?? [];
 
-  return (
-    <div className={styles.cfCard}>
-      <div className={styles.cfTop}>
-        <AvatarCircle sexo={pessoa.sexo} size={64} />
-        <div className={styles.cfTopBody}>
-          <div className={styles.cfNameRow}>
-            <span className={styles.cfName}>{pessoa.nome || '—'}</span>
-            <span className={dependente ? styles.confirmBadgeDep : styles.confirmBadgeTitular}>
-              {dependente ? tr('Dependente') : tr('Titular')}
-            </span>
-          </div>
-          <div className={styles.cfGrid}>
-            <ConfirmRow label="CPF"         value={maskCPF(pessoa.cpf ?? '')} />
-            <ConfirmRow label={tr('Nascimento')}  value={nasc} />
-            <ConfirmRow label="RG"          value={pessoa.rg} />
-            <ConfirmRow label={tr('Gênero')}      value={sexoLabel(pessoa.sexo)} />
-            {dependente && <ConfirmRow label={tr('Parentesco')} value={pessoa.parentesco ? parentescoLabel(pessoa.parentesco) : ''} />}
-            {!usaTitular && <ConfirmRow label={tr('Telefone')} value={pessoa.telefone} />}
-            {!usaTitular && <ConfirmRow label={tr('Email')}    value={pessoa.email} />}
-          </div>
-        </div>
-      </div>
+  if (dependente && usaTitular) {
+    return (
+      <Cartao>
+        <Par modelo="1fr"><Linha label={tr('Dependente')}>{pessoa.nome}</Linha></Par>
+        <Par colunas={4}>
+          <Linha label="CPF">{maskCPF(pessoa.cpf ?? '')}</Linha>
+          <Linha label={tr('Nascimento')}>{nasc}</Linha>
+          <Linha label={tr('Gênero')}>{sexoLabel(pessoa.sexo)}</Linha>
+          <Linha label={tr('Parentesco')}>{pessoa.parentesco ? parentescoLabel(pessoa.parentesco) : ''}</Linha>
+        </Par>
+      </Cartao>
+    );
+  }
 
-      {((!usaTitular && pessoa.cep) || empresa || veiculos.length > 0) && (
-        <div className={styles.cfBottom}>
-          {!usaTitular && (
-            <div className={styles.cfCol}>
-              <span className={styles.cfSecTitle}>{tr('Endereço')}</span>
-              <ConfirmRow label={tr('Logradouro')}  value={pessoa.endereco} />
-              <ConfirmRow label={tr('Número')}      value={pessoa.numero} />
-              <ConfirmRow label="CEP"         value={pessoa.cep} />
-              <ConfirmRow label={tr('Complemento')} value={pessoa.complemento} />
-              <ConfirmRow label={tr('Bairro')}      value={pessoa.bairro} />
-              <ConfirmRow label={tr('Município')}   value={local} />
-              <ConfirmRow label={tr('País')}        value={pessoa.pais} />
-            </div>
-          )}
-          {(empresa || veiculos.length > 0) && (
-            <div className={styles.cfCol}>
-              {empresa && (
-                <div className={styles.cfSec}>
-                  <span className={styles.cfSecTitle}>{tr('Empresa')}</span>
-                  <ConfirmRow label={tr('Nome/Razão')} value={empresaNome} />
-                  <ConfirmRow label="CNPJ"       value={maskCNPJ(empresa.cnpj ?? '')} />
-                  <ConfirmRow label={tr('Telefone')}   value={empresa.telefone} />
-                  <ConfirmRow label={tr('Email')}      value={empresa.email} />
-                </div>
-              )}
-              {veiculos.length > 0 && (
-                <div className={styles.cfSec}>
-                  <span className={styles.cfSecTitle}>{veiculos.length > 1 ? tr('Veículos') : tr('Veículo')}</span>
-                  {veiculos.map((v, k) => (
-                    <ConfirmRow key={k} label={v.placa || tr('Sem placa')}
-                      value={[v.tipo, veiculoLabel(v), v.ano, v.cor].filter(Boolean).join(' · ')} />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+  return (
+    <Pilha>
+      <Cartao>
+        <Par modelo="1fr"><Linha label={dependente ? tr('Dependente') : tr('Titular')}>{pessoa.nome}</Linha></Par>
+        <Par colunas={3}>
+        <ConfirmRow label="CPF" value={maskCPF(pessoa.cpf ?? '')} />
+        <ConfirmRow label={tr('Nascimento')} value={nasc} />
+        <ConfirmRow label="RG" value={pessoa.rg} />
+        <ConfirmRow label={tr('Gênero')} value={sexoLabel(pessoa.sexo)} />
+        {dependente && <ConfirmRow label={tr('Parentesco')} value={pessoa.parentesco ? parentescoLabel(pessoa.parentesco) : ''} />}
+        {!usaTitular && <ConfirmRow label={tr('Telefone')} value={pessoa.telefone} />}
+        {!usaTitular && <ConfirmRow label={tr('E-mail')} value={pessoa.email} />}
+        </Par>
+      </Cartao>
+      {!usaTitular && (<>
+        <Titulo>{tr('Endereço')}</Titulo>
+        <Cartao>
+        <Par colunas={3}>
+          <ConfirmRow label={tr('Logradouro')} value={[pessoa.endereco, pessoa.numero].filter(Boolean).join(', ')} />
+          <ConfirmRow label="CEP" value={pessoa.cep} />
+          <ConfirmRow label={tr('Complemento')} value={pessoa.complemento} />
+          <ConfirmRow label={tr('Bairro')} value={pessoa.bairro} />
+          <ConfirmRow label={tr('Município')} value={local} />
+          <ConfirmRow label={tr('País')} value={pessoa.pais} />
+        </Par>
+      </Cartao>
+      </>)}
+      {empresa && (<>
+        <Titulo>{tr('Empresa')}</Titulo>
+        <Cartao>
+        <Par modelo="2fr 1fr">
+            <Linha label={tr('Empresa')}>{empresaNome}</Linha>
+            <Linha label="CNPJ">{maskCNPJ(empresa.cnpj ?? '')}</Linha>
+          </Par>
+      </Cartao>
+      </>)}
+      {veiculos.length > 0 && (<>
+        <Titulo>{veiculos.length > 1 ? tr('Veículos') : tr('Veículo')}</Titulo>
+        <Cartao>
+          {veiculos.map((v, k) => (
+            <Par key={k} colunas={5}>
+              <Linha label={tr('Placa')}>{v.placa}</Linha>
+              <Linha label={tr('Veículo')}>{veiculoLabel(v)}</Linha>
+              <Linha label={tr('Tipo')}>{v.tipo}</Linha>
+              <Linha label={tr('Cor')}>{v.cor}</Linha>
+              <Linha label={tr('Ano')}>{v.ano}</Linha>
+            </Par>
+          ))}
+        </Cartao>
+      </>)}
+    </Pilha>
   );
 }
 
 // ── Utilitários visuais ───────────────────────────────────────
 // sexo 1 = masculino, 2 = feminino; sem sexo definido (ou "Outro") usa o avatar neutro
-function AvatarCircle({ empresa = false, sexo, size = 40 }) {
-  const img = empresa ? imgEmpresa
-    : Number(sexo) === 2 ? imgFeminino
-    : Number(sexo) === 1 ? imgMasculino
-    : imgUsuario;
-  return (
-    <img src={img} alt="" className={styles.avatar}
-      width={size} height={size} draggable={false} />
-  );
-}
 
 // ── Ícone do filtro ───────────────────────────────────────────
 // SVG próprio (não vem do lucide); herda a cor do botão via currentColor.
@@ -623,16 +628,6 @@ function SkeletonVinculo({ linhas = 3 }) {
 // ── Atalhos de contato (ícones do próprio projeto, em src/assets) ──
 // O valor inteiro (ícone + texto) é o clique. Sem fundo em repouso; ao passar o
 // mouse ganha uma sombra leve, para ficar claro que dá para acionar.
-function ContatoBotao({ tipo, href, title, children }) {
-  return (
-    <a href={href} title={title} className={styles.contatoBtn}
-      {...(tipo === 'whatsapp' ? { target: '_blank', rel: 'noreferrer' } : {})}>
-      <img src={tipo === 'whatsapp' ? iconWhatsapp : iconGmail} alt="" className={styles.quickIcon} />
-      <span className={styles.contatoTexto}>{children}</span>
-    </a>
-  );
-}
-
 // ── Placa Mercosul em miniatura ───────────────────────────────
 function PlacaMercosul({ placa }) {
   const txt = fmtPlaca(placa);
@@ -654,17 +649,6 @@ function PlacaMercosul({ placa }) {
 }
 
 // ── Campo rótulo/valor do painel de detalhe ───────────────────
-function Field({ label, value, mono = false }) {
-  return (
-    <div>
-      <p className={styles.fLabel}>{label}</p>
-      <p className={[styles.fVal, mono ? styles.fMono : ''].join(' ')}>
-        {value || '—'}
-      </p>
-    </div>
-  );
-}
-
 // ── Histórico de hospedagem ───────────────────────────────────
 // Status do back-end → rótulo e tom do selo na tabela.
 const STATUS_HOSPEDAGEM = {
@@ -1283,6 +1267,7 @@ function DateMaskInput({ value, onChange, className = '' }) {
  * veículos, para que eles abram abaixo da caixa que os ligou.
  */
 function PessoaForm({ data, onChange, onFetchCEP, onCheckCPF, showErrors = false, titular = null, mostrarVeiculos = true, opcoes = null }) {
+  const [pedir, balao] = useDecisao();
   const [cepLoading, setCepLoading] = useState(false);
   const [cpfStatus,  setCpfStatus]  = useState(null);
   const [useTitularTel,  setUseTitularTel]  = useState(false);
@@ -1344,38 +1329,22 @@ function PessoaForm({ data, onChange, onFetchCEP, onCheckCPF, showErrors = false
   // buildPessoaBody monta o corpo campo a campo, então essa chave não vaza
   // para a API. { index: null } = veículo novo; index n = editando o n-ésimo.
   const veiculosEndRef = useRef(null);
-  const vEdit  = data.veiculoEdit ?? null;
-  const [vErr, setVErr] = useState(false);
-
-  const abrirVeiculo = (i = null) => {
-    setVErr(false);
-    set('veiculoEdit', { index: i, value: i == null ? blankVeiculo() : { ...(data.veiculos ?? [])[i] } });
+  const setVeicMulti = (i, campos) => onChange(p => ({ ...p, veiculos: (p.veiculos ?? []).map((x, k) => (k === i ? { ...x, ...campos } : x)) }));
+  const addVeic = () => {
+    onChange(p => ({ ...p, veiculos: [...(p.veiculos ?? []), blankVeiculo()] }));
     setTimeout(() => veiculosEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
   };
-  const setVeiculo = (field, val) =>
-    onChange(p => ({ ...p, veiculoEdit: { ...p.veiculoEdit, value: { ...p.veiculoEdit.value, [field]: val } } }));
-  const cancelarVeiculo = () => { setVErr(false); set('veiculoEdit', null); };
-  const confirmarVeiculo = () => {
-    const v = vEdit.value;
-    if (!v.modelo || !v.marca || !cleanPlaca(v.placa)) { setVErr(true); return; }
-    onChange(p => ({
-      ...p,
-      veiculos: vEdit.index == null
-        ? [...(p.veiculos ?? []), v]
-        : (p.veiculos ?? []).map((x, k) => (k === vEdit.index ? v : x)),
-      veiculoEdit: null,
-    }));
-    setVErr(false);
-  };
-  const removeVeiculo = (i) => {
+  const removeVeiculo = (i, alvo) => {
     const placa = data.veiculos?.[i]?.placa;
-    if (!window.confirm(tr('Tem certeza que deseja remover {{v0}}?', { v0: placa ? tr('o veículo {{placa}}', { placa }) : tr('este veículo') }))) return;
-    onChange(p => ({
-      ...p,
-      veiculos: (p.veiculos ?? []).filter((_, k) => k !== i),
-      // editando justamente esse: o editor fecha junto
-      veiculoEdit: p.veiculoEdit?.index === i ? null : p.veiculoEdit,
-    }));
+    pedir(alvo, {
+      mensagem: tr('Tem certeza que deseja remover {{v0}}?', { v0: placa ? tr('o veículo {{placa}}', { placa }) : tr('este veículo') }),
+      confirmar: tr('Remover'), perigo: true,
+      onConfirm: () => onChange(p => ({
+        ...p,
+        veiculos: (p.veiculos ?? []).filter((_, k) => k !== i),
+        veiculoEdit: p.veiculoEdit?.index === i ? null : p.veiculoEdit,
+      })),
+    });
   };
 
   // A caixa "Possui veículo" acabou de ser marcada e não há nenhum na lista:
@@ -1383,267 +1352,104 @@ function PessoaForm({ data, onChange, onFetchCEP, onCheckCPF, showErrors = false
   // caixa muda — na edição de um hóspede a seção começa fechada.
   const veicAntes = useRef(mostrarVeiculos);
   useEffect(() => {
-    if (mostrarVeiculos && !veicAntes.current && (data.veiculos?.length ?? 0) === 0) abrirVeiculo();
-    if (!mostrarVeiculos && data.veiculoEdit) set('veiculoEdit', null);
+    if (mostrarVeiculos && !veicAntes.current && (data.veiculos?.length ?? 0) === 0) addVeic();
     veicAntes.current = mostrarVeiculos;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mostrarVeiculos]);
 
-  const cpfIcon = cpfStatus === 'loading' ? <Loader2 size={14} className={styles.spinInline} />
-                : cpfStatus === 'ok'      ? <CheckCircle2 size={14} className={styles.iconOk} />
-                : cpfStatus === 'exists'  ? <AlertTriangle size={14} className={styles.iconWarn} />
-                : cpfStatus === 'invalid' ? <XCircle size={14} className={styles.iconErr} />
-                : null;
-
-  const cpfInputCls = [
-    styles.cpfInput,
-    cpfStatus === 'ok'     ? styles.inputOk   : '',
-    cpfStatus === 'exists' ? styles.inputWarn  : '',
-    cpfStatus === 'invalid'  ? styles.inputErr : '',
-    hasErr('cpf') && !cpfStatus ? styles.inputErr : '',
-  ].join(' ').trim();
-
   return (
-    <div className={styles.formBody}>
-
-      {/* ── Dados Pessoais ── */}
-      {/*<div className={styles.sectionDivider}><User size={12} /> Dados Pessoais</div>*/}
-
-      {/* Foto + campos principais */}
-      <div className={styles.photoHeaderRow}>
-        <div className={styles.photoSide}>
-          <div className={styles.photoBig}>
-            <Camera size={32} className={styles.photoIconBig} />
-            <div className={styles.photoUploadBtn}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="12" height="12">
-                <polyline points="16 16 12 12 8 16"/>
-                <line x1="12" y1="12" x2="12" y2="21"/>
-                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
-              </svg>
-            </div>
-          </div>
-          <span className={styles.photoBadgeTop}>{tr('Em breve')}</span>
-        </div>
-
-        <div className={styles.photoRightCol}>
-          <div className={[styles.reqField, hasErr('nome') ? styles.reqFieldErr : ''].join(' ')}>
-            <FormField label={tr('Nome completo *')}>
-              <Input value={data.nome} onChange={e => set('nome', maskNome(e.target.value))} placeholder={tr('Nome completo')} />
-            </FormField>
-          </div>
-
-          <div className={styles.gridFix}>
-            <div className={[styles.cpfBlock, hasErr('cpf') && !cpfStatus ? styles.reqFieldErr : ''].join(' ')}>
-              <FormField label={tr('CPF *')}>
-                <div className={styles.cpfWrap}>
-                  <Input
-                    value={data.cpf}
-                    onChange={e => handleCPF(e.target.value)}
-                    placeholder="000.000.000-00"
-                    className={cpfInputCls}
-                  />
-                  {cpfIcon && <span className={styles.cpfIcon}>{cpfIcon}</span>}
-                </div>
-              </FormField>
-              {cpfStatus === 'invalid' && <span className={styles.cpfMsg} style={{ color:'#ef4444' }}>{tr('CPF inválido')}</span>}
-              {cpfStatus === 'exists'  && <span className={styles.cpfMsg} style={{ color:'#f59e0b' }}>{tr('CPF já cadastrado')}</span>}
-              {cpfStatus === 'ok'      && <span className={styles.cpfMsg} style={{ color:'#10b981' }}>{tr('CPF disponível')}</span>}
-            </div>
-
-            <div className={[styles.reqField, hasErr('dataNascimento') ? styles.reqFieldErr : ''].join(' ')}>
-              <FormField label={tr('Data de Nascimento *')}>
-                <DateMaskInput
-                  value={data.dataNascimento}
-                  onChange={d => set('dataNascimento', d)}
-                />
-              </FormField>
-            </div>
-            <FormField label={tr('Sexo')}>
-              <Select value={data.sexo} onChange={e => set('sexo', e.target.value)}>
-                {SEXO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Select>
-            </FormField>
-            <div className={[styles.reqField, hasErr('telefone') ? styles.reqFieldErr : ''].join(' ')}>
-              <FormField label={tr('Telefone *')}>
-                <Input value={data.telefone} onChange={e => set('telefone', maskPhone(e.target.value))} placeholder="(00) 00000-0000" disabled={useTitularTel} />
-              </FormField>
-              {titular && (
-                <label className={styles.useTitularRow}>
-                  <input type="checkbox" checked={useTitularTel} onChange={e => toggleTitularTel(e.target.checked)} />
-                  <span>{tr('Usar do titular')}</span>
-                </label>
-              )}
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <div className={styles.rgEmailRow}>
-        <FormField label="RG">
-          <Input value={data.rg} onChange={e => set('rg', e.target.value)} placeholder="RG" />
-        </FormField>
-        <div>
-          <FormField label={tr('Email')}>
+    <Pilha>
+      {balao}
+      <Titulo>{tr('Dados pessoais')}</Titulo>
+      <Cartao>
+        <Grade>
+          <Campo span="3" label={tr('Nome completo')} obrigatorio erro={hasErr('nome')}>
+            <Input value={data.nome} onChange={e => set('nome', maskNome(e.target.value))} placeholder={tr('Nome completo')} />
+          </Campo>
+          <Campo label="CPF" obrigatorio erro={hasErr('cpf') && !cpfStatus}
+            tom={cpfStatus === 'invalid' ? 'ruim' : cpfStatus === 'exists' ? 'aviso' : cpfStatus === 'ok' ? 'bom' : undefined}
+            nota={cpfStatus === 'invalid' ? tr('CPF inválido') : cpfStatus === 'exists' ? tr('CPF já cadastrado') : cpfStatus === 'ok' ? tr('CPF disponível') : cpfStatus === 'loading' ? tr('Carregando...') : null}>
+            <Input value={data.cpf} onChange={e => handleCPF(e.target.value)} placeholder="000.000.000-00" />
+          </Campo>
+          <Campo label={tr('Data de nascimento')} obrigatorio erro={hasErr('dataNascimento')}>
+            <DateMaskInput value={data.dataNascimento} onChange={d => set('dataNascimento', d)} />
+          </Campo>
+          <Campo label={tr('Sexo')}>
+            <Select value={data.sexo} onChange={e => set('sexo', e.target.value)}>
+              {SEXO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </Select>
+          </Campo>
+          <Campo label="RG">
+            <Input value={data.rg} onChange={e => set('rg', e.target.value)} placeholder="RG" />
+          </Campo>
+          <Campo label={tr('Telefone')} obrigatorio erro={hasErr('telefone')}>
+            <Input value={data.telefone} onChange={e => set('telefone', maskPhone(e.target.value))} placeholder="(00) 00000-0000" disabled={useTitularTel} />
+          </Campo>
+          <Campo label={tr('E-mail')}>
             <Input type="email" value={data.email} onChange={e => set('email', e.target.value)} placeholder={tr('email@exemplo.com')} disabled={useTitularEmail} />
-          </FormField>
-          {titular && (
-            <label className={styles.useTitularRow}>
-              <input type="checkbox" checked={useTitularEmail} onChange={e => toggleTitularEmail(e.target.checked)} />
-              <span>{tr('Usar do titular')}</span>
-            </label>
-          )}
-        </div>
-      </div>
+          </Campo>
+        </Grade>
+        {titular && <Marcar label={tr('Usar telefone do titular')} checked={useTitularTel} onChange={toggleTitularTel} />}
+        {titular && <Marcar label={tr('Usar e-mail do titular')} checked={useTitularEmail} onChange={toggleTitularEmail} />}
+      </Cartao>
 
-      {/* ── Endereço ── */}
-      <div className={styles.sectionDividerRow} style={{ marginTop: 10 }}>
-        <div className={styles.sectionDivider}><MapPin size={12} /> {tr('Endereço')}</div>
-        {titular && (
-          <label className={styles.useTitularRow} style={{ marginBottom: 0 }}>
-            <input type="checkbox" checked={useTitularEnd} onChange={e => toggleTitularEnd(e.target.checked)} />
-            <span>{tr('Usar endereço do titular')}</span>
-          </label>
-        )}
-      </div>
-
-      <div className={styles.addrRow1}>
-        <div className={[styles.reqField, hasErr('cep') ? styles.reqFieldErr : ''].join(' ')}>
-          <FormField label={tr('CEP *')}>
-            <div className={styles.inputWithSpinner}>
-              <Input value={data.cep} onChange={e => handleCEP(e.target.value)} placeholder="00000-000"
-                className={hasErr('cep') ? styles.inputErr : ''} disabled={useTitularEnd} />
-              {cepLoading && <Loader2 size={13} className={[styles.spinInline, styles.inputSpinner].join(' ')} />}
-            </div>
-          </FormField>
-        </div>
-        <FormField label={tr('Endereço')}>
-          <Input value={data.endereco} onChange={e => set('endereco', e.target.value)} placeholder={tr('Rua / Av.')} />
-        </FormField>
-        <FormField label={tr('Número')}>
-          <Input value={data.numero} onChange={e => set('numero', e.target.value)} placeholder="0" />
-        </FormField>
-      </div>
-      <div className={styles.addrRow2}>
-        <FormField label={tr('Bairro')}>
-          <Input value={data.bairro} onChange={e => set('bairro', e.target.value)} />
-        </FormField>
-        <FormField label={tr('Município')}>
-          <Input value={data.municipio} onChange={e => set('municipio', e.target.value)} />
-        </FormField>
-        <FormField label={tr('Estado')}>
-          <Input value={data.estado} onChange={e => set('estado', e.target.value)} placeholder="UF" />
-        </FormField>
-      </div>
-      <div className={styles.addrRow3}>
-        <FormField label={tr('País')}>
-          <Input value={data.pais} onChange={e => set('pais', e.target.value)} placeholder={tr('Brasil')} />
-        </FormField>
-        <FormField label={tr('Complemento')}>
-          <Input value={data.complemento} onChange={e => set('complemento', e.target.value)} placeholder={tr('Apto, Bloco...')} />
-        </FormField>
-      </div>
+      <Titulo>{tr('Endereço')}</Titulo>
+      <Cartao>
+        {titular && <Marcar label={tr('Usar endereço do titular')} checked={useTitularEnd} onChange={toggleTitularEnd} />}
+        <Grade>
+          <Campo label="CEP" obrigatorio erro={hasErr('cep')} nota={cepLoading ? tr('Carregando...') : null}>
+            <Input value={data.cep} onChange={e => handleCEP(e.target.value)} placeholder="00000-000" disabled={useTitularEnd} />
+          </Campo>
+          <Campo span="2" label={tr('Endereço')}>
+            <Input value={data.endereco} onChange={e => set('endereco', e.target.value)} placeholder={tr('Rua / Av.')} />
+          </Campo>
+          <Campo label={tr('Número')}><Input value={data.numero} onChange={e => set('numero', e.target.value)} placeholder="0" /></Campo>
+          <Campo label={tr('Bairro')}><Input value={data.bairro} onChange={e => set('bairro', e.target.value)} /></Campo>
+          <Campo label={tr('Município')}><Input value={data.municipio} onChange={e => set('municipio', e.target.value)} /></Campo>
+          <Campo label={tr('Estado')}><Input value={data.estado} onChange={e => set('estado', e.target.value)} placeholder="UF" /></Campo>
+          <Campo label={tr('País')}><Input value={data.pais} onChange={e => set('pais', e.target.value)} placeholder={tr('Brasil')} /></Campo>
+          <Campo label={tr('Complemento')}><Input value={data.complemento} onChange={e => set('complemento', e.target.value)} placeholder={tr('Apto, Bloco...')} /></Campo>
+        </Grade>
+      </Cartao>
 
       {opcoes}
 
-      {/* ── Veículos ── */}
-      {/* A seção é aberta pela linha divisória; os campos seguem no mesmo
-          fluxo do formulário da pessoa, sem caixa em volta. */}
       {mostrarVeiculos && (<>
-      {/* linha só no cadastro do primeiro veículo */}
-      {(data.veiculos ?? []).length === 0 && <hr className={styles.optSep} />}
-
-      {/* os já confirmados, em tabela — mesma leitura do histórico */}
-      {(data.veiculos ?? []).length > 0 && (
-        <div className={styles.hScroll} style={{ marginTop: 16 }}>
-          <table className={[styles.hTable, styles.optTable].join(' ')}>
-            <thead><tr>
-              <th>{tr('Veículo')}</th><th>{tr('Tipo')}</th><th>{tr('Cor')}</th><th>{tr('Placa')}</th><th aria-label={tr('Ações')} />
-            </tr></thead>
-            <tbody>
-              {data.veiculos.map((v, i) => (
-                <tr key={i} className={vEdit?.index === i ? styles.trEditando : ''}>
-                  <td><span className={styles.hQuarto}>{veiculoLabel(v).toUpperCase()}</span></td>
-                  <td>{tipoCanon(v.tipo)?.toUpperCase() || '—'}</td>
-                  <td>{v.cor?.toUpperCase() || '—'}</td>
-                  <td>{fmtPlaca(v.placa) || '—'}</td>
-                  <td>
-                    <span className={[styles.tdAcoes, styles.acoesSemBorda].join(' ')}>
-                      <button type="button" className={styles.btnEdit} onClick={() => abrirVeiculo(i)}
-                        title={tr('Editar veículo')}><Pencil size={12} /></button>
-                      <button type="button" className={styles.btnRemove} onClick={() => removeVeiculo(i)}
-                        title={tr('Remover veículo')}><X size={12} /></button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* o editor, aberto pelo "+ Veículo" ou pelo lápis de uma linha */}
-      {vEdit && (
-        <div className={styles.optItem}>
-          <div className={styles.optItemHead}>
-            {/*<span>{vEdit.index == null ? 'Novo veículo' : `Editando ${veiculoLabel(vEdit.value)}`}</span>*/}
-          </div>
-          <div className={styles.grid3}>
-            <FormField label={tr('Tipo')}>
-              <Select value={tipoCanon(vEdit.value.tipo)}
-                onChange={e => onChange(p => ({ ...p, veiculoEdit: { ...p.veiculoEdit, value: { ...p.veiculoEdit.value, tipo: e.target.value, marca: '' } } }))}>
-                <option value="">{tr('Selecione')}</option>
-                {TIPOS_VEICULO.map(t => <option key={t} value={t}>{tr(t)}</option>)}
-              </Select>
-            </FormField>
-            <FormField label={tr('Marca *')}>
-              <SearchableCombobox
-                value={vEdit.value.marca}
-                onChange={val => setVeiculo('marca', val)}
-                options={MARCAS_POR_TIPO[tipoCanon(vEdit.value.tipo)] ?? []}
-                placeholder={tipoCanon(vEdit.value.tipo) ? tr('Selecione a marca') : tr('Selecione o tipo antes')}
-                hasError={vErr && !vEdit.value.marca}
-              />
-            </FormField>
-            <FormField label={tr('Modelo *')}>
-              <Input
-                value={vEdit.value.modelo}
-                onChange={e => setVeiculo('modelo', e.target.value)}
-                placeholder={tr('Ex: Civic')}
-                className={vErr && !vEdit.value.modelo ? styles.inputErr : ''}
-              />
-            </FormField>
-          </div>
-          <div className={styles.grid2}>
-            <FormField label={tr('Placa *')}>
-              <Input
-                value={vEdit.value.placa}
-                onChange={e => setVeiculo('placa', maskPlaca(e.target.value))}
-                placeholder="AAA0A00"
-                className={vErr && !cleanPlaca(vEdit.value.placa) ? styles.inputErr : ''}
-              />
-            </FormField>
-            <FormField label={tr('Cor')}>
-              <SearchableCombobox value={vEdit.value.cor} onChange={val => setVeiculo('cor', val)} options={CORES_VEICULO} placeholder={tr('Ex: Preto')} />
-            </FormField>
-          </div>
-          <div className={styles.editorFoot}>
-            <button type="button" className={styles.optAdd} onClick={confirmarVeiculo}>
-              <Check size={13} /> {tr('Confirmar veículo')}
-            </button>
-            <button type="button" className={styles.btnGhost} onClick={cancelarVeiculo}>{tr('Cancelar')}</button>
-          </div>
-        </div>
-      )}
-
-      {!vEdit && (
-        <button type="button" className={styles.optAdd} onClick={() => abrirVeiculo()}>
-          <Plus size={13} /> {tr('Veículo')}
-        </button>
-      )}
-      <div ref={veiculosEndRef} />
+        <Titulo>{tr('Veículos')}</Titulo>
+        {(data.veiculos ?? []).map((v, i) => (
+          <Cartao key={i}>
+            <Grade>
+              <Campo label={tr('Tipo')}>
+                <Select value={tipoCanon(v.tipo)} onChange={e => setVeicMulti(i, { tipo: e.target.value, marca: '' })}>
+                  <option value="">{tr('Selecione')}</option>
+                  {TIPOS_VEICULO.map(t => <option key={t} value={t}>{tr(t)}</option>)}
+                </Select>
+              </Campo>
+              <Campo label={tr('Marca')} obrigatorio erro={showErrors && !v.marca}>
+                <SearchableCombobox value={v.marca} onChange={val => setVeicMulti(i, { marca: val })}
+                  options={MARCAS_POR_TIPO[tipoCanon(v.tipo)] ?? []}
+                  placeholder={tipoCanon(v.tipo) ? tr('Selecione a marca') : tr('Selecione o tipo antes')}
+                  hasError={showErrors && !v.marca} />
+              </Campo>
+              <Campo label={tr('Modelo')} obrigatorio erro={showErrors && !v.modelo}>
+                <Input value={v.modelo} onChange={e => setVeicMulti(i, { modelo: e.target.value })} placeholder={tr('Ex: Civic')} />
+              </Campo>
+              <Campo label={tr('Placa')} obrigatorio erro={showErrors && !cleanPlaca(v.placa)}>
+                <Input value={v.placa} onChange={e => setVeicMulti(i, { placa: maskPlaca(e.target.value) })} placeholder="AAA0A00" />
+              </Campo>
+              <Campo label={tr('Cor')}>
+                <SearchableCombobox value={v.cor} onChange={val => setVeicMulti(i, { cor: val })} options={CORES_VEICULO} placeholder={tr('Ex: Preto')} />
+              </Campo>
+              <CelulaAcao>
+                <Redondo onClick={(e) => removeVeiculo(i, e)} title={tr('Remover veículo')} aria-label={tr('Remover veículo')} style={{ color: 'var(--danger)' }}><Trash2 size={15} /></Redondo>
+              </CelulaAcao>
+            </Grade>
+          </Cartao>
+        ))}
+        <div className={styles.acoesFim}><Botao onClick={addVeic}><Plus size={14} /> {tr('Veículo')}</Botao></div>
+        <div ref={veiculosEndRef} />
       </>)}
-    </div>
+    </Pilha>
   );
 }
 
@@ -1652,7 +1458,7 @@ function PessoaForm({ data, onChange, onFetchCEP, onCheckCPF, showErrors = false
  * nome, CPF e nascimento. Desmarcando "usar os dados do titular" o formulário
  * completo aparece no lugar.
  */
-function DependenteForm({ data, onChange, titular, index, onFetchCEP, onCheckCPF, showErrors = false }) {
+function DependenteForm({ onRemover, data, onChange, titular, index, onFetchCEP, onCheckCPF, showErrors = false }) {
   const usarTitular = data.usarDadosTitular !== false;
   const set     = (field, val) => onChange(prev => ({ ...prev, [field]: val }));
   const hasErr  = field => showErrors && !data[field];
@@ -1660,75 +1466,46 @@ function DependenteForm({ data, onChange, titular, index, onFetchCEP, onCheckCPF
   const cpfRuim = cpfRaw.length === 11 && !validarCPF(cpfRaw);
 
   return (
-    <div className={[styles.optItem, styles.formBody].join(' ')}>
-      <div className={styles.optItemHead} style={{ marginBottom: 6 }}>
-        {index != null && <span>{tr('Editando dependente {{v0}}', { v0: index + 1 })}</span>}
-        <label className={styles.useTitularRow} style={{ marginBottom: 0, marginLeft: index == null ? 0 : 'auto' }}>
-          <input
-            type="checkbox"
-            checked={usarTitular}
-            onChange={e => set('usarDadosTitular', e.target.checked)}
-          />
-          <span>{tr('Usar os dados do titular')}</span>
-        </label>
-      </div>
-
-      {usarTitular ? (<>
-        <div className={[styles.reqField, hasErr('nome') ? styles.reqFieldErr : ''].join(' ')}>
-          <FormField label={tr('Nome completo *')}>
-            <Input value={data.nome} onChange={e => set('nome', maskNome(e.target.value))} placeholder={tr('Nome completo')} />
-          </FormField>
-        </div>
-        <div className={styles.gridFix}>
-          <div className={[styles.reqField, hasErr('cpf') ? styles.reqFieldErr : ''].join(' ')}>
-            <FormField label={tr('CPF *')}>
-              <Input
-                value={data.cpf}
-                onChange={e => set('cpf', maskCPF(e.target.value))}
-                placeholder="000.000.000-00"
-                className={cpfRuim ? styles.inputErr : ''}
-              />
-            </FormField>
-            {cpfRuim && <span className={styles.cpfMsg} style={{ color: '#ef4444' }}>{tr('CPF inválido')}</span>}
-          </div>
-          <div className={[styles.reqField, hasErr('dataNascimento') ? styles.reqFieldErr : ''].join(' ')}>
-            <FormField label={tr('Data de Nascimento *')}>
+    <Pilha>
+      <Titulo>{index != null ? tr('Dependente {{v0}}', { v0: index + 1 }) : tr('Dependente')}</Titulo>
+      <Cartao>
+        <Marcar label={tr('Usar os dados do titular')} checked={usarTitular} onChange={v => set('usarDadosTitular', v)}
+          acao={onRemover && <Redondo onClick={onRemover} title={tr('Remover dependente')} aria-label={tr('Remover dependente')} style={{ color: 'var(--danger)' }}><Trash2 size={15} /></Redondo>} />
+        <Grade>
+          {usarTitular && (
+            <Campo span="2" label={tr('Nome completo')} obrigatorio erro={hasErr('nome')}>
+              <Input value={data.nome} onChange={e => set('nome', maskNome(e.target.value))} placeholder={tr('Nome completo')} />
+            </Campo>
+          )}
+          {usarTitular && (
+            <Campo label="CPF" obrigatorio erro={hasErr('cpf')} tom="ruim" nota={cpfRuim ? tr('CPF inválido') : null}>
+              <Input value={data.cpf} onChange={e => set('cpf', maskCPF(e.target.value))} placeholder="000.000.000-00" />
+            </Campo>
+          )}
+          {usarTitular && (
+            <Campo label={tr('Data de nascimento')} obrigatorio erro={hasErr('dataNascimento')}>
               <DateMaskInput value={data.dataNascimento} onChange={d => set('dataNascimento', d)} />
-            </FormField>
-          </div>
-          <FormField label={tr('Sexo')}>
-            <Select value={data.sexo} onChange={e => set('sexo', e.target.value)}>
-              {SEXO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Select>
-          </FormField>
-          <FormField label={tr('Parentesco')}>
+            </Campo>
+          )}
+          {usarTitular && (
+            <Campo label={tr('Sexo')}>
+              <Select value={data.sexo} onChange={e => set('sexo', e.target.value)}>
+                {SEXO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </Select>
+            </Campo>
+          )}
+          <Campo span={usarTitular ? undefined : '3'} label={tr('Parentesco')}>
             <Select value={data.parentesco ?? ''} onChange={e => set('parentesco', e.target.value)}>
               {PARENTESCO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
-          </FormField>
-        </div>
-      </>) : (
-        <>
-          {/* o PessoaForm já traz o Sexo; o parentesco é só do dependente */}
-          <div className={styles.grid3}>
-            <FormField label={tr('Parentesco')}>
-              <Select value={data.parentesco ?? ''} onChange={e => set('parentesco', e.target.value)}>
-                {PARENTESCO_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Select>
-            </FormField>
-          </div>
-          <PessoaForm
-            data={data}
-            onChange={onChange}
-            onFetchCEP={onFetchCEP}
-            onCheckCPF={onCheckCPF}
-            showErrors={showErrors}
-            titular={titular}
-            mostrarVeiculos={false}
-          />
-        </>
+          </Campo>
+        </Grade>
+      </Cartao>
+      {!usarTitular && (
+        <PessoaForm data={data} onChange={onChange} onFetchCEP={onFetchCEP} onCheckCPF={onCheckCPF}
+          showErrors={showErrors} titular={titular} mostrarVeiculos={false} />
       )}
-    </div>
+    </Pilha>
   );
 }
 
@@ -1769,65 +1546,34 @@ function EmpresaForm({ data, onChange, onFetchCNPJ, onFetchCEP, editMode = false
   };
 
   return (
-    <div className={styles.formBody}>
-      <div className={styles.sectionDivider}><Building2 size={12} /> {tr('Dados Empresariais')}</div>
-      <div className={styles.grid2}>
-        <div>
-          <label className={styles.fieldLabel}>{tr('CNPJ *')}</label>
-          <div className={styles.inputWithSpinner}>
-            <Input value={data.cnpj} onChange={e => handleCNPJ(e.target.value)} placeholder="00.000.000/0000-00"
-              className={cnpjExists ? styles.inputErr : ''} />
-            {cnpjLoading && <Loader2 size={13} className={[styles.spinInline, styles.inputSpinner].join(' ')} />}
-          </div>
-          {cnpjExists && (
-            <span className={styles.cpfMsg} style={{ color:'#ef4444' }}>
-              {tr('CNPJ já cadastrado no sistema!')}
-            </span>
-          )}
-        </div>
-        <FormField label={tr('Razão Social *')}>
-          <Input value={data.razaoSocial} onChange={e => set('razaoSocial', e.target.value)} />
-        </FormField>
-      </div>
-      <div className={styles.grid2}>
-        <FormField label={tr('Nome Fantasia')}>
-          <Input value={data.nomeFantasia} onChange={e => set('nomeFantasia', e.target.value)} />
-        </FormField>
-        <FormField label={tr('Telefone')}>
-          <Input value={data.telefone} onChange={e => set('telefone', maskPhone(e.target.value))} placeholder="(00) 00000-0000" />
-        </FormField>
-      </div>
-      <FormField label={tr('Email')}>
-        <Input type="email" value={data.email} onChange={e => set('email', e.target.value)} placeholder={tr('contato@empresa.com')} />
-      </FormField>
+    <Pilha>
+      <Titulo>{tr('Dados empresariais')}</Titulo>
+      <Cartao>
+        <Grade>
+          <Campo label="CNPJ" obrigatorio erro={cnpjExists} tom={cnpjExists ? 'ruim' : undefined} nota={cnpjExists ? tr('CNPJ já cadastrado no sistema!') : cnpjLoading ? tr('Carregando...') : null}>
+            <Input value={data.cnpj} onChange={e => handleCNPJ(e.target.value)} placeholder="00.000.000/0000-00" />
+          </Campo>
+          <Campo span="2" label={tr('Razão social')} obrigatorio><Input value={data.razaoSocial} onChange={e => set('razaoSocial', e.target.value)} /></Campo>
+          <Campo label={tr('Nome fantasia')}><Input value={data.nomeFantasia} onChange={e => set('nomeFantasia', e.target.value)} /></Campo>
+          <Campo label={tr('Telefone')}><Input value={data.telefone} onChange={e => set('telefone', maskPhone(e.target.value))} placeholder="(00) 00000-0000" /></Campo>
+          <Campo label={tr('E-mail')}><Input type="email" value={data.email} onChange={e => set('email', e.target.value)} placeholder={tr('contato@empresa.com')} /></Campo>
+        </Grade>
+      </Cartao>
 
-      <div className={styles.sectionDivider}><Calendar size={12} /> {tr('Endereço')}</div>
-
-      <div className={styles.grid3}>
-        <div>
-          <label className={styles.fieldLabel}>{tr('CEP')}</label>
-          <div className={styles.inputWithSpinner}>
-            <Input value={data.cep} onChange={e => handleCEP(e.target.value)} placeholder="00000-000" />
-            {cepLoading && <Loader2 size={13} className={[styles.spinInline, styles.inputSpinner].join(' ')} />}
-          </div>
-        </div>
-        <FormField label={tr('País')}><Input value={data.pais} onChange={e => set('pais', e.target.value)} /></FormField>
-        <FormField label={tr('Estado')}><Input value={data.estado} onChange={e => set('estado', e.target.value)} /></FormField>
-      </div>
-      <div className={styles.grid2}>
-        <FormField label={tr('Município')}><Input value={data.municipio} onChange={e => set('municipio', e.target.value)} /></FormField>
-        <FormField label={tr('Bairro')}><Input value={data.bairro} onChange={e => set('bairro', e.target.value)} /></FormField>
-      </div>
-      <div className={styles.grid3}>
-        <div className={styles.spanTwo}>
-          <FormField label={tr('Endereço')}><Input value={data.endereco} onChange={e => set('endereco', e.target.value)} placeholder={tr('Rua / Av.')} /></FormField>
-        </div>
-        <FormField label={tr('Número')}><Input value={data.numero} onChange={e => set('numero', e.target.value)} placeholder="0" /></FormField>
-      </div>
-      <FormField label={tr('Complemento')}>
-        <Input value={data.complemento} onChange={e => set('complemento', e.target.value)} placeholder={tr('Sala, Bloco...')} />
-      </FormField>
-    </div>
+      <Titulo>{tr('Endereço')}</Titulo>
+      <Cartao>
+        <Grade>
+          <Campo label="CEP" nota={cepLoading ? tr('Carregando...') : null}><Input value={data.cep} onChange={e => handleCEP(e.target.value)} placeholder="00000-000" /></Campo>
+          <Campo span="2" label={tr('Endereço')}><Input value={data.endereco} onChange={e => set('endereco', e.target.value)} placeholder={tr('Rua / Av.')} /></Campo>
+          <Campo label={tr('Número')}><Input value={data.numero} onChange={e => set('numero', e.target.value)} placeholder="0" /></Campo>
+          <Campo label={tr('Bairro')}><Input value={data.bairro} onChange={e => set('bairro', e.target.value)} /></Campo>
+          <Campo label={tr('Município')}><Input value={data.municipio} onChange={e => set('municipio', e.target.value)} /></Campo>
+          <Campo label={tr('Estado')}><Input value={data.estado} onChange={e => set('estado', e.target.value)} /></Campo>
+          <Campo label={tr('País')}><Input value={data.pais} onChange={e => set('pais', e.target.value)} /></Campo>
+          <Campo label={tr('Complemento')}><Input value={data.complemento} onChange={e => set('complemento', e.target.value)} placeholder={tr('Sala, Bloco...')} /></Campo>
+        </Grade>
+      </Cartao>
+    </Pilha>
   );
 }
 
@@ -1873,8 +1619,6 @@ export default function RegistersPage() {
   // Dependente entra por um editor, como o veículo: "+ Dependente" abre o
   // formulário e só o "Confirmar" joga a pessoa na lista.
   // { index: null } = dependente novo; index n = editando o n-ésimo.
-  const [depEdit, setDepEdit] = useState(null);
-  const [depErr,  setDepErr]  = useState(false);
 
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => {
@@ -1888,10 +1632,6 @@ export default function RegistersPage() {
   const [showEdit,       setShowEdit]       = useState(false);
   const [detailItem,     setDetailItem]     = useState(null);
   const [detailType,     setDetailType]     = useState('pessoa');
-
-  // menu do botão de filtro (ao lado da busca)
-  const [statusMenu,  setStatusMenu]  = useState(false);
-  const statusMenuRef = useRef(null);
 
   // painel geral, exibido enquanto nenhum cadastro está selecionado
   const [stats,        setStats]        = useState(null);
@@ -1937,10 +1677,7 @@ export default function RegistersPage() {
   const [empSearchLoading, setEmpSearchLoading] = useState(false);
   const empSearchDebounce = useRef(null);
 
-  // novo dependente (criar + vincular)
-  const [showNewDep,      setShowNewDep]      = useState(false);
-  const [newDepData,   setNewDepData]   = useState(blankPessoa());
-  const [savingNewDep, setSavingNewDep] = useState(false);
+  const [pedir, balaoDecisao] = useDecisao();
 
   const showNotif = (msg, type = 'success') => {
     setNotification({ message: msg, type });
@@ -2056,19 +1793,6 @@ export default function RegistersPage() {
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
 
-  // Fecha o menu de filtro ao clicar fora ou apertar Esc.
-  useEffect(() => {
-    if (!statusMenu) return;
-    const onDown = e => { if (statusMenuRef.current && !statusMenuRef.current.contains(e.target)) setStatusMenu(false); };
-    const onKey  = e => { if (e.key === 'Escape') setStatusMenu(false); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [statusMenu]);
-
   useEffect(() => {
     clearTimeout(searchDebounce.current);
     if (searchTerm.length >= 3) {
@@ -2150,30 +1874,12 @@ export default function RegistersPage() {
     fetchData(searchTerm, filterMode, page);
   };
 
-  const handleSaveNewDep = async () => {
-    if (!newDepData.nome || !newDepData.cpf) {
-      showNotif(tr('Preencha ao menos nome e CPF do dependente.'), 'error'); return;
-    }
-    setSavingNewDep(true);
-    try {
-      const res = await cadastroApi.criarPessoa({
-        pessoas: [buildPessoaBody(newDepData, { titular: null })],
-        empresas: [],
-      });
-      const novaId = res?.pessoas?.[0]?.id ?? res?.[0]?.id;
-      if (novaId) {
-        await cadastroApi.vincularTitular({ titular: { id: detailItem.id }, acompanhante: { id: novaId }, vinculo: true });
-      }
-      showNotif(tr('Dependente cadastrado e vinculado!'));
-      setShowNewDep(false);
-      setNewDepData(blankPessoa());
-      await refreshDetailPessoa();
-    } catch (e) { showNotif(e.message || tr('Erro ao cadastrar dependente.'), 'error'); }
-    finally { setSavingNewDep(false); }
-  };
-
-  const handleVincularDependente = async (pessoaId, nome) => {
-    if (!window.confirm(tr('Vincular {{v0}} como dependente de {{v1}}?', { v0: nome || tr('esta pessoa'), v1: detailItem.nome || tr('este hóspede') }))) return;
+  const handleVincularDependente = (pessoaId, nome, alvo) => pedir(alvo, {
+    mensagem: tr('Vincular {{v0}} como dependente de {{v1}}?', { v0: nome || tr('esta pessoa'), v1: detailItem.nome || tr('este hóspede') }),
+    confirmar: tr('Vincular'),
+    onConfirm: () => vincularDependente(pessoaId),
+  });
+  const vincularDependente = async (pessoaId) => {
     try {
       await cadastroApi.vincularTitular({ titular: { id: detailItem.id }, acompanhante: { id: pessoaId }, vinculo: true });
       showNotif(tr('Dependente vinculado!'));
@@ -2182,8 +1888,12 @@ export default function RegistersPage() {
     } catch (e) { showNotif(e.message || tr('Erro ao vincular.'), 'error'); }
   };
 
-  const handleDesvincularDependente = async pessoaId => {
-    if (!window.confirm(tr('Tem certeza que deseja desvincular este dependente?'))) return;
+  const handleDesvincularDependente = (pessoaId, alvo) => pedir(alvo, {
+    mensagem: tr('Tem certeza que deseja desvincular este dependente?'),
+    confirmar: tr('Desvincular'), perigo: true,
+    onConfirm: () => desvincularDependente(pessoaId),
+  });
+  const desvincularDependente = async pessoaId => {
     try {
       await cadastroApi.vincularTitular({ titular: { id: detailItem.id }, acompanhante: { id: pessoaId }, vinculo: false });
       showNotif(tr('Dependente desvinculado!'));
@@ -2191,8 +1901,12 @@ export default function RegistersPage() {
     } catch (e) { showNotif(e.message || tr('Erro ao desvincular.'), 'error'); }
   };
 
-  const handleVincularEmpresa = async (empresaId, nome) => {
-    if (!window.confirm(tr('Vincular {{v0}} à empresa {{v1}}?', { v0: detailItem.nome || tr('este hóspede'), v1: nome || tr('selecionada') }))) return;
+  const handleVincularEmpresa = (empresaId, nome, alvo) => pedir(alvo, {
+    mensagem: tr('Vincular {{v0}} à empresa {{v1}}?', { v0: detailItem.nome || tr('este hóspede'), v1: nome || tr('selecionada') }),
+    confirmar: tr('Vincular'),
+    onConfirm: () => vincularEmpresa(empresaId),
+  });
+  const vincularEmpresa = async (empresaId) => {
     try {
       await cadastroApi.vincularPessoa({ empresa: { id: empresaId }, pessoa: { id: detailItem.id }, ativo: true });
       showNotif(tr('Empresa vinculada!'));
@@ -2201,8 +1915,12 @@ export default function RegistersPage() {
     } catch (e) { showNotif(e.message || tr('Erro ao vincular empresa.'), 'error'); }
   };
 
-  const handleDesvincularEmpresa = async empresaId => {
-    if (!window.confirm(tr('Tem certeza que deseja desvincular esta empresa?'))) return;
+  const handleDesvincularEmpresa = (empresaId, alvo) => pedir(alvo, {
+    mensagem: tr('Tem certeza que deseja desvincular esta empresa?'),
+    confirmar: tr('Desvincular'), perigo: true,
+    onConfirm: () => desvincularEmpresa(empresaId),
+  });
+  const desvincularEmpresa = async empresaId => {
     try {
       await cadastroApi.vincularPessoa({ empresa: { id: empresaId }, pessoa: { id: detailItem.id }, ativo: false });
       showNotif(tr('Empresa desvinculada!'));
@@ -2224,56 +1942,15 @@ export default function RegistersPage() {
     setPage(0); fetchData(searchTerm, filterMode, 0);
   };
 
-  const abrirDependente = (i = null) => {
-    setDepErr(false);
-    setDepEdit({ index: i, value: i == null ? blankPessoa() : { ...dependentes[i] } });
-  };
-
-  const cancelarDependente = () => { setDepEdit(null); setDepErr(false); };
-
-  const setDepEditData = (val) =>
-    setDepEdit(prev => ({ ...prev, value: typeof val === 'function' ? val(prev.value) : val }));
-
-  const confirmarDependente = () => {
-    const d = depEdit.value;
-    const cpfRaw = unmask(d.cpf ?? '');
-    if (!d.nome || !d.dataNascimento || !cpfRaw) {
-      setDepErr(true);
-      showNotif(tr('Preencha CPF, nome e data de nascimento do dependente.'), 'error');
-      return;
-    }
-    if (cpfRaw.length !== 11 || !validarCPF(cpfRaw)) {
-      setDepErr(true);
-      showNotif(tr('CPF do dependente inválido.'), 'error');
-      return;
-    }
-    // quem não herda do titular precisa dos próprios contato e endereço
-    if (d.usarDadosTitular === false && (!d.telefone || !d.cep)) {
-      setDepErr(true);
-      showNotif(tr('Preencha telefone e CEP do dependente.'), 'error');
-      return;
-    }
-    // o mesmo CPF não pode aparecer duas vezes no cadastro
-    const jaUsados = [
-      unmask(titular.cpf ?? ''),
-      ...dependentes.filter((_, j) => j !== depEdit.index).map(x => unmask(x.cpf ?? '')),
-    ].filter(Boolean);
-    if (jaUsados.includes(cpfRaw)) {
-      showNotif(tr('Esse CPF já está neste cadastro.'), 'error');
-      return;
-    }
-    setDependentes(prev => depEdit.index == null
-      ? [...prev, d]
-      : prev.map((x, j) => (j === depEdit.index ? d : x)));
-    setDepEdit(null); setDepErr(false);
-  };
-
-  const handleRemoveDependente = i => {
+  const handleRemoveDependente = (i, alvo) => {
     const nome = dependentes[i]?.nome;
-    if (!window.confirm(tr('Tem certeza que deseja remover {{v0}}?', { v0: nome ? tr('o dependente {{nome}}', { nome }) : tr('este dependente') }))) return;
-    setDependentes(prev => prev.filter((_, j) => j !== i));
-    // editando justamente esse: o editor fecha junto
-    setDepEdit(prev => (prev && prev.index === i ? null : prev));
+    pedir(alvo, {
+      mensagem: tr('Tem certeza que deseja remover {{v0}}?', { v0: nome ? tr('o dependente {{nome}}', { nome }) : tr('este dependente') }),
+      confirmar: tr('Remover'), perigo: true,
+      onConfirm: () => {
+        setDependentes(prev => prev.filter((_, j) => j !== i));
+      },
+    });
   };
 
   const handlePreviewPessoa = () => {
@@ -2281,10 +1958,6 @@ export default function RegistersPage() {
     // agora perderia o que foi digitado.
     if (titular.veiculoEdit) {
       showNotif(tr('Confirme ou cancele o veículo em edição.'), 'error');
-      return;
-    }
-    if (depEdit) {
-      showNotif(tr('Confirme ou cancele o dependente em edição.'), 'error');
       return;
     }
     if (!titular.nome || !titular.cpf || !titular.dataNascimento || !titular.telefone || !titular.cep) {
@@ -2303,6 +1976,12 @@ export default function RegistersPage() {
       if (!dep.nome || !dep.cpf || !dep.dataNascimento) {
         setShowErrors(true);
         showNotif(tr('Preencha os campos obrigatórios do dependente {{v0}} (*).', { v0: i + 1 }), 'error');
+        return;
+      }
+      const cpfDep = unmask(dep.cpf ?? '');
+      if (cpfDep.length !== 11 || !validarCPF(cpfDep)) {
+        setShowErrors(true);
+        showNotif(tr('CPF do dependente inválido.'), 'error');
         return;
       }
       // quem não herda do titular precisa dos próprios contato e endereço
@@ -2460,10 +2139,16 @@ export default function RegistersPage() {
     finally { setIsSubmitting(false); }
   };
 
-  const handleToggleStatus = async () => {
+  const handleToggleStatus = (alvo) => {
+    if (detailItem.status === 'BLOQUEADO') { alternarStatus(); return; }
+    pedir(alvo, {
+      mensagem: tr('Tem certeza que deseja bloquear o cadastro de {{v0}}?', { v0: detailItem.nome || 'este hóspede' }),
+      confirmar: tr('Bloquear'), perigo: true,
+      onConfirm: alternarStatus,
+    });
+  };
+  const alternarStatus = async () => {
     const novoStatus = detailItem.status === 'BLOQUEADO' ? 'ATIVO' : 'BLOQUEADO';
-    if (novoStatus === 'BLOQUEADO'
-      && !window.confirm(tr('Tem certeza que deseja bloquear o cadastro de {{v0}}?', { v0: detailItem.nome || 'este hóspede' }))) return;
     setIsSubmitting(true);
     try {
       await cadastroApi.atualizarPessoa({ id: detailItem.id, ...buildPessoaBody(detailItem, { status: novoStatus }) });
@@ -2474,7 +2159,7 @@ export default function RegistersPage() {
     finally { setIsSubmitting(false); }
   };
 
-  const openDetail = (item) => {
+  const openDetail = (item, alvo) => {
     // um cadastro aberto na direita sai da frente; se já tinha algo digitado, pergunta antes
     if (formAtivo) {
       const pessoaDigitada = [titular.nome, titular.cpf, titular.telefone, titular.email, titular.rg,
@@ -2487,15 +2172,23 @@ export default function RegistersPage() {
       const msg = formAtivo === 'pessoa-edit' || (formAtivo === 'empresa' && editMode)
         ? tr('Deseja descartar as alterações em andamento?')
         : tr('Deseja descartar o cadastro em andamento?');
-      if (sujo && !window.confirm(msg)) return;
+      if (sujo) {
+        pedir(alvo, { mensagem: msg, confirmar: tr('Descartar'), perigo: true, onConfirm: () => { descartarForm(); abrirDetalhe(item); } });
+        return;
+      }
+      descartarForm();
+    }
+    abrirDetalhe(item);
+  };
+  const descartarForm = () => {
       setShowAddPessoa(false); setShowErrors(false); setConfirmStep(false);
       setTitular(blankPessoa()); setDependentes([]);
-      setDepEdit(null); setDepErr(false);
       setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]);
       setTemVeiculo(false); setTemDependentes(false); setTemEmpresa(false);
       setShowEdit(false);
       setShowAddEmpresa(false); setEditMode(false); setEmpresa(blankEmpresa());
-    }
+  };
+  const abrirDetalhe = (item) => {
     setDetailItem(item);
     setDetailType(item._type === 'empresa' ? 'empresa' : 'pessoa');
     setAbaFicha('dados');
@@ -2524,8 +2217,12 @@ export default function RegistersPage() {
     } catch (e) { showNotif(e.message || tr('Erro ao vincular.'), 'error'); }
   };
 
-  const handleDesvincular = async pessoaId => {
-    if (!window.confirm(tr('Tem certeza que deseja desvincular esta pessoa?'))) return;
+  const handleDesvincular = (pessoaId, alvo) => pedir(alvo, {
+    mensagem: tr('Tem certeza que deseja desvincular esta pessoa?'),
+    confirmar: tr('Desvincular'), perigo: true,
+    onConfirm: () => desvincular(pessoaId),
+  });
+  const desvincular = async pessoaId => {
     try {
       await cadastroApi.vincularPessoa({ empresa: { id: detailItem.id }, pessoa: { id: pessoaId }, ativo: false });
       showNotif(tr('Pessoa desvinculada!'));
@@ -2561,7 +2258,6 @@ export default function RegistersPage() {
     { id: 'bloqueados', label: tr('Bloqueados') },
   ];
   const isEmpresasTab = filterMode === 'empresas';
-  const filtroAtual = statusFilters.find(f => f.id === filterMode) ?? statusFilters[0];
   // quantidade de cada status, mostrada entre parênteses no menu do filtro
   const qtdFiltro = { todos: stats?.pessoas ?? 0, hospedados: stats?.hospedados ?? 0, bloqueados: stats?.bloqueados ?? 0 };
 
@@ -2615,8 +2311,8 @@ export default function RegistersPage() {
 
   const toggleTemDependentes = (on) => {
     setTemDependentes(on);
-    if (on) { if (dependentes.length === 0) abrirDependente(); }
-    else { setDependentes([]); setDepEdit(null); setDepErr(false); }
+    if (on) { if (dependentes.length === 0) setDependentes([blankPessoa()]); }
+    else { setDependentes([]); }
   };
 
   const toggleTemEmpresa = (on) => {
@@ -2624,1002 +2320,415 @@ export default function RegistersPage() {
     if (!on) { setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]); }
   };
 
-  const cancelAddPessoa = () => {
+  const cancelAddPessoa = (alvo) => {
     const temDados = titular.nome || titular.cpf || dependentes.length > 0;
-    if (temDados && !window.confirm(tr('Deseja descartar o cadastro em andamento?'))) return;
+    if (temDados) {
+      pedir(alvo, { mensagem: tr('Deseja descartar o cadastro em andamento?'), confirmar: tr('Descartar'), perigo: true, onConfirm: encerrarCadastro });
+      return;
+    }
+    encerrarCadastro();
+  };
+  const encerrarCadastro = () => {
     setShowAddPessoa(false); setShowErrors(false);
     setConfirmStep(false);
     setTitular(blankPessoa()); setDependentes([]);
-    setDepEdit(null); setDepErr(false);
     setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]);
     setTemVeiculo(false); setTemDependentes(false); setTemEmpresa(false);
   };
 
-  // Corpo do cadastro de hóspede: a etapa de confirmação ou o formulário com
-  // a barra lateral de pessoas. Antes era o conteúdo do modal.
+  // Corpo do cadastro de hóspede: a etapa de confirmação ou o formulário.
   const addPessoaBody = (
-        confirmStep ? (
-          <div className={styles.confirmWrap}>
-            {/*<p className={styles.confirmTitle}>Revise as pessoas que serão cadastradas:</p>*/}
-            <div className={styles.cfBox}>
-              <ConfirmPessoa pessoa={titular} empresa={linkEmpresa} empresaNome={empresaLabel(linkEmpresa)} />
-              {dependentes.map((d, i) => (
-                <ConfirmPessoa key={i} pessoa={d} dependente usaTitular={d.usarDadosTitular !== false} />
-              ))}
-            </div>
-            <div className={styles.formFoot}>
-              <Button className={styles.btnSolid} onClick={() => setConfirmStep(false)}>{tr('Voltar')}</Button>
-              <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                onClick={doSavePessoa} disabled={isSubmitting}>
-                {isSubmitting ? <><Loader2 size={13} className={styles.spinInline} /> {tr('Salvando...')}</> : tr('Confirmar e salvar')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-        <div className={styles.regLayout}>
-          <div className={styles.regFormArea}>
-            <PessoaForm
-              key="reg-titular"
-              data={titular} onChange={setTitular}
-              onFetchCEP={fetchCEP} onCheckCPF={checkCPF}
-              showErrors={showErrors}
-              mostrarVeiculos={temVeiculo}
-              opcoes={
-                /* ── O que mais entra neste cadastro ── */
-                <div className={styles.opcoesBlock}>
-                  <label className={styles.opcaoRow}>
-                    <input type="checkbox" checked={temVeiculo} onChange={e => toggleTemVeiculo(e.target.checked)} />
-                    <Car size={13} /> <span>{tr('Possui veículo')}</span>
-                  </label>
-                  <label className={styles.opcaoRow}>
-                    <input type="checkbox" checked={temDependentes} onChange={e => toggleTemDependentes(e.target.checked)} />
-                    <Users size={13} /> <span>{tr('Possui acompanhantes')}</span>
-                  </label>
-                  <label className={styles.opcaoRow}>
-                    <input type="checkbox" checked={temEmpresa} onChange={e => toggleTemEmpresa(e.target.checked)} />
-                    <Building2 size={13} /> <span>{tr('Vínculo com empresa registrada')}</span>
-                  </label>
-                </div>
-              }
-            />
+    confirmStep ? (
+      <Pilha>
+        <ConfirmPessoa pessoa={titular} empresa={linkEmpresa} empresaNome={empresaLabel(linkEmpresa)} />
+        {dependentes.map((d, i) => (
+          <ConfirmPessoa key={i} pessoa={d} dependente usaTitular={d.usarDadosTitular !== false} />
+        ))}
+      </Pilha>
+    ) : (
+      <Pilha>
+        <PessoaForm
+          key="reg-titular"
+          data={titular} onChange={setTitular}
+          onFetchCEP={fetchCEP} onCheckCPF={checkCPF}
+          showErrors={showErrors}
+          mostrarVeiculos={temVeiculo}
+          opcoes={
+            <Cartao>
+              <Par colunas={3}>
+              <Marcar label={tr('Possui veículo')} checked={temVeiculo} onChange={toggleTemVeiculo} />
+              <Marcar label={tr('Possui acompanhantes')} checked={temDependentes} onChange={toggleTemDependentes} />
+              <Marcar label={tr('Vínculo com empresa registrada')} checked={temEmpresa} onChange={toggleTemEmpresa} />
+            </Par>
+            </Cartao>
+          }
+        />
 
-            {/* ── Dependentes ── */}
-            {temDependentes && (
-              <>
-                {/* linha só no cadastro do primeiro dependente */}
-                {dependentes.length === 0 && <hr className={styles.optSep} />}
-                {/* os já confirmados, em tabela — mesma leitura do histórico */}
-                {dependentes.length > 0 && (
-                  <div className={styles.hScroll}>
-                    <table className={[styles.hTable, styles.optTable].join(' ')}>
-                      <thead><tr>
-                        <th>{tr('Dependente')}</th><th>{tr('CPF')}</th><th>{tr('Nascimento')}</th><th>{tr('Parentesco')}</th>
-                        {/* só aparece se algum dependente tem contato e endereço próprios */}
-                        {dependentes.some(d => d.usarDadosTitular === false) && <th>{tr('Contato e endereço')}</th>}
-                        <th aria-label={tr('Ações')} />
-                      </tr></thead>
-                      <tbody>
-                        {dependentes.map((dep, i) => (
-                          <tr key={i} className={depEdit?.index === i ? styles.trEditando : ''}>
-                            <td>
-                              <span className={styles.hQuarto}>
-                                <AvatarCircle sexo={dep.sexo} size={24} />
-                                {dep.nome || tr('Dependente {{v0}}', { v0: i + 1 })}
-                              </span>
-                            </td>
-                            <td>{maskCPF(dep.cpf) || '—'}</td>
-                            <td>{nascLabel(dep.dataNascimento)}</td>
-                            <td>{parentescoLabel(dep.parentesco)}</td>
-                            {dependentes.some(d => d.usarDadosTitular === false) && (
-                              <td>
-                                {dep.usarDadosTitular === false && <span className={styles.optTag}>{tr('Próprios')}</span>}
-                              </td>
-                            )}
-                            <td>
-                              <span className={[styles.tdAcoes, styles.acoesSemBorda].join(' ')}>
-                                <button type="button" className={styles.btnEdit} onClick={() => abrirDependente(i)}
-                                  title={tr('Editar dependente')}><Pencil size={12} /></button>
-                                <button type="button" className={styles.btnRemove} onClick={() => handleRemoveDependente(i)}
-                                  title={tr('Remover dependente')}><X size={12} /></button>
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+        {temDependentes && (<>
+          {dependentes.map((dep, i) => (
+            <Pilha key={i}>
+              <DependenteForm
+                index={i}
+                onRemover={(e) => handleRemoveDependente(i, e)}
+                data={dep}
+                onChange={(fn) => setDependentes(prev => prev.map((x, k) => (k === i ? (typeof fn === 'function' ? fn(x) : fn) : x)))}
+                titular={titular}
+                onFetchCEP={fetchCEP}
+                onCheckCPF={checkCPF}
+                showErrors={showErrors}
+              />
+            </Pilha>
+          ))}
+          <div className={styles.acoesFim}><Botao onClick={() => setDependentes(prev => [...prev, blankPessoa()])}><Plus size={14} /> {tr('Dependente')}</Botao></div>
+        </>)}
 
-                {/* o editor, aberto pelo "+ Dependente" ou pelo lápis */}
-                {depEdit && (
-                  <>
-                    <DependenteForm
-                      key={`dep-edit-${depEdit.index ?? 'novo'}`}
-                      index={depEdit.index}
-                      data={depEdit.value}
-                      onChange={setDepEditData}
-                      titular={titular}
-                      onFetchCEP={fetchCEP}
-                      onCheckCPF={checkCPF}
-                      showErrors={depErr}
-                    />
-                    <div className={styles.editorFoot}>
-                      <button type="button" className={styles.optAdd} onClick={confirmarDependente}>
-                        <Check size={13} /> {tr('Confirmar dependente')}
-                      </button>
-                      <button type="button" className={styles.btnGhost} onClick={cancelarDependente}>{tr('Cancelar')}</button>
-                    </div>
-                  </>
-                )}
-
-                {!depEdit && (
-                  <button type="button" className={styles.optAdd} style={{ marginTop: 12 }} onClick={() => abrirDependente()}>
-                    <Plus size={13} /> {tr('Dependente')}
-                  </button>
-                )}
-              </>
+        {temEmpresa && (<>
+          <Titulo>{tr('Empresa')}</Titulo>
+          {linkEmpresa ? (
+            <Cartao>
+              <Registro titulo={empresaLabel(linkEmpresa)} valor={maskCNPJ(linkEmpresa.cnpj ?? '')}
+                acao={<Redondo onClick={() => setLinkEmpresa(null)} title={tr('Desvincular empresa')} aria-label={tr('Desvincular empresa')}><Trash2 size={15} /></Redondo>} />
+            </Cartao>
+          ) : (<>
+            <Busca value={linkSearch} onChange={setLinkSearch} carregando={linkLoading} placeholder={tr('Buscar por nome ou CNPJ (mín. 3 caracteres)...')} />
+            {linkResults.length > 0 && (
+              <Cartao>
+                {linkResults.map(e => (
+                  <Item key={e.id} inicio={<Building2 size={18} />} titulo={empresaLabel(e)} sub={maskCNPJ(e.cnpj ?? '')}
+                    onClick={() => { setLinkEmpresa(e); setLinkSearch(''); setLinkResults([]); }} />
+                ))}
+              </Cartao>
             )}
-
-            {/* ── Empresa vinculada ──
-                A busca acontece aqui mesmo: escolher na lista de resultados já
-                vincula, sem abrir modal. */}
-            {temEmpresa && (
-              <>
-                {linkEmpresa ? (
-                  <div className={[styles.hScroll, styles.empresaBloco].join(' ')}>
-                    <table className={[styles.hTable, styles.optTable].join(' ')}>
-                      <thead><tr>
-                        <th>{tr('Empresa')}</th><th>{tr('CNPJ')}</th>
-                        <th aria-label={tr('Ações')} />
-                      </tr></thead>
-                      <tbody>
-                        <tr>
-                          <td>
-                            <span className={styles.hQuarto}>
-                              <Building2 size={14} className={styles.iconViolet} />
-                              {empresaLabel(linkEmpresa)}
-                            </span>
-                          </td>
-                          <td>{maskCNPJ(linkEmpresa.cnpj ?? '') || '—'}</td>
-                          <td>
-                            <span className={[styles.tdAcoes, styles.acoesSemBorda].join(' ')}>
-                              <button type="button" className={styles.btnRemove}
-                                onClick={() => setLinkEmpresa(null)} title={tr('Desvincular empresa')}><X size={12} /></button>
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <div className={[styles.optItem, styles.empresaSearch, styles.empresaBloco].join(' ')}>
-                    <div className={styles.searchWrap}>
-                      <Search size={13} className={styles.searchIcon} />
-                      <Input
-                        value={linkSearch}
-                        onChange={e => setLinkSearch(e.target.value)}
-                        placeholder={tr('Buscar por nome ou CNPJ (mín. 3 caracteres)...')}
-                        className={styles.searchInput}
-                      />
-                      {linkLoading && <Loader2 size={13} className={[styles.spinInline, styles.searchSpinner].join(' ')} />}
-                    </div>
-                    {linkResults.length > 0 && (
-                      <div className={[styles.linkDropdown, styles.linkListbox].join(' ')} role="listbox">
-                        {linkResults.map(e => (
-                          <button key={e.id} type="button" role="option" className={styles.linkDropdownItem}
-                            onClick={() => { setLinkEmpresa(e); setLinkSearch(''); setLinkResults([]); }}>
-                            <Building2 size={12} className={styles.iconViolet} />
-                            <span className={styles.nome}>{empresaLabel(e)}</span>
-                            <span className={styles.mono}>{maskCNPJ(e.cnpj ?? '')}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* ── Fim do cadastro ── */}
-            <div className={styles.formFoot}>
-              <Button className={styles.btnSolid}
-                onClick={() => setTitular(blankPessoa())}>{tr('Limpar')}</Button>
-              <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                onClick={handlePreviewPessoa}>{tr('Próximo')}</Button>
-            </div>
-          </div>
-        </div>
-        )
+          </>)}
+        </>)}
+      </Pilha>
+    )
   );
 
+  const fecharEmpresa = () => { setShowAddEmpresa(false); setEditMode(false); setEmpresa(blankEmpresa()); };
+  const abrirCadastro = () => {
+    if (!detailItem && !editMode && !showEdit && (isEmpresasTab ? formAtivo === 'empresa' : formAtivo === 'pessoa-nova')) return;
+    if (isEmpresasTab) { setEmpresa(blankEmpresa()); setEditMode(false); setShowAddEmpresa(true); return; }
+    setTitular(blankPessoa()); setDependentes([]);
+    setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]);
+    setShowErrors(false);
+    setTemVeiculo(false); setTemDependentes(false); setTemEmpresa(false);
+    setShowAddPessoa(true);
+  };
+  const statusTag = (status, feminino) => (
+    status === 'BLOQUEADO' ? <Etiqueta tom="vermelho">{feminino ? tr('Bloqueada') : tr('Bloqueado')}</Etiqueta>
+      : status === 'HOSPEDADO' ? <Etiqueta>{tr('Hospedado')}</Etiqueta> : null
+  );
+  const contatos = (d) => (<>
+    {d.telefone && <Redondo href={`https://wa.me/55${unmask(d.telefone)}`} target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="WhatsApp"><img src={iconWhatsapp} alt="" width={18} height={18} /></Redondo>}
+    {d.email && <Redondo href={`mailto:${d.email}`} title={tr('Enviar e-mail')} aria-label={tr('Enviar e-mail')}><img src={iconGmail} alt="" width={18} height={18} /></Redondo>}
+  </>);
+  const endereco = (d) => [[d.endereco, d.numero].filter(Boolean).join(', '), d.bairro].filter(Boolean).join(' — ');
+  const cidade = (d) => [d.municipio, d.estado].filter(Boolean).join(' — ');
+  const voltarDetalhe = isDesktop ? undefined : closeDetail;
+  const fecharDetalhe = isDesktop ? closeDetail : undefined;
+
+  const painelDetalhe = () => {
+    if (formAtivo === 'pessoa-nova') return (
+      <Painel>
+        <Topo titulo={confirmStep ? tr('Revisar dados') : tr('Novo hóspede')}
+          onVoltar={formMode && !isDesktop ? (e) => cancelAddPessoa(e) : undefined}
+          onFechar={formMode && isDesktop ? (e) => cancelAddPessoa(e) : undefined} />
+        <Miolo>{addPessoaBody}</Miolo>
+        <Rodape>
+          {confirmStep ? (<>
+            <Botao onClick={() => setConfirmStep(false)}>{tr('Voltar')}</Botao>
+            <Botao variante="primario" carregando={isSubmitting} onClick={doSavePessoa}>{tr('Confirmar e salvar')}</Botao>
+          </>) : (<>
+            <Botao onClick={() => setTitular(blankPessoa())}>{tr('Limpar')}</Botao>
+            <Botao variante="primario" onClick={handlePreviewPessoa}>{tr('Próximo')}</Botao>
+          </>)}
+        </Rodape>
+      </Painel>
+    );
+    if (formAtivo === 'pessoa-edit') return (
+      <Painel>
+        <Topo titulo={tr('Editar hóspede')} onFechar={() => setShowEdit(false)} />
+        <Miolo><PessoaForm data={editPessoa} onChange={setEditPessoa} onFetchCEP={fetchCEP} onCheckCPF={checkCPF} /></Miolo>
+        <Rodape>
+          <Botao onClick={() => setEditPessoa(blankPessoa())}>{tr('Limpar')}</Botao>
+          <Botao variante="primario" carregando={isSubmitting} onClick={handleSaveEditPessoa}>{tr('Salvar')}</Botao>
+        </Rodape>
+      </Painel>
+    );
+    if (formAtivo === 'empresa') return (
+      <Painel>
+        <Topo titulo={editMode ? tr('Editar empresa') : tr('Nova empresa')} onFechar={formMode ? fecharEmpresa : undefined} />
+        <Miolo><EmpresaForm data={empresa} onChange={setEmpresa} onFetchCNPJ={fetchCNPJ} onFetchCEP={fetchCEP} editMode={editMode} /></Miolo>
+        <Rodape>
+          <Botao onClick={() => setEmpresa(blankEmpresa())}>{tr('Limpar')}</Botao>
+          <Botao variante="primario" carregando={isSubmitting} onClick={handleSaveEmpresa}>{tr('Salvar')}</Botao>
+        </Rodape>
+      </Painel>
+    );
+    if (!detailItem) return null;
+    const d = detailItem;
+
+    if (detailType === 'pessoa') {
+      const abas = [
+        ['dados', tr('Dados')],
+        ...(d.titularId == null ? [['dependentes', tr('Dependentes')]] : []),
+        ['empresa', tr('Empresa')],
+        ['veiculos', tr('Veículos')],
+        ...(canHistorico ? [['historico', tr('Histórico')]] : []),
+      ];
+      return (
+        <Painel>
+          <Topo onVoltar={voltarDetalhe} onFechar={fecharDetalhe}>
+            <Abas itens={abas} aba={abaFicha} onAba={setAbaFicha} rotulo={tr('Seções do cadastro')} />
+          </Topo>
+          <Miolo>
+            <Pessoa nome={d.nome ?? '—'}
+              detalhes={[
+                d.titularNome ? `${tr('Dep. de')} ${d.titularNome}` : null,
+                `${d.funcionario?.nome ? tr('Registrado por {{nome}}', { nome: d.funcionario.nome }) : tr('Autocadastro feito')}${horaRegistro ? tr(' às {{horaRegistro}}', { horaRegistro }) : ''}`,
+              ]}>
+              {contatos(d)}
+            </Pessoa>
+
+            {abaFicha === 'dependentes' && d.titularId == null ? (<>
+              <Busca value={depSearch} onChange={setDepSearch} carregando={depSearchLoading} placeholder={tr('Buscar pessoa para vincular como dependente...')} />
+              {depSearchResults.length > 0 && (
+                <Cartao>
+                  {depSearchResults.map(p => {
+                    const ja = dependentesList.some(a => a.id === p.id) || p.id === d.id;
+                    return (
+                      <Item key={p.id} disabled={ja} titulo={p.nome} sub={maskCPF(p.cpf ?? '')}
+                        fim={<Etiqueta tom={ja ? 'cinza' : 'azul'}>{ja ? tr('Já vinculado') : tr('Vincular')}</Etiqueta>}
+                        onClick={(e) => handleVincularDependente(p.id, p.nome, e)} />
+                    );
+                  })}
+                </Cartao>
+              )}
+              {dependentesList.length === 0 ? <Vazio>{tr('Sem dependentes vinculados.')}</Vazio> : (
+                <Cartao>
+                  {dependentesList.map(dep => (
+                    <Item key={dep.id} titulo={dep.nome}
+                      sub={[maskCPF(dep.cpf ?? ''), dep.status].filter(Boolean).join(' · ')}
+                      onClick={(e) => openDetail({ ...dep, _type: 'pessoa' }, e)}
+                      acao={<Redondo onClick={(e) => handleDesvincularDependente(dep.id, e)} title={tr('Desvincular')} aria-label={tr('Desvincular dependente')}><Trash2 size={15} /></Redondo>} />
+                  ))}
+                </Cartao>
+              )}
+            </>) : abaFicha === 'historico' && canHistorico ? (
+              <HistoricoCard tipo="pessoa" id={d.id} embutido />
+            ) : abaFicha === 'empresa' ? (<>
+              <Busca value={empSearch} onChange={setEmpSearch} carregando={empSearchLoading} placeholder={tr('Buscar empresa para vincular...')} />
+              {empSearchResults.length > 0 && (
+                <Cartao>
+                  {empSearchResults.map(emp => {
+                    const ja = empresasList.some(ev => ev.id === emp.id);
+                    return (
+                      <Item key={emp.id} disabled={ja} inicio={<Building2 size={18} />} titulo={empresaLabel(emp)} sub={maskCNPJ(emp.cnpj ?? '')}
+                        fim={<Etiqueta tom={ja ? 'cinza' : 'azul'}>{ja ? tr('Já vinculada') : tr('Vincular')}</Etiqueta>}
+                        onClick={(e) => handleVincularEmpresa(emp.id, empresaLabel(emp), e)} />
+                    );
+                  })}
+                </Cartao>
+              )}
+              {empresasList.length === 0 ? <Vazio>{tr('Sem empresas vinculadas.')}</Vazio> : (
+                <Cartao>
+                  {empresasList.map(e => (
+                    <Item key={e.id} inicio={<Building2 size={18} />} titulo={e.razaoSocial ?? e.razao_social ?? '—'}
+                      sub={[maskCNPJ(e.cnpj ?? ''), e.email || mockVinculoEmpresa(d.id, e.id).contatoFinanceiro].filter(Boolean).join(' · ')}
+                      acao={<Redondo onClick={(ev) => handleDesvincularEmpresa(e.id, ev)} title={tr('Desvincular')} aria-label={tr('Desvincular empresa')}><Trash2 size={15} /></Redondo>} />
+                  ))}
+                </Cartao>
+              )}
+            </>) : abaFicha === 'veiculos' ? (
+              veiculosList.length === 0 ? <Vazio>{tr('Sem veículos cadastrados.')}</Vazio> : (
+                <Cartao>
+                  {veiculosList.map((v, i) => (
+                    <Item key={v.id ?? i} inicio={<img className={styles.vTipoImg} src={imgTipo(v.tipo, v.codigo_cor ?? codigoCor(v.cor))} alt={tipoCanon(v.tipo) || tr('Veículo')} />}
+                      titulo={[v.marca, v.modelo].filter(Boolean).join(' ') || '—'}
+                      sub={[tr(tipoCanon(v.tipo)) || null, v.cor || null, Number(v.ano) ? tr('Ano {{ano}}', { ano: v.ano }) : null].filter(Boolean).join(' · ') || '—'}
+                      fim={<PlacaMercosul placa={v.placa} />} />
+                  ))}
+                </Cartao>
+              )
+            ) : (<>
+              <Cartao>
+                <Par colunas={3}>
+                  <Linha label={tr('Status')}><Etiqueta tom={isBloqueado ? 'vermelho' : d.status === 'HOSPEDADO' ? 'azul' : 'verde'}>{isBloqueado ? tr('Bloqueado') : d.status === 'HOSPEDADO' ? tr('Hospedado') : tr('Ativo')}</Etiqueta></Linha>
+                  <Linha label={tr('Categoria')}>{categoria.nome}</Linha>
+                  <Linha label="CPF">{maskCPF(d.cpf ?? '')}</Linha>
+                  <Linha label="RG">{d.rg}</Linha>
+                  <Linha label={tr('Data de nascimento')}>{d.data_nascimento ?? dateFromApi(d.dataNascimento)}</Linha>
+                  <Linha label={tr('Sexo')}>{sexoLabel(d.sexo)}</Linha>
+                  <Linha label={tr('Nacionalidade')}>{nacionalidade(d.pais)}</Linha>
+                  <Linha label={tr('Profissão')}>{d.profissao}</Linha>
+                  <Linha label={tr('Cliente desde')}>{cadastradoEm}</Linha>
+                </Par>
+              </Cartao>
+              <Lado>
+                <div>
+                  <Titulo>{tr('Contato')}</Titulo>
+                  <Cartao>
+                    <Linha label={tr('Telefone')}>{d.telefone ? maskPhone(d.telefone) : ''}</Linha>
+                    <Linha label={tr('E-mail')}>{d.email}</Linha>
+                  </Cartao>
+                </div>
+                <div>
+                  <Titulo>{tr('Endereço')}</Titulo>
+                  <Cartao>
+                    <Linha label={tr('Endereço')}>{endereco(d)}</Linha>
+                    <Linha label={tr('Cidade / CEP')}>{[cidade(d), d.cep ? maskCEP(d.cep) : ''].filter(Boolean).join(' · ')}</Linha>
+                  </Cartao>
+                </div>
+              </Lado>
+            </>)}
+          </Miolo>
+          {(canAtualizar || canBloquear) && (
+            <Rodape>
+              <Opcoes itens={[canBloquear && {
+                label: isBloqueado ? tr('Desbloquear cadastro') : tr('Bloquear cadastro'), perigo: !isBloqueado,
+                icon: isBloqueado ? <ShieldCheck size={16} /> : <XCircle size={16} />, disabled: isSubmitting, onClick: handleToggleStatus,
+              }]} />
+              {canAtualizar && <Botao variante="primario" disabled={isBloqueado} onClick={() => openEditPessoa(d)}>{tr('Editar')}</Botao>}
+            </Rodape>
+          )}
+        </Painel>
+      );
+    }
+
+    return (
+      <Painel>
+        <Topo onVoltar={voltarDetalhe} onFechar={fecharDetalhe}>
+          <Abas aba={abaFicha} onAba={setAbaFicha} rotulo={tr('Seções do cadastro')}
+            itens={[['dados', tr('Dados')], ['pessoas', tr('Pessoas vinculadas')], ...(canHistorico ? [['historico', tr('Histórico')]] : [])]} />
+        </Topo>
+        <Miolo>
+          <Pessoa nome={d.razaoSocial ?? d.razao_social ?? '—'}
+            detalhes={[
+              `${tr('Cadastrada em')} ${cadastradoEm}${tr(' · {{length}} vinculado{{v1}}', { length: vinculadosList.length, v1: vinculadosList.length !== 1 ? 's' : '' })}`,
+              `${tr('Registrado por:')} ${d.funcionario?.nome || '—'}`,
+            ]}>
+            {contatos(d)}
+          </Pessoa>
+
+          {abaFicha === 'pessoas' ? (<>
+            <Busca value={vinculSearch} onChange={setVinculSearch} carregando={vinculLoading} placeholder={tr('Buscar pessoa por nome ou CPF...')} />
+            {vinculResults.length > 0 && (
+              <Cartao>
+                {vinculResults.map(p => {
+                  const ja = vinculadosList.some(v => v.id === p.id);
+                  return (
+                    <Item key={p.id} disabled={ja} titulo={p.nome} sub={maskCPF(p.cpf ?? '')}
+                      fim={<Etiqueta tom={ja ? 'cinza' : 'azul'}>{ja ? tr('Já vinculado') : tr('Vincular')}</Etiqueta>}
+                      onClick={() => { handleVincular(p.id); setVinculSearch(''); setVinculResults([]); }} />
+                  );
+                })}
+              </Cartao>
+            )}
+            {vinculadosList.length === 0 ? <Vazio>{tr('Nenhum vinculado.')}</Vazio> : (
+              <Cartao>
+                {vinculadosList.map(p => (
+                  <Item key={p.id} titulo={p.nome} sub={maskCPF(p.cpf ?? '')}
+                    onClick={(e) => openDetail({ ...p, _type: 'pessoa' }, e)}
+                    acao={<Redondo onClick={(e) => handleDesvincular(p.id, e)} title={tr('Desvincular')} aria-label={tr('Desvincular')}><Trash2 size={15} /></Redondo>} />
+                ))}
+              </Cartao>
+            )}
+          </>) : abaFicha === 'historico' && canHistorico ? (
+            <HistoricoCard tipo="empresa" id={d.id} embutido />
+          ) : (<>
+            <Cartao>
+              <Par>
+                <Linha label={tr('Status')}><Etiqueta tom={isBloqueado ? 'vermelho' : 'verde'}>{isBloqueado ? tr('Bloqueada') : tr('Ativa')}</Etiqueta></Linha>
+                <Linha label={tr('Tipo')}>{d.tipoEmpresa ?? d.tipo_empresa ?? 'CLIENTE'}</Linha>
+              </Par>
+              <Linha label="CNPJ">{maskCNPJ(d.cnpj ?? '')}</Linha>
+              <Linha label={tr('Nome fantasia')}>{d.nomeFantasia ?? d.nome_fantasia}</Linha>
+            </Cartao>
+            <Titulo>{tr('Contato')}</Titulo>
+            <Cartao>
+              <Linha label={tr('Telefone')}>{d.telefone ? maskPhone(d.telefone) : ''}</Linha>
+              <Linha label={tr('E-mail')}>{d.email}</Linha>
+            </Cartao>
+            <Titulo>{tr('Endereço')}</Titulo>
+            <Cartao>
+              <Linha label={tr('Endereço')}>{endereco(d)}</Linha>
+              <Linha label={tr('Cidade / CEP')}>{[cidade(d), d.cep ? maskCEP(d.cep) : ''].filter(Boolean).join(' · ')}</Linha>
+            </Cartao>
+          </>)}
+        </Miolo>
+        {canAtualizar && (
+          <Rodape><Botao variante="primario" disabled={isBloqueado} onClick={openEditEmpresa}>{tr('Editar')}</Botao></Rodape>
+        )}
+      </Painel>
+    );
+  };
 
   // ─────────────────────────────────────────────────────────
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        {/* Abaixo de 1024px, com um registro aberto, a ficha toma a tela e a
-            lista sai; sem seleção as duas se empilham. */}
         <main className={[styles.split, (detailItem || formMode) ? styles.splitListHidden : ''].join(' ')}>
-
-          {/* ══ LISTA ═══════════════════════════════════════════ */}
           <div className={styles.listCol}>
-            {/* ROLLBACK (teste): visão geral desligada — trocar MOSTRAR_VISAO_GERAL para true. */}
-            {MOSTRAR_VISAO_GERAL && (
-            <div className={[styles.overviewFixed, (detailItem || formMode) ? styles.overviewSecundaria : ''].join(' ')}>
-              <section className={styles.dCard}>
-                <h3 className={styles.dCardHead}>
-                  <LayoutDashboard size={16} />
-                  <span className={styles.dCardTitle}>{tr('Visão geral dos cadastros')}</span>
-                  {/* cada aba mostra o seu cadastro; some quando o formulário já está aberto */}
-                  {canCadastrar && !formAtivo && (
-                    <div className={styles.dCardActions}>
-                      {isEmpresasTab ? (
-                        <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                          disabled={!!formMode}
-                          onClick={() => { setEmpresa(blankEmpresa()); setEditMode(false); setShowAddEmpresa(true); }}>
-                          {tr('Cadastrar empresa')}
-                        </Button>
-                      ) : (
-                        <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')} disabled={!!formMode} onClick={() => {
-                          setTitular(blankPessoa()); setDependentes([]);
-                          setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]);
-                          setShowErrors(false);
-                          setTemVeiculo(false); setTemDependentes(false); setTemEmpresa(false);
-                          setShowAddPessoa(true);
-                        }}>
-                          {tr('Cadastrar hóspede')}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </h3>
-
-                <div className={styles.dCardBody}>
-                  {statsLoading ? (
-                    <SkeletonPainel />
-                  ) : !stats ? (
-                    <div className={styles.empty}>
-                      <AlertCircle size={24} opacity={0.3} />
-                      <span>{tr('Não foi possível carregar os totais.')}</span>
-                    </div>
-                  ) : (
-                    <>
-                    {/* Composição da base — hospedados / bloqueados / demais */}
-                    {stats.pessoas > 0 && (() => {
-                      const pct = n => (n / stats.pessoas) * 100;
-                      const demais = Math.max(0, stats.pessoas - stats.hospedados - stats.bloqueados);
-                      return (
-                        <div className={styles.distBar}>
-                          <span className={styles.distHosp}  style={{ width: `${pct(stats.hospedados)}%` }} />
-                          <span className={styles.distBloq}  style={{ width: `${pct(stats.bloqueados)}%` }} />
-                          <span className={styles.distResto} style={{ width: `${pct(demais)}%` }} />
-                        </div>
-                      );
-                    })()}
-
-                    {/* ROLLBACK (teste): as bolinhas antes de cada rótulo e o total de empresas
-                        estão comentados abaixo — é só descomentar para voltar. */}
-                    <div className={styles.statLine}>
-                      <span className={styles.statItem}>
-                        {/* <i className={[styles.statDot, styles.dotTotal].join(' ')} /> */}
-                        <span className={styles.statItemLabel}>{tr('Cadastrados')}</span>
-                        <span className={styles.statItemVal}>{stats.pessoas}</span>
-                      </span>
-                      <span className={styles.statItem}>
-                        {/* <i className={[styles.statDot, styles.distHosp].join(' ')} /> */}
-                        <span className={styles.statItemLabel}>{tr('Hospedados')}</span>
-                        <span className={[styles.statItemVal, styles.statValGreen].join(' ')}>{stats.hospedados}</span>
-                      </span>
-                      <span className={styles.statItem}>
-                        {/* <i className={[styles.statDot, styles.distBloq].join(' ')} /> */}
-                        <span className={styles.statItemLabel}>{tr('Bloqueados')}</span>
-                        <span className={[styles.statItemVal, styles.statValRed].join(' ')}>{stats.bloqueados}</span>
-                      </span>
-                      {/* <span className={styles.statItem}>
-                        <i className={[styles.statDot, styles.dotEmpresa].join(' ')} />
-                        <span className={styles.statItemLabel}>Empresas</span>
-                        <span className={styles.statItemVal}>{stats.empresas}</span>
-                      </span> */}
-                    </div>
-                    </>
-                  )}
-                </div>
-              </section>
-            </div>
-            )}
-
-          <aside className={styles.listPanel}>
-            {/* Hóspedes / Empresas em abas de pasta, como a box esquerda do calendário */}
-            <div className={styles.abasPasta} role="tablist">
-              <button type="button" role="tab" aria-selected={!isEmpresasTab}
-                className={[styles.abaPasta, !isEmpresasTab ? styles.abaPastaOn : ''].join(' ')}
-                onClick={() => changeFilter('todos')}>
-                {tr('Hóspedes')}
-              </button>
-              <button type="button" role="tab" aria-selected={isEmpresasTab}
-                className={[styles.abaPasta, isEmpresasTab ? styles.abaPastaOn : ''].join(' ')}
-                onClick={() => changeFilter('empresas')}>
-                {tr('Empresas')}
-              </button>
-            </div>
-            <div className={[styles.listTopoEscuro, isEmpresasTab ? styles.listTopoAbaFim : styles.listTopoAbaIni].join(' ')}>
-            {/* O cadastro, que antes ficava na visão geral; some quando o formulário já está aberto na direita */}
-            <div className={styles.listTopo}>
-            {canCadastrar && !formAtivo && (
-              <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                onClick={() => {
-                  if (isEmpresasTab) { setEmpresa(blankEmpresa()); setEditMode(false); setShowAddEmpresa(true); return; }
-                  setTitular(blankPessoa()); setDependentes([]);
-                  setLinkEmpresa(null); setLinkSearch(''); setLinkResults([]);
-                  setShowErrors(false);
-                  setTemVeiculo(false); setTemDependentes(false); setTemEmpresa(false);
-                  setShowAddPessoa(true);
-                }}>
-                {tr('Cadastrar')}
-              </Button>
-            )}
-            </div>
-
-            {/* Busca + filtro de status */}
-            <div className={styles.searchRow}>
-              <div className={[styles.searchWrap, styles.searchWrapFull, searchTerm ? styles.searchAtiva : ''].join(' ')}>
-                <Search size={16} className={styles.searchIcon} />
-                <Input
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(limparBusca(e.target.value, !isEmpresasTab))}
+            <Painel>
+              <Miolo topo>
+                <Abas cheia rotulo={tr('Tipo de cadastro')} aba={isEmpresasTab ? 'empresas' : 'hospedes'}
+                  itens={[['hospedes', tr('Hóspedes')], ['empresas', tr('Empresas')]]}
+                  onAba={(k) => changeFilter(k === 'empresas' ? 'empresas' : 'todos')} />
+                <Busca value={searchTerm} onChange={v => setSearchTerm(limparBusca(v, !isEmpresasTab))}
+                  carregando={loading && searchTerm.length >= 3}
                   placeholder={isEmpresasTab ? tr('Buscar razão social ou CNPJ...') : tr('Buscar por nome, CPF ou placa...')}
-                  className={styles.searchInput}
-                  aria-label={tr('Buscar')}
-                />
-                {loading && searchTerm.length >= 3
-                  ? <Loader2 size={14} className={[styles.spinInline, styles.searchSpinner].join(' ')} />
-                  : searchTerm.length > 0 &&
-                    <button className={styles.searchClear} onClick={() => setSearchTerm('')} aria-label={tr('Limpar busca')}>
-                      <X size={14} />
-                    </button>
-                }
-              </div>
-
-              {!isEmpresasTab && (
-                <div className={styles.filterWrap} ref={statusMenuRef}>
-                  <button type="button"
-                    className={[styles.filterBtn, filterMode !== 'todos' ? styles.filterBtnOn : ''].join(' ')}
-                    onClick={() => setStatusMenu(v => !v)}
-                    aria-haspopup="menu" aria-expanded={statusMenu}
-                    title={tr('Filtrar por status — {{label}}', { label: filtroAtual.label })}>
-                    <FilterIcon size={18} />
-                    {filterMode !== 'todos' && <span className={styles.filterDot} />}
-                  </button>
-
-                  {statusMenu && (
-                    <div className={styles.filterMenu} role="menu">
-                      <span className={styles.filterMenuLabel}>{tr('Status')}</span>
-                      {statusFilters.map(({ id, label }) => (
-                        <button key={id} type="button" role="menuitem"
-                          className={[styles.filterMenuItem, filterMode === id ? styles.filterMenuItemOn : ''].join(' ')}
-                          onClick={() => { changeFilter(id); setStatusMenu(false); }}>
-                          <span>{label}{stats && <span className={styles.filterMenuQtd}> ({qtdFiltro[id]})</span>}</span>
-                          {filterMode === id && <Check size={14} />}
-                        </button>
-                      ))}
+                  fim={!isEmpresasTab && (
+                    <MenuFiltro rotulo={tr('Filtrar e ordenar')} icone={<FilterIcon size={16} />}
+                      ativo={filterMode !== 'todos' || ordenacao !== 'DATA_CADASTRO' || direcao !== 'DESC'}
+                      grupos={[
+                        { titulo: tr('Status'), itens: statusFilters.map(({ id, label }) => ({ id, label: stats ? `${label} (${qtdFiltro[id]})` : label, marcado: filterMode === id, onClick: () => changeFilter(id) })) },
+                        { titulo: tr('Ordenação'), itens: [
+                          ['DATA_CADASTRO', 'DESC', tr('Mais recentes')], ['DATA_CADASTRO', 'ASC', tr('Mais antigos')],
+                          ['NOME', 'ASC', tr('Nome A→Z')], ['NOME', 'DESC', tr('Nome Z→A')],
+                        ].map(([o, d, label]) => ({ id: o + d, label, marcado: ordenacao === o && direcao === d, onClick: () => changeSort(o, d) })) },
+                      ]} />
+                  )} />
+                {canCadastrar && !formAtivo && <Botao variante="primario" className={styles.btnCadastrar} onClick={abrirCadastro}><Plus size={15} /> {isEmpresasTab ? tr('Cadastrar empresa') : tr('Cadastrar hóspede')}</Botao>}
+                {loading ? <SkeletonLista /> : items.length === 0 ? <Vazio>{tr('Nenhum resultado encontrado.')}</Vazio> : (
+                  <Cartao>
+                    {items.map((item) => {
+                      const ativo = detailItem?.id === item.id && detailItem?._type === item._type;
+                      const doc = unmask(item.cpf ?? item.cnpj ?? '');
+                      const local = [item.municipio, item.estado].filter(Boolean).join('/');
+                      return (
+                        <Item key={`${item._type}-${item.id}`} className={doc && recemCriados.has(doc) ? styles.listItemNovo : undefined}
+                            ativo={ativo}
+                            titulo={nomeListing(item)}
+                            sub={local && <><MapPin size={12} /> {local}</>}
+                            fim={statusTag(item.status, item._type === 'empresa') ?? (isNovo(item) ? <Etiqueta tom="verde">{tr('Novo')}</Etiqueta> : <ChevRight size={16} />)}
+                            onClick={(e) => openDetail(item, e)} />
+                      );
+                    })}
+                  </Cartao>
+                )}
+              </Miolo>
+              {totalPages > 1 && (
+                <Rodape>
+                  {totalPages > 1 && (
+                    <div className={styles.paginas}>
+                      <Redondo disabled={page === 0} onClick={() => goToPage(page - 1)} aria-label={tr('Página anterior')}><ChevronLeft size={16} /></Redondo>
+                      <span>{page + 1} {tr('de')} {totalPages}</span>
+                      <Redondo disabled={page >= totalPages - 1} onClick={() => goToPage(page + 1)} aria-label={tr('Próxima página')}><ChevRight size={16} /></Redondo>
                     </div>
                   )}
-                </div>
+                </Rodape>
               )}
-            </div>
-
-            {/* filtro de status aplicado, com o x que volta para "todos" */}
-            {!isEmpresasTab && filterMode !== 'todos' && (
-              <div className={styles.filtroChips}>
-                <span className={styles.filtroChip}>
-                  <span className={styles.filtroChipRot}>{tr('Status:')}</span> {filtroAtual.label}
-                  <button type="button" className={styles.filtroChipX}
-                    onClick={() => changeFilter('todos')}
-                    title={tr('Remover filtro')} aria-label={tr('Remover filtro {{label}}', { label: filtroAtual.label })}>
-                    <X size={12} />
-                  </button>
-                </span>
-              </div>
-            )}
-
-            </div>
-            <div className={styles.listCorpo}>
-            <div className={styles.listMeta}>
-              <span>
-                {loading
-                  ? tr('Carregando...')
-                  : `${totalElements} ${isEmpresasTab
-                      ? (totalElements !== 1 ? tr('empresas') : tr('empresa'))
-                      : (totalElements !== 1 ? tr('hóspedes') : tr('hóspede'))}`}
-                {!loading && !isEmpresasTab && stats && tr(' · {{hospedados}} hospedado{{v1}}', { hospedados: stats.hospedados, v1: stats.hospedados !== 1 ? 's' : '' })}
-              </span>
-              {!isEmpresasTab && (
-                <select
-                  className={styles.sortSelect}
-                  value={`${ordenacao}|${direcao}`}
-                  onChange={e => { const [ord, dir] = e.target.value.split('|'); changeSort(ord, dir); }}
-                  aria-label={tr('Ordenação')}
-                >
-                  <option value="DATA_CADASTRO|DESC">{tr('Mais recentes')}</option>
-                  <option value="DATA_CADASTRO|ASC">{tr('Mais antigos')}</option>
-                  <option value="NOME|ASC">{tr('Nome A→Z')}</option>
-                  <option value="NOME|DESC">{tr('Nome Z→A')}</option>
-                </select>
-              )}
-            </div>
-
-            <div className={styles.listScroll}>
-              {loading ? (
-                <SkeletonLista />
-              ) : items.length === 0 ? (
-                <div className={styles.empty}>
-                  <AlertCircle size={24} opacity={0.3} />
-                  <span>{tr('Nenhum resultado encontrado.')}</span>
-                </div>
-              ) : items.map((item, i) => {
-                const name  = nomeListing(item);
-                const ativo = detailItem?.id === item.id && detailItem?._type === item._type;
-                // acabou de ser cadastrado nesta sessão → entra animado
-                const doc = unmask(item.cpf ?? item.cnpj ?? '');
-                const recemCriado = !!doc && recemCriados.has(doc);
-                const local = [item.municipio, item.estado].filter(Boolean).join('/');
-                return (
-                  <button key={`${item._type}-${item.id}`} type="button"
-                    className={[
-                      styles.listItem,
-                      ativo ? styles.listItemActive : '',
-                      recemCriado ? styles.listItemNovo : '',
-                    ].join(' ')}
-                    onClick={() => openDetail(item)}>
-                    <AvatarCircle empresa={item._type === 'empresa'} sexo={item.sexo} size={40} />
-                    <span className={styles.listItemBody}>
-                      <span className={styles.listItemName}>
-                        <span className={styles.nome}>{name}</span>
-                        {item.status === 'BLOQUEADO' && <span className={styles.badgeBloqueado}>{tr('Bloqueado')}</span>}
-                        {item.status === 'HOSPEDADO' && <span className={styles.badgeHospedado}>{tr('Hospedado')}</span>}
-                        {isNovo(item) && <span className={styles.badgeNovo}>{tr('Novo')}</span>}
-                      </span>
-                      {local && (
-                        <span className={styles.listItemLoc}>
-                          <MapPin size={12} /> {local}
-                        </span>
-                      )}
-                    </span>
-                    <ChevRight size={16} className={styles.listChevron} />
-                  </button>
-                );
-              })}
-            </div>
-
-            {totalPages > 1 && (
-              <div className={styles.pagination}>
-                <button className={styles.pageBtn} disabled={page === 0} onClick={() => goToPage(page - 1)}
-                  aria-label={tr('Página anterior')}>
-                  <ChevronLeft size={16} />
-                </button>
-                <span className={styles.pageCurrent}>{page + 1} {tr('de')} {totalPages}</span>
-                <button className={styles.pageBtn} disabled={page >= totalPages - 1} onClick={() => goToPage(page + 1)}
-                  aria-label={tr('Próxima página')}>
-                  <ChevRight size={16} />
-                </button>
-              </div>
-            )}
-            </div>
-          </aside>
+            </Painel>
           </div>
 
-          {/* ══ DETALHE ═════════════════════════════════════════ */}
-          {/* Os formulários ocupam o painel no lugar da ficha — antes abriam
-              em modal. Quem manda são os mesmos estados de antes, só que
-              agora lidos aqui em vez de alimentarem um <Modal>. */}
           <div className={styles.detailCol}>
-            {/* ROLLBACK (teste): a visão geral ficava aqui, no topo desta coluna. Para voltar,
-                mova o bloco "Visão geral" de dentro do .listCol para cá e desfaça o .listCol. */}
-
-          {formAtivo === 'pessoa-nova' ? (
-            <div className={styles.detailPanel}>
-              <section className={styles.dCard}>
-                <h3 className={[styles.dCardHead, styles.formHead].join(' ')}>
-                  <button type="button" className={styles.backBtn} onClick={cancelAddPessoa}
-                    title={tr('Voltar para a lista')} aria-label={tr('Voltar para a lista')}>
-                    <ChevronLeft size={17} />
-                  </button>
-                  <UserPlus size={16} />
-                  <span className={styles.dCardTitle}>
-                    {confirmStep ? tr('Revisar Dados') : tr('Novo hóspede')}
-                  </span>
-                </h3>
-                <div className={styles.dCardBody}>{addPessoaBody}</div>
-              </section>
-            </div>
-
-          ) : formAtivo === 'pessoa-edit' ? (
-            <div className={styles.detailPanel}>
-              <section className={styles.dCard}>
-                <h3 className={[styles.dCardHead, styles.formHead].join(' ')}>
-                  <button type="button" className={styles.backBtn} onClick={() => setShowEdit(false)}
-                    title={tr('Voltar')} aria-label={tr('Voltar')}>
-                    <ChevronLeft size={17} />
-                  </button>
-                  <Contact size={16} />
-                  <span className={styles.dCardTitle}>{tr('Editar hóspede')}</span>
-                  <div className={styles.dCardActions}>
-                    <button type="button" className={styles.idClose} onClick={() => setShowEdit(false)}
-                      title={tr('Cancelar')} aria-label={tr('Cancelar')}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                </h3>
-                <div className={styles.dCardBody}>
-                  <PessoaForm data={editPessoa} onChange={setEditPessoa} onFetchCEP={fetchCEP} onCheckCPF={checkCPF} />
-                  <div className={styles.formFoot}>
-                    <Button className={styles.btnSolid} onClick={() => setEditPessoa(blankPessoa())}>{tr('Limpar')}</Button>
-                    <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                      onClick={handleSaveEditPessoa} disabled={isSubmitting}>
-                      {isSubmitting ? <><Loader2 size={13} className={styles.spinInline} /> {tr('Salvando...')}</> : tr('Salvar')}
-                    </Button>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-          ) : formAtivo === 'empresa' ? (
-            <div className={styles.detailPanel}>
-              <section className={styles.dCard}>
-                <h3 className={[styles.dCardHead, styles.formHead].join(' ')}>
-                  <button type="button" className={styles.backBtn}
-                    onClick={() => { setShowAddEmpresa(false); setEditMode(false); setEmpresa(blankEmpresa()); }}
-                    title={tr('Voltar')} aria-label={tr('Voltar')}>
-                    <ChevronLeft size={17} />
-                  </button>
-                  <Building2 size={16} />
-                  <span className={styles.dCardTitle}>{editMode ? tr('Editar empresa') : tr('Nova empresa')}</span>
-                  <div className={styles.dCardActions}>
-                    <button type="button" className={styles.idClose}
-                      onClick={() => { setShowAddEmpresa(false); setEditMode(false); setEmpresa(blankEmpresa()); }}
-                      title={tr('Cancelar')} aria-label={tr('Cancelar')}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                </h3>
-                <div className={styles.dCardBody}>
-                  <EmpresaForm data={empresa} onChange={setEmpresa} onFetchCNPJ={fetchCNPJ} onFetchCEP={fetchCEP} editMode={editMode} />
-                  <div className={styles.formFoot}>
-                    <Button className={styles.btnSolid} onClick={() => setEmpresa(blankEmpresa())}>{tr('Limpar')}</Button>
-                    <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')}
-                      onClick={handleSaveEmpresa} disabled={isSubmitting}>
-                      {isSubmitting ? <><Loader2 size={13} className={styles.spinInline} /> {tr('Salvando...')}</> : tr('Salvar')}
-                    </Button>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-          ) : !detailItem ? null
-          : detailType === 'pessoa' ? (
-            <div className={styles.detailPanel}>
-
-              {/* ── Ficha do hóspede: dados, dependentes, empresa, veículos e histórico ── */}
-              <section className={[styles.dCard, styles.fichaCard].join(' ')}>
-                <h3 className={[styles.dCardHead, styles.fichaHead].join(' ')}>
-                  {/* só aparece quando a ficha ocupa a tela e a lista está fora */}
-                  <button type="button" className={styles.backBtn} onClick={closeDetail}
-                    title={tr('Voltar para a lista')} aria-label={tr('Voltar para a lista')}>
-                    <ChevronLeft size={17} />
-                  </button>
-                  <Contact size={16} />
-                  <span className={styles.dCardTitle}>{tr('Ficha do hóspede')}</span>
-                  <div className={styles.dCardActions}>
-                    <span className={[styles.fichaStatus, isBloqueado ? styles.fichaStatusBloq : ''].join(' ')}>
-                      {isBloqueado ? tr('Cadastro bloqueado') : tr('Cadastro ativo')}
-                    </span>
-                    {canAtualizar && (
-                      <Button className={styles.btnSolid} onClick={() => openEditPessoa(detailItem)} disabled={isBloqueado}>
-                        {tr('Editar')}
-                      </Button>
-                    )}
-                    {canBloquear && (
-                      <Button variant={isBloqueado ? 'primary' : 'danger'}
-                        className={[styles.btnSolid, isBloqueado ? styles.btnPrimary : styles.btnDanger].join(' ')}
-                        onClick={handleToggleStatus} disabled={isSubmitting}>
-                        {isBloqueado ? tr('Desbloquear') : tr('Bloquear')}
-                      </Button>
-                    )}
-                    <button type="button" className={styles.idClose} onClick={closeDetail}
-                      title={tr('Fechar cadastro')} aria-label={tr('Fechar cadastro')}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                </h3>
-
-                <div className={[styles.dCardBody, styles.fichaBody].join(' ')}>
-                  <div className={styles.fichaTopo}>
-                  <div className={styles.fichaId}>
-                    <AvatarCircle sexo={detailItem.sexo} size={72} />
-                    <div className={styles.idHeadMain}>
-                      <h2 className={styles.fichaNome}>{detailItem.nome ?? '—'}</h2>
-                      <p className={styles.fichaSub}>
-                        <span>{tr('Cliente desde')} {cadastradoEm}</span>
-                        {detailItem.titularNome && <><span aria-hidden="true">·</span><span>{tr('Dep. de')} {detailItem.titularNome}</span></>}
-                        <span aria-hidden="true">·</span>
-                        {/* MOCK — categoria de fidelidade */}
-                        <span className={[styles.fichaCat, catTomClass(categoria.tom)].join(' ')}>
-                          <Sparkles size={12} /> {categoria.nome}
-                        </span>
-                      </p>
-                      <p className={styles.fichaSub}>
-                        {/* sem funcionário = veio do site de autocadastro */}
-                        {detailItem.funcionario?.nome
-                          ? tr('Registrado por {{nome}}', { nome: detailItem.funcionario.nome })
-                          : tr('Autocadastro feito')}
-                        {horaRegistro && tr(' às {{horaRegistro}}', { horaRegistro })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={styles.fichaTabs} role="tablist">
-                    {[
-                      ['dados', tr('Dados cadastrais')],
-                      ...(detailItem.titularId == null ? [['dependentes', tr('Dependentes')]] : []),
-                      ['empresa', tr('Empresa')],
-                      ['veiculos', tr('Veículos')],
-                      ...(canHistorico ? [['historico', tr('Histórico de Hospedagem')]] : []),
-                    ].map(([k, label]) => (
-                      <button key={k} type="button" role="tab" aria-selected={abaFicha === k}
-                        className={[styles.fichaTab, abaFicha === k ? styles.fichaTabAtiva : ''].join(' ')}
-                        onClick={() => setAbaFicha(k)}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  </div>
-
-                  {abaFicha === 'dependentes' && detailItem.titularId == null ? (<>
-                  <div className={styles.fichaTabBar}>
-                    <div className={[styles.linkEmpresaSearch, styles.fichaTabBusca].join(' ')}>
-                      <div className={styles.searchWrap}>
-                        <Search size={13} className={styles.searchIcon} />
-                        <Input value={depSearch} onChange={e => setDepSearch(e.target.value)}
-                          placeholder={tr('Buscar pessoa para vincular como dependente...')} className={styles.searchInput} />
-                        {depSearchLoading && <Loader2 size={13} className={[styles.spinInline, styles.searchSpinner].join(' ')} />}
-                      </div>
-                      {(depSearchLoading || depSearchResults.length > 0) && (
-                        <div className={styles.linkDropdown}>
-                          {depSearchLoading ? <SkeletonVinculo /> : depSearchResults.map(p => {
-                            const jaVinculado = dependentesList.some(a => a.id === p.id) || p.id === detailItem.id;
-                            return (
-                              <button key={p.id}
-                                className={[styles.linkDropdownItem, jaVinculado ? styles.linkDropdownItemLinked : ''].join(' ')}
-                                onClick={() => { if (!jaVinculado) handleVincularDependente(p.id, p.nome); }}
-                                disabled={jaVinculado}>
-                                <AvatarCircle sexo={p.sexo} size={24} />
-                                <span className={styles.nome}>{p.nome}</span>
-                                <span className={styles.mono}>{maskCPF(p.cpf ?? '')}</span>
-                                {jaVinculado
-                                  ? <span className={styles.jaVinculadoBadge}>{tr('Já vinculado')}</span>
-                                  : <span className={styles.vincularHint}>{tr('Vincular')}</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {dependentesList.length === 0 ? (
-                    <p className={styles.blockEmpty}>{tr('Sem dependentes vinculados.')}</p>
-                  ) : (
-                    <ul className={styles.dList}>
-                      {dependentesList.map(dep => (
-                        <li key={dep.id} className={styles.depCard}>
-                          <button className={[styles.btnRemove, styles.btnRemoveSolto].join(' ')}
-                            onClick={() => handleDesvincularDependente(dep.id)} title={tr('Desvincular')} aria-label={tr('Desvincular dependente')}>
-                            <Trash2 size={15} />
-                          </button>
-                          <AvatarCircle sexo={dep.sexo} size={36} />
-                          <div className={styles.depCardBody} onClick={() => openDetail({ ...dep, _type: 'pessoa' })}>
-                            <p className={styles.nome}>{dep.nome}</p>
-                            <p className={styles.sub}>{maskCPF(dep.cpf ?? '')} · {dep.status}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  </>) : abaFicha === 'historico' && canHistorico ? (
-                    <HistoricoCard tipo="pessoa" id={detailItem.id} embutido />
-                  ) : abaFicha === 'empresa' ? (<>
-                  <div className={styles.fichaTabBar}>
-                    <div className={[styles.linkEmpresaSearch, styles.fichaTabBusca].join(' ')}>
-                      <div className={styles.searchWrap}>
-                        <Search size={13} className={styles.searchIcon} />
-                        <Input value={empSearch} onChange={e => setEmpSearch(e.target.value)}
-                          placeholder={tr('Buscar empresa para vincular...')} className={styles.searchInput} />
-                        {empSearchLoading && <Loader2 size={13} className={[styles.spinInline, styles.searchSpinner].join(' ')} />}
-                      </div>
-                      {(empSearchLoading || empSearchResults.length > 0) && (
-                        <div className={styles.linkDropdown}>
-                          {empSearchLoading ? <SkeletonVinculo /> : empSearchResults.map(emp => {
-                            const jaVinculado = empresasList.some(ev => ev.id === emp.id);
-                            return (
-                              <button key={emp.id}
-                                className={[styles.linkDropdownItem, jaVinculado ? styles.linkDropdownItemLinked : ''].join(' ')}
-                                onClick={() => { if (!jaVinculado) handleVincularEmpresa(emp.id, empresaLabel(emp)); }}
-                                disabled={jaVinculado}>
-                                <Building2 size={14} className={styles.iconViolet} />
-                                <span className={styles.nome}>{empresaLabel(emp)}</span>
-                                <span className={styles.mono}>{maskCNPJ(emp.cnpj ?? '')}</span>
-                                {jaVinculado
-                                  ? <span className={styles.jaVinculadoBadge}>{tr('Já vinculada')}</span>
-                                  : <span className={styles.vincularHint}>{tr('Vincular')}</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {empresasList.length === 0 ? (
-                    <p className={styles.blockEmpty}>{tr('Sem empresas vinculadas.')}</p>
-                  ) : (
-                    <div className={styles.hScroll}>
-                      <table className={styles.hTable}>
-                        <thead><tr>
-                          <th aria-label={tr('Desvincular')} />
-                          <th>{tr('Razão social')}</th><th>{tr('CNPJ')}</th><th>{tr('Contato financeiro')}</th>
-                        </tr></thead>
-                        <tbody>
-                          {empresasList.map(e => {
-                            /* MOCK — contato financeiro quando a empresa não tem e-mail */
-                            const vinculo = mockVinculoEmpresa(detailItem.id, e.id);
-                            return (
-                              <tr key={e.id}>
-                                <td className={styles.tdAcao}>
-                                  <button className={[styles.btnRemove, styles.btnRemoveSolto].join(' ')}
-                                    onClick={() => handleDesvincularEmpresa(e.id)} title={tr('Desvincular')} aria-label={tr('Desvincular empresa')}>
-                                    <Trash2 size={15} />
-                                  </button>
-                                </td>
-                                <td className={styles.hTotal}>{e.razaoSocial ?? e.razao_social ?? '—'}</td>
-                                <td className={styles.mono}>{maskCNPJ(e.cnpj ?? '') || '—'}</td>
-                                <td>{e.email || vinculo.contatoFinanceiro || '—'}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                  </>) : abaFicha === 'veiculos' ? (<>
-                  {veiculosList.length === 0 ? (
-                    <p className={styles.blockEmpty}>{tr('Sem veículos cadastrados.')}</p>
-                  ) : (
-                    <ul className={styles.vList}>
-                      {veiculosList.map((v, i) => (
-                        <li key={v.id ?? i} className={styles.vRow}>
-                          <img className={styles.vTipoImg} src={imgTipo(v.tipo, v.codigo_cor ?? codigoCor(v.cor))} alt={tipoCanon(v.tipo) || tr('Veículo')} />
-                          <div className={styles.vInfo}>
-                            <p className={styles.vModelo}>
-                              {[v.marca, v.modelo].filter(Boolean).join(' ') || '—'}
-                            </p>
-                            <p className={styles.vMeta}>
-                              {[
-                                tr(tipoCanon(v.tipo)) || null,
-                                v.cor || null,
-                                Number(v.ano) ? tr('Ano {{ano}}', { ano: v.ano }) : null,
-                              ].filter(Boolean).join(' · ') || '—'}
-                            </p>
-                          </div>
-                          <PlacaMercosul placa={v.placa} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  </>) : (<>
-                  <div className={styles.fieldGrid}>
-                    <Field label="CPF" value={maskCPF(detailItem.cpf ?? '')} mono />
-                    <Field label="RG" value={detailItem.rg} mono />
-                    <Field label={tr('Data de nascimento')} value={detailItem.data_nascimento ?? dateFromApi(detailItem.dataNascimento)} />
-                    <Field label={tr('Sexo')} value={sexoLabel(detailItem.sexo)} />
-                    <Field label={tr('Nacionalidade')} value={nacionalidade(detailItem.pais)} />
-                    <Field label={tr('Profissão')} value={detailItem.profissao} />
-                  </div>
-
-                  <div className={styles.dadosGrupoSep}>
-                    <div className={styles.dadosHead}><Mail size={16} /><span>{tr('Contato')}</span></div>
-                    <div className={styles.fieldGrid}>
-                      <Field label={tr('E-mail')} value={detailItem.email ? (
-                        <ContatoBotao tipo="gmail" href={`mailto:${detailItem.email}`} title={tr('Enviar e-mail')}>
-                          {detailItem.email}
-                        </ContatoBotao>
-                      ) : ''} />
-                      <Field label={tr('Telefone')} value={detailItem.telefone ? (
-                        <ContatoBotao tipo="whatsapp" href={`https://wa.me/55${unmask(detailItem.telefone)}`} title={tr('WhatsApp')}>
-                          {maskPhone(detailItem.telefone)}
-                        </ContatoBotao>
-                      ) : ''} />
-                    </div>
-                  </div>
-
-                  <div className={styles.dadosGrupoSep}>
-                    <div className={styles.dadosHead}><MapPin size={16} /><span>{tr('Endereço')}</span></div>
-                    <div className={styles.fieldGrid}>
-                      <Field label={tr('Endereço')} value={[
-                        [detailItem.endereco, detailItem.numero].filter(Boolean).join(', '),
-                        detailItem.bairro,
-                      ].filter(Boolean).join(' — ')} />
-                      <Field label={tr('Cidade / UF')} value={[detailItem.municipio, detailItem.estado].filter(Boolean).join(' — ')} />
-                      <Field label="CEP" value={maskCEP(detailItem.cep ?? '')} mono />
-                    </div>
-                  </div>
-                  </>)}
-                </div>
-              </section>
-
-            </div>
-          ) : (
-            /* ══ DETALHE — EMPRESA ═════════════════════════════ */
-            <div className={styles.detailPanel}>
-
-              <section className={styles.dCard}>
-                <h3 className={styles.dCardHead}>
-                  {/* só aparece quando a ficha ocupa a tela e a lista está fora */}
-                  <button type="button" className={styles.backBtn} onClick={closeDetail}
-                    title={tr('Voltar para a lista')} aria-label={tr('Voltar para a lista')}>
-                    <ChevronLeft size={17} />
-                  </button>
-                  <Contact size={16} />
-                  <span className={styles.dCardTitle}>{tr('Dados da empresa')}</span>
-                  <div className={styles.dCardActions}>
-                    {isBloqueado && <span className={styles.blockedNotice}>{tr('Bloqueada')}</span>}
-                    {canAtualizar && (
-                      <Button className={styles.btnSolid} onClick={openEditEmpresa} disabled={isBloqueado}>
-                        {tr('Editar')}
-                      </Button>
-                    )}
-                    <button type="button" className={styles.idClose} onClick={closeDetail}
-                      title={tr('Fechar cadastro')} aria-label={tr('Fechar cadastro')}>
-                      <X size={16} />
-                    </button>
-                  </div>
-                </h3>
-
-                <div className={styles.dCardBody}>
-                  <div className={styles.idHead}>
-                    <AvatarCircle empresa size={56} />
-                    <div className={styles.idHeadMain}>
-                      <div className={styles.idName}>
-                        <h2 style={{ margin: 0, font: 'inherit' }}>
-                          {detailItem.razaoSocial ?? detailItem.razao_social ?? '—'}
-                        </h2>
-                        <span className={styles.detailId}>{detailItem.tipoEmpresa ?? detailItem.tipo_empresa ?? 'CLIENTE'}</span>
-                      </div>
-                      <p className={styles.idSub}>
-                        {tr('Cadastrada em')} {cadastradoEm}
-                        {(detailItem.nomeFantasia ?? detailItem.nome_fantasia) &&
-                          ` · ${detailItem.nomeFantasia ?? detailItem.nome_fantasia}`}
-                        {tr(' · {{length}} vinculado{{v1}}', { length: vinculadosList.length, v1: vinculadosList.length !== 1 ? 's' : '' })}
-                      </p>
-                      <p className={styles.idSub}>
-                        {tr('Registrado por:')} {detailItem.funcionario?.nome || '—'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={styles.fieldGrid}>
-                    <Field label="CNPJ" value={maskCNPJ(detailItem.cnpj ?? '')} mono />
-                    <Field label={tr('Nome fantasia')} value={detailItem.nomeFantasia ?? detailItem.nome_fantasia} />
-                    <Field label={tr('E-mail')} value={detailItem.email ? (
-                      <ContatoBotao tipo="gmail" href={`mailto:${detailItem.email}`} title={tr('Enviar e-mail')}>
-                        {detailItem.email}
-                      </ContatoBotao>
-                    ) : ''} />
-                    <Field label={tr('Telefone')} value={detailItem.telefone ? (
-                      <ContatoBotao tipo="whatsapp" href={`https://wa.me/55${unmask(detailItem.telefone)}`} title={tr('WhatsApp')}>
-                        {maskPhone(detailItem.telefone)}
-                      </ContatoBotao>
-                    ) : ''} />
-                    <Field label={tr('Endereço')} value={[
-                      [detailItem.endereco, detailItem.numero].filter(Boolean).join(', '),
-                      detailItem.bairro,
-                    ].filter(Boolean).join(' — ')} />
-                    <Field label={tr('Cidade / UF')} value={[detailItem.municipio, detailItem.estado].filter(Boolean).join(' — ')} />
-                    <Field label="CEP" value={maskCEP(detailItem.cep ?? '')} mono />
-                    <Field label={tr('Status')} value={detailItem.status} />
-                  </div>
-                </div>
-              </section>
-
-              {/* ── Pessoas vinculadas ── */}
-              <section className={styles.dCard}>
-                <h3 className={styles.dCardHead}>
-                  <Users size={16} />
-                  <span className={styles.dCardTitle}>{tr('Pessoas vinculadas')}</span>
-                </h3>
-
-                <div className={styles.dCardBody}>
-                  <div className={styles.linkEmpresaSearch} style={{ marginBottom: 16 }}>
-                    <div className={styles.searchWrap}>
-                      <Search size={13} className={styles.searchIcon} />
-                      <Input value={vinculSearch} onChange={e => setVinculSearch(e.target.value)}
-                        placeholder={tr('Buscar pessoa por nome ou CPF...')} className={styles.searchInput} />
-                      {vinculLoading && <Loader2 size={13} className={[styles.spinInline, styles.searchSpinner].join(' ')} />}
-                    </div>
-                    {(vinculLoading || vinculResults.length > 0) && (
-                      <div className={styles.linkDropdown}>
-                        {vinculLoading ? <SkeletonVinculo /> : vinculResults.map(p => {
-                          const jaVinculado = vinculadosList.some(v => v.id === p.id);
-                          return (
-                            <button key={p.id}
-                              className={[styles.linkDropdownItem, jaVinculado ? styles.linkDropdownItemLinked : ''].join(' ')}
-                              onClick={() => { if (!jaVinculado) { handleVincular(p.id); setVinculSearch(''); setVinculResults([]); } }}
-                              disabled={jaVinculado}>
-                              <AvatarCircle sexo={p.sexo} size={24} />
-                              <span className={styles.nome}>{p.nome}</span>
-                              <span className={styles.mono}>{maskCPF(p.cpf ?? '')}</span>
-                              {jaVinculado
-                                ? <span className={styles.jaVinculadoBadge}>{tr('Já vinculado')}</span>
-                                : <span className={styles.vincularHint}>{tr('Vincular')}</span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {vinculadosList.length === 0 ? (
-                    <p className={styles.blockEmpty}>{tr('Nenhum vinculado.')}</p>
-                  ) : (
-                    <ul className={styles.dList}>
-                      {vinculadosList.map(p => (
-                        <li key={p.id} className={styles.depCard}>
-                          <AvatarCircle sexo={p.sexo} size={36} />
-                          <div className={styles.depCardBody} onClick={() => openDetail({ ...p, _type: 'pessoa' })}>
-                            <p className={styles.nome}>{p.nome}</p>
-                            <p className={styles.sub}>{maskCPF(p.cpf ?? '')}</p>
-                          </div>
-                          <button className={styles.btnRemove} onClick={() => handleDesvincular(p.id)} title={tr('Desvincular')}>
-                            <Trash2 size={13} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </section>
-
-              {/* ── Histórico de hospedagem ── */}
-              {canHistorico && <HistoricoCard tipo="empresa" id={detailItem.id} />}
-            </div>
-          )}
+            {painelDetalhe()}
           </div>
         </main>
       </div>
 
-      {/* ══ MODAL: NOVO DEPENDENTE (criar + vincular) ══════════ */}
-      <Modal
-        open={showNewDep}
-        onClose={() => setShowNewDep(false)}
-        size="xl"
-        title={tr('Novo Dependente')}
-        footer={
-          <div className={styles.modalFooter}>
-            <Button onClick={() => setNewDepData(blankPessoa())}>{tr('Limpar')}</Button>
-            <Button variant="primary" onClick={handleSaveNewDep} disabled={savingNewDep}>
-              {savingNewDep ? <><Loader2 size={13} className={styles.spinInline} /> {tr('Salvando...')}</> : tr('Cadastrar e Vincular')}
-            </Button>
-          </div>
-        }
-      >
-        <PessoaForm
-          data={newDepData}
-          onChange={setNewDepData}
-          onFetchCEP={fetchCEP}
-          onCheckCPF={checkCPF}
-        />
-      </Modal>
-
-
+      {balaoDecisao}
       <Notification notification={notification} />
     </div>
   );

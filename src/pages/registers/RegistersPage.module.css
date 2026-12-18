@@ -1852,3 +1852,38 @@
 .fichaTabs { --ficha-pad: 20px; margin-left: calc(var(--ficha-pad) * -1); margin-right: calc(var(--ficha-pad) * -1); padding: 8px var(--ficha-pad) 0; border-radius: 0; }
 .fichaTab:first-child::before, .fichaTab.fichaTabAtiva:last-child::after { display: block; }
 .fichaTabs .fichaTab { display: inline-flex; align-items: center; height: 40px; padding: 0 18px 4px; line-height: 1; }
+
+.listCol, .detailCol { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; align-self: stretch; }
+.cartaoAcoes { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; }
+.acoesFim { display: flex; justify-content: flex-end; gap: 8px; }
+.paginas { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 13px; }
+@media (max-width: 1023px) {
+  .listCol, .detailCol { height: auto; flex-shrink: 0; }
+  .detailCol:empty, .splitListHidden .listCol { display: none; }
+}
+@media (min-width: 1024px) {
+  .split { grid-template-columns: 400px minmax(0, 520px); justify-content: start; }
+}
+.page { margin: 0 !important; }
+.split { padding: 0 !important; }
+@media (min-width: 1024px) {
+  .split { grid-template-columns: 400px minmax(0, 1fr); justify-content: stretch; }
+}
+.page { margin: 0 -6px !important; }
+.split { max-width: 1448px; margin: 0 auto; }
+@media (max-width: 600px) { .page { margin: 0 -4px !important; } }
+.comboDropdown {
+  box-sizing: border-box; max-height: 240px; padding: 6px; border: 0; border-radius: 22px;
+  background: var(--vidro-bg); color: var(--ink);
+  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+  box-shadow: var(--vidro-aro);
+}
+.comboItem {
+  display: flex; align-items: center; min-height: 36px; padding: 6px 12px; border-radius: 14px;
+  color: var(--ink); font-family: var(--font); font-size: 14px;
+}
+.comboItem:hover, .comboItem:focus-visible { background: var(--hover-lista); outline: none; }
+.page { margin: -18px -22px !important; }
+.split { padding: 0 !important; gap: 14px; }
+@media (max-width: 600px) { .page { margin: -12px -12px -24px !important; } }
+.btnCadastrar { width: 100%; height: 44px; }

@@ -211,7 +211,7 @@ body {
   --sel-aro: inset 0 0 0 1.5px rgb(var(--blue) / 0.6);
   --sel-fundo: color-mix(in srgb, rgb(var(--blue)) 22%, rgb(var(--paper)));
 }
-html body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea, [class*='comboTrigger'], [class*='_trigger_']):is(:focus, :focus-visible):not([data-sel] input, [data-busca] input),
+html body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea, [class*='comboTrigger'], [class*='_trigger_']):is(:focus, :focus-visible):not([data-sel] input, [data-busca] input, textarea[data-busca]),
 html body [data-sel]:focus-within,
 html body [class*='_open_'][class*='_trigger_'],
 html body [class*='choiceCardOn'] {
@@ -221,7 +221,7 @@ html body [class*='choiceCardOn'] {
   box-shadow: var(--sel-aro) !important;
 }
 
-html body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([role='combobox']), textarea):is(:focus, :focus-visible):not([data-sel] input, [data-busca] input) {
+html body :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([role='combobox']), textarea):is(:focus, :focus-visible):not([data-sel] input, [data-busca] input, textarea[data-busca]) {
   background: var(--foco-fundo) !important;
   box-shadow: var(--foco-aro) !important;
 }
@@ -229,7 +229,7 @@ html body :is(input:not([type='checkbox']):not([type='radio']):not([type='range'
 .busca-linha { display: flex; flex-shrink: 0; align-items: center; min-width: 0; }
 .busca-cheia > [data-busca] { flex: 1; min-width: 0; }
 [data-busca] { transition: width 0.45s cubic-bezier(0.3, 1.5, 0.4, 1), scale 0.45s cubic-bezier(0.3, 1.7, 0.4, 1), box-shadow 0.25s, background 0.25s; }
-html body [data-busca]:focus-within {
+html body [data-busca]:not(textarea):focus-within {
   scale: 1.02;
   background: var(--foco-fundo) !important;
   box-shadow: var(--foco-aro) !important;
@@ -336,3 +336,6 @@ html body button:not(:disabled):not([role='tab']):not([role='option']):not([role
   select option:hover, select option:focus-visible { background: var(--hover-lista); }
   select option:checked { background: var(--sel-lista); }
 }
+
+:root { --sit-orcamento: #7254a8; --sit-solicitada: #d99a1e; --sit-reservado: #2f6fd0; --sit-hospedado: oklch(0.36 0.035 262); --sit-finalizado: #6b7276; --sit-cancelado: #c0392b; --sit-ausente: #8c3b5e; }
+:root[data-theme='dark'] { --sit-hospedado: oklch(0.46 0.04 262); }

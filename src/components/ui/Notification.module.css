@@ -2,15 +2,16 @@
 .wrap {
   position: fixed;
   top: 16px;
-  right: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 110;
   width: min(384px, calc(100vw - 32px));
   animation: slideIn 0.16s ease-out;
 }
 
 @keyframes slideIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to   { opacity: 1; transform: translateX(-50%); }
 }
 
 @media (prefers-reduced-motion: reduce) { .wrap { animation: none; } }
@@ -21,32 +22,31 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--brand-border, var(--border));
-  border-radius: 8px;
-  background: var(--l-card, var(--surface));
-  color: var(--l-fg, var(--text));
+  border: 0;
+  border-radius: 14px;
+  background: #1c2529;
+  color: #f3f6f7;
   font-family: var(--font);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px rgb(15 23 42 / 0.10);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
 }
 
 .icone { flex-shrink: 0; margin-top: 1px; color: var(--tom); }
 
 .corpo { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
-.titulo { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--brand, var(--text)); }
-.text { font-size: 12.5px; line-height: 1.45; color: var(--l-muted-fg, var(--text-2)); overflow-wrap: anywhere; }
+.titulo { font-size: 14px; font-weight: 600; line-height: 1.35; color: #fff; }
+.text { font-size: 12.5px; line-height: 1.45; color: #b6c2c6; overflow-wrap: anywhere; }
 
 .fechar {
   flex-shrink: 0; display: inline-flex; padding: 0; border: 0; background: none;
-  color: var(--l-muted-fg, var(--text-2)); cursor: pointer; transition: color .15s;
+  color: #b6c2c6; cursor: pointer; transition: color .15s;
 }
-.fechar:hover { color: var(--l-fg, var(--text)); }
+.fechar:hover { color: #fff; }
 .fechar:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
 
-.success { --tom: var(--success); }
-.warning { --tom: var(--warning); }
-.error   { --tom: #b91c1c; }
-.info    { --tom: var(--brand); }
-.default { --tom: var(--l-muted-fg, var(--text-2)); }
+.success { --tom: #4ade80; }
+.warning { --tom: #fbbf24; }
+.error   { --tom: #f87171; }
+.info    { --tom: #60a5fa; }
+.default { --tom: #b6c2c6; }
 
-:root[data-theme="dark"] .titulo { color: var(--text); }
-:root[data-theme="dark"] .error { --tom: #f87171; }
+
