@@ -1,359 +1,33 @@
-import { Liquid } from '../../components/ui/Liquid';
 import { useState, useCallback, useEffect, useLayoutEffect, useRef, useMemo, Fragment, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Star, BedDouble, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, ChevronDown, Loader2, X, XCircle, Users, Search, CalendarDays, Bell, Check, FileDown, FileText, SlidersHorizontal, DollarSign, MoreVertical, UserX, CalendarCheck2, CopyPlus, Sparkles, Tag, Clock, Crown, AlertTriangle, Building2, ArrowRight, CheckCircle2, Moon, DoorOpen, DoorClosed, Inbox, User, ArrowDownLeft, ArrowUpRight, Info, Layers, Phone, MessageCircle, Mail
-} from 'lucide-react';
-import { Button }        from '../../components/ui/Button';
-import { Modal }         from '../../components/ui/Modal';
+import { Star, BedDouble, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, ChevronDown, Loader2, X, XCircle, Users, Search, CalendarDays, Bell, Check, FileDown, FileText, SlidersHorizontal, DollarSign, MoreVertical, UserX, CopyPlus, Sparkles, Tag, Clock, AlertTriangle, Building2, ArrowRight, CheckCircle2, DoorOpen, DoorClosed, Inbox, ArrowDownLeft, ArrowUpRight, Info, Layers, Phone, MessageCircle, Mail } from 'lucide-react';
+import { Liquid } from '../../components/ui/Liquid';
+import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
 import { FormField, Input, Select } from '../../components/ui/Input';
-import { DatePicker }    from '../../components/ui/DatePicker';
-import { TimePicker }    from '../../components/ui/TimePicker';
-import { Notification }  from '../../components/ui/Notification';
-import { PaymentModal }  from '../../components/ui/PaymentModal';
+import { DatePicker } from '../../components/ui/DatePicker';
+import { TimePicker } from '../../components/ui/TimePicker';
+import { Notification } from '../../components/ui/Notification';
+import { PaymentModal } from '../../components/ui/PaymentModal';
 import { maskBRL, parseBRL } from '../recepcao/shared/helpers';
 import { PriceAdjustmentModal, computeAdjustedTotal, describeAdjustment, novoPrecoToState } from '../../components/ui/PriceAdjustmentModal';
-import { addDaysStr }        from './calendarMocks';
+import { addDaysStr } from './calendarMocks';
 import { gerarVoucherReserva, ADJ_OBS_PREFIX } from './gerarVoucherReserva';
 import { reservaApi, quartoApi, quartoCategoriApi, cadastroApi, enumApi, userStorage, orcamentoApi, hospedagemApi, arquivoApi, relatorioApi, sazonalidadeApi } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useCalendarSocket } from '../../hooks/useCalendarSocket';
-import icoPix           from '../../assets/pagamento/pix.png';
-import icoCartao        from '../../assets/pagamento/cartao.png';
-import icoDinheiro      from '../../assets/pagamento/dinheiro.png';
+import icoPix from '../../assets/pagamento/pix.png';
+import icoCartao from '../../assets/pagamento/cartao.png';
+import icoDinheiro from '../../assets/pagamento/dinheiro.png';
 import icoTransferencia from '../../assets/pagamento/transferencia.png';
-import icoLink          from '../../assets/pagamento/link.png';
-import icoBoleto        from '../../assets/pagamento/boleto.png';
+import icoLink from '../../assets/pagamento/link.png';
+import icoBoleto from '../../assets/pagamento/boleto.png';
 import styles from './BookingCalendar.module.css';
 import { tr, locale } from '../../i18n';
-
-// ─── Date helpers (backend uses "dd/MM/yyyy HH:mm", frontend uses "yyyy-MM-dd") ─
-const parseBrDate = (s) => {
-  if (!s) return '';
-  const [dt] = s.split(' ');
-  const [d, m, y] = dt.split('/');
-  return `${y}-${m}-${d}`;
-};
-const toBrDate = (iso) => {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-');
-  return `${d}/${m}/${y}`;
-};
-const diaSemana = (iso) => {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-').map(Number);
-  const w = new Date(y, m - 1, d).toLocaleDateString(locale(), { weekday: 'long' }).split('-')[0];
-  return w.charAt(0).toUpperCase() + w.slice(1);
-};
-const diaSemanaLonga = (iso) => diaSemana(iso).toLowerCase();
-// "Pagamento em Dinheiro", "Pagamento no PIX", "Pagamento por Transferência".
-const rotuloPagamento = (forma, alt) => {
-  if (!forma) return alt || tr('Pagamento');
-  const prep = /dinheiro|esp[ée]cie/i.test(forma) ? tr('em') : /transfer/i.test(forma) ? tr('por') : tr('no');
-  return `${tr('Pagamento')} ${prep} ${forma}`;
-};
-
-// ─── Status mapping (backend enums → frontend keys) ───────────────────────────
-const mapStatus = (r) => {
-  if (r.status) {
-    const s = (r.status + '').toUpperCase();
-    // ── Novos status (enum atualizado) ──────────────────────────
-    if (s === 'ORCAMENTO')                              return 'orcamento';
-    if (s === 'ORCAMENTO_CANCELADO')                    return 'cancelado';
-    if (s === 'RESERVA_SOLICITADA')                     return 'solicitada';
-    if (s === 'RESERVA_ATIVA')                          return 'confirmada';
-    if (s === 'RESERVA_CANCELADA')                      return 'cancelado';
-    if (s === 'RESERVA_AUSENTE')                        return 'ausente';
-    if (s === 'PERNOITE_ATIVO')                         return 'hospedado';
-    if (s === 'PERNOITE_CANCELADO')                     return 'cancelado';
-    if (s === 'PERNOITE_FINALIZADO')                    return 'finalizado';
-    if (s === 'PERNOITE_FINALIZADO_PAGAMENTO_PENDENTE') return 'finalizado';
-    if (s === 'DAY_USE_SOLICITADO')                     return 'solicitada';
-    if (s === 'DAY_USE_ATIVO')                          return 'hospedado';
-    if (s === 'DAY_USE_CANCELADO')                      return 'cancelado';
-    if (s === 'DAY_USE_FINALIZADO')                     return 'finalizado';
-    if (s === 'DAY_USE_FINALIZADO_PAGAMENTO_PENDENTE')  return 'finalizado';
-    if (s === 'DAY_USE_AUSENTE')                        return 'ausente';
-    // ── Legado (compatibilidade com versão anterior) ──────────
-    if (s === 'CANCELADO')  return 'cancelado';
-    if (s === 'HOSPEDADO')  return 'hospedado';
-    if (s === 'FINALIZADO') return 'finalizado';
-    if (s === 'SOLICITADA') return 'solicitada';
-    if (s === 'ATIVO')      return 'confirmada';
-    return s.toLowerCase();
-  }
-  if (r.cancelado)          return 'cancelado';
-  if (r.hospedado)          return 'hospedado';
-  if (r.ativa === false)    return 'finalizado';
-  return 'confirmada';
-};
-
-// Pagamentos do tipo "PENDENTE" são apenas um registro provisório (a forma real é
-// definida depois). Servem para guardar uma informação/descrição e NÃO entram na
-// soma do valor pago / card de preços.
-const isPagamentoPendente = (forma) =>
-  String(forma ?? '').trim().toUpperCase() === 'PENDENTE';
-
-// ─── Normalize backend Reserva → frontend shape ───────────────────────────────
-// API response: pessoas[i] = { id, pessoa: {id, nome, cpf, ...}, representante }
-//               pagamentos[i] = { id, pagamento: {uuid, tipo_pagamento, nome_pagador, valor, ...} }
-export const normalizeReserva = (r) => {
-  // Unwrap nested pessoa objects. O titular (representante) vem sempre primeiro — ordena
-  // defensivamente pela flag `titular` para não depender da ordem do backend.
-  const pessoasRaw = r.pessoas ?? [];
-  const pessoas    = pessoasRaw
-    .map((p) => p.pessoa ?? p)
-    .sort((a, b) => (b.titular === true ? 1 : 0) - (a.titular === true ? 1 : 0));
-  const titular    = pessoas[0];
-
-  // Unwrap nested pagamento objects
-  const pagsRaw   = r.pagamentos ?? [];
-  const pags      = pagsRaw.map((p) => p.pagamento ?? p);
-  const totalPago = pags
-    .filter((p) => !isPagamentoPendente(p.tipo_pagamento?.descricao ?? p.forma_pagamento))
-    .reduce((s, p) => s + (p.valor ?? 0), 0);
-
-  // Suporte a campos legados e novos nomes de data
-  const dataEntrada   = r.data_hora_entrada   ?? r.data_hora_checkin  ?? '';
-  const dataSaida     = r.data_hora_saida     ?? r.data_hora_checkout ?? '';
-  // Suporte a quarto_id (orçamento) além de fk_quarto e quarto embedded
-  const quartoId = r.quarto?.id ?? r.quarto_id ?? r.fk_quarto ?? (typeof r.quarto === 'number' ? r.quarto : null);
-
-  return {
-    id:                      r.id,
-    quarto:                  quartoId,
-    quartoId:                quartoId, // cópia explícita para uso em display
-    categoria:               r.categoria?.nome ?? '',
-    titularNome:             titular?.nome ?? r.orcamento_info?.nome_solicitante ?? r.pessoas_orcamento?.[0]?.nome ?? r.nome_solicitante ?? r.titular_nome ?? tr('Hóspede'),
-    empresaNome:             r.empresa?.nome_fantasia || r.empresa?.razao_social || r.empresa_nome || null,
-    funcionario:             r.usuario?.pessoa?.nome ?? r.usuario?.nome ?? r.funcionario?.nome ?? null,
-    dataHoraRegistro:        r.data_hora_registro ?? null,
-    observacao:              r.observacao ?? null,
-    tipoHospedagem:          r.tipo_hospedagem ?? null,
-    idadesCriancas:          Array.isArray(r.idades_criancas) ? r.idades_criancas : [],
-    quantidadeAcompanhantes: Math.max(0, pessoas.length - 1),
-    dataInicio:              parseBrDate(dataEntrada),
-    dataFim:                 parseBrDate(dataSaida),
-    chegadaPrevista:         dataEntrada,
-    saidaPrevista:           dataSaida,
-    // Há meia diária (saída tardia na última diária)? Usado para o "meio ticket" no calendário.
-    meiaDiaria:              (r.diarias ?? []).some((d) => d?.meia_diaria),
-    // Diárias como estão gravadas: valor persistido (é o que foi cobrado) e a sazonalidade
-    // que valeu naquela noite. É a fonte dos valores no card — não o /calcular-preco, que
-    // devolveria o preço de hoje e não o da reserva.
-    diarias: (r.diarias ?? []).map((d) => ({
-      id:            d.id,
-      numero:        d.numero ?? null,
-      quartoId:      d.quarto?.id ?? null,
-      checkin:       d.checkin  ?? '',
-      checkout:      d.checkout ?? '',
-      valor:         d.valor ?? 0,
-      meiaDiaria:    !!d.meia_diaria,
-      sazonalidade:  d.sazonalidade?.descricao ?? null,
-      // "1 Adulto(s) + Criança de 5 anos (gratuidade)" e quanto do valor saiu das crianças
-      ocupacao:      d.ocupacao?.descricao ?? null,
-      valorCriancas: d.ocupacao?.valor_criancas ?? null,
-      criancas:      d.ocupacao?.criancas ?? null,
-      acrescimoSaz:  d.ocupacao?.acrescimo_sazonalidade ?? null,
-    })),
-    status:                  mapStatus(r),
-    hospedes: pessoas.map((p) => ({
-      id:            p.id,
-      nome:          p.nome,
-      cpf:           p.cpf ?? '',
-      telefone:      p.celular ?? p.telefone ?? '',
-      email:         p.email ?? '',
-      dataNascimento: p.data_nascimento ?? '',
-      titular:       p.titular === true,
-    })),
-    pagamentos: pagsRaw.map((entry) => {
-      const p = entry.pagamento ?? entry;
-      return {
-        id:                  p.uuid ?? p.id,
-        descricao:           p.descricao ?? '',
-        formaPagamento:      p.tipo_pagamento?.descricao ?? p.forma_pagamento ?? '',
-        nomePagador:         p.nome_pagador ?? '',
-        valor:               p.valor ?? 0,
-        cancelado:           p.cancelado ?? false,
-        dataRegistro:        p.data_hora_registro ?? entry.data_hora_registro ?? '',
-        funcionario:         p.funcionario?.nome ?? entry.funcionario?.nome ?? '',
-        motivoCancelamento:  p.motivo_cancelamento?.motivo_cancelamento ?? null,
-        dataMotivo:          p.motivo_cancelamento?.data_hora_registro ?? null,
-        funcMotivo:          p.motivo_cancelamento?.funcionario?.nome ?? null,
-        grupoId:             p.grupo_id ?? entry.grupo_id ?? null,
-        uuid:                p.uuid ?? null,
-        pathArquivo:         p.path_arquivo ?? null,
-        desconto:            p.desconto ?? null,
-      };
-    }),
-    valorTotal: r.valor_total ?? 0,
-    novoPreco: r.novo_preco ?? null,
-    totalPago,
-    motivoCancelamento: r.motivo_cancelamento?.motivo_cancelamento ?? null,
-    dataMotivo:         r.motivo_cancelamento?.data_hora_registro   ?? null,
-    funcMotivo:         r.motivo_cancelamento?.funcionario?.nome    ?? null,
-    grupo_id: r.grupo_id ?? null,
-    orcamentoInfo: r.orcamento_info ?? null,
-    pessoasOrcamento: (r.pessoas_orcamento ?? []).map((p) => ({
-      id:             p.id,
-      nome:           p.nome,
-      dataNascimento: p.data_nascimento ?? '',
-    })),
-    consumos: (r.consumos ?? [])
-      .filter((c) => c && !c.cancelado)
-      .map((c) => ({
-        id:             c.id,
-        descricao:      c.item?.descricao ?? tr('Item'),
-        quantidade:     c.quantidade ?? 1,
-        valorUnitario:  c.valor ?? 0,
-        valorTotal:     (c.valor ?? 0) * (c.quantidade ?? 1),
-        despesaPessoal: c.despesa_pessoal ?? false,
-        data:           c.data_hora_registro ?? '',
-      })),
-  };
-};
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-const DAY_CELL_W   = 185;
-const ROOM_H       = 48;
-const CAT_H        = 28;
-const HDR_H        = 52;
-const LEFT_W       = 64;
-const LEFT_W_NARROW = 64;
-const LEFT_W_MOBILE = 56;
-const BAR_INSET    = 3; // folga lateral da faixa flutuante
-const VISIBLE_DAYS = 31;
-const DIAS_NA_TELA = 5;
-const HALF         = DAY_CELL_W / 2;
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmtBRL = (v) =>
-  Number(v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-const normalizeStr = (s) =>
-  (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-const formatDate = (d) => {
-  const y  = d.getFullYear();
-  const m  = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${dd}`;
-};
-
-const addDays   = (s, n) => addDaysStr(s, n);
-const diffDays  = (a, b) =>
-  Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
-const fmtRoom   = (n) => n != null ? String(n).padStart(2, '0') : '—';
-const fmtDateBR = (s) => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
-const fmtCpf = (v) => { const d = (v || '').replace(/\D/g, ''); return d.length === 11 ? `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}` : (v || ''); };
-const calcAge = (dob) => {
-  if (!dob) return null;
-  // accepts yyyy-MM-dd or dd/MM/yyyy
-  let y, m, d;
-  if (dob.includes('/')) { [d, m, y] = dob.split('/'); } else { [y, m, d] = dob.split('-'); }
-  const birth = new Date(+y, +m - 1, +d);
-  if (isNaN(birth)) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
-  return age;
-};
-const comCriancas = (guests, idades, ref) => {
-  if (!idades?.length || !ref) return guests;
-  const t = ref instanceof Date ? ref : new Date(`${ref}T00:00:00`);
-  return [...guests, ...idades.map((idade) => ({ dataNascimento: formatDate(new Date(t.getFullYear() - idade, t.getMonth(), t.getDate())) }))];
-};
-
-const criancasSemCadastro = (idades, guests, ref) => {
-  const resto = [...idades];
-  const t = ref ? new Date(`${ref}T00:00:00`) : new Date();
-  (guests ?? []).forEach((g) => {
-    const idade = idadeEm(g.dataNascimento, t);
-    if (idade == null || idade >= 18 || !resto.length) return;
-    const k = resto.indexOf(idade);
-    resto.splice(k >= 0 ? k : resto.length - 1, 1);
-  });
-  return resto;
-};
-
-const diariasTxt = (n) => tr('{{n}} diária{{v1}}', { n, v1: n !== 1 ? 's' : '' });
-
-/** Idade em uma data de referência (não hoje). Aceita yyyy-MM-dd ou dd/MM/yyyy. */
-const idadeEm = (dob, ref) => {
-  if (!dob || !ref) return null;
-  let y, m, d;
-  if (dob.includes('/')) { [d, m, y] = dob.split('/'); } else { [y, m, d] = dob.split('-'); }
-  const birth = new Date(+y, +m - 1, +d);
-  if (isNaN(birth)) return null;
-  let age = ref.getFullYear() - birth.getFullYear();
-  if (ref.getMonth() < birth.getMonth() || (ref.getMonth() === birth.getMonth() && ref.getDate() < birth.getDate())) age--;
-  return age;
-};
-
-/** Texto da ocupação no formato do /calcular-preco ("2 Adulto(s) + Criança de 5 anos"),
- *  montado a partir dos hóspedes. Só entra como reserva: a hospedagem já traz esse texto
- *  pronto por diária, inclusive marcando quais crianças são gratuidade — o que aqui não dá
- *  para saber, porque depende das regras de menores da categoria/sazonalidade. */
-const ocupacaoTexto = (hospedes, dataInicioIso) => {
-  const ref = dataInicioIso ? new Date(`${dataInicioIso}T00:00:00`) : new Date();
-  let adultos = 0;
-  const criancas = [];
-  (hospedes ?? []).forEach((h) => {
-    const idade = idadeEm(h.dataNascimento, ref);
-    if (idade == null || idade >= 18) adultos += 1;
-    else criancas.push(idade);
-  });
-  if (adultos === 0 && criancas.length === 0) return '';
-  const sufixo =
-    criancas.length === 0 ? ''
-    : criancas.length === 1 ? tr(' + Criança de {{idade}} anos', { idade: criancas[0] })
-    : tr(' + Crianças de {{idades}} anos', { idades: criancas.join(', ') });
-  return tr('{{adultos}} Adulto(s){{sufixo}}', { adultos, sufixo });
-};
-
-/** Monta os `detalhes` do card a partir das diárias gravadas, no mesmo formato que o
- *  /calcular-preco devolve — descrição, sazonalidade e a parte das crianças vêm prontas do
- *  back-end, então o agrupamento e a sublinha funcionam iguais, sem requisição nenhuma. */
-const detalhesDasDiarias = (diarias, hospedes, dataInicioIso) => {
-  if (!diarias?.length) return [];
-  const fallback = ocupacaoTexto(hospedes, dataInicioIso);
-  const soData = (s) => (s || '').split(' ')[0];
-  return diarias.map((d, i) => ({
-    descricao: `Diaria ${d.numero ?? i + 1} - (${soData(d.checkin)} -> ${soData(d.checkout)}) `
-      + (d.ocupacao ?? fallback),
-    sazonalidade: d.sazonalidade ? { descricao: d.sazonalidade } : null,
-    valor_final: d.valor ?? 0,
-    valor_criancas: d.valorCriancas ?? null,
-    criancas: d.criancas ?? null,
-    acrescimo_sazonalidade: d.acrescimoSaz ?? null,
-    meia_diaria: !!d.meiaDiaria,
-  }));
-};
-
-/** Parte de hóspedes da descrição vinda de /calcular-preco, sem o trecho de datas:
- *  "Diaria 1 - (29/08/2026 -> 30/08/2026) 2 Adulto(s) + Criança de 10 anos"
- *  →  "2 Adulto(s) + Criança de 10 anos". */
-const descricaoHospedes = (descricao) => {
-  const m = /^\s*di[áa]ria\s*\d*\s*-\s*\([^)]*\)\s*(.*)$/i.exec(descricao ?? '');
-  return (m ? m[1] : '').trim();
-};
-
-/** Trecho de datas da descrição: "29/08/2026 -> 30/08/2026". Identifica a noite,
- *  para casar a mesma diária antes e depois da edição mesmo quando o período muda. */
-const periodoDiaria = (descricao) => {
-  const m = /\(([^)]*)\)/.exec(descricao ?? '');
-  return m ? m[1].trim() : '';
-};
-
-/** Agrupa as diárias de /calcular-preco em linhas únicas.
- *  Diárias com o mesmo valor, a mesma sazonalidade, os mesmos hóspedes e o mesmo
- *  acréscimo de crianças viram uma linha "3x R$ 120,00" — inclusive quando não são
- *  consecutivas, senão o mesmo valor se repete espalhado pela lista. A ordem é a da
- *  primeira ocorrência.
- *  valorDe: opcional, sobrescreve o valor exibido (modo "Por diária" do ajuste).
- *  _valorAnterior na diária: valor antes da edição em curso, exibido riscado. */
-/** "2026-10-21" → "21/10" */
-const fmtDiaMes = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '—');
+import { parseBrDate, toBrDate, diaSemana, diaSemanaLonga, formatDate, addDays, diffDays, fmtDateBR, calcAge, idadeEm, periodoDiaria, fmtDiaMes, fmtDataHoraPag, haQuantoTempo } from './utils/dateUtils';
+import { rotuloPagamento, fmtBRL, normalizeStr, fmtRoom, fmtCpf, diariasTxt, descricaoHospedes, initials, rotuloTipo, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor, maisRecentePrimeiro } from './utils/formatters';
+import { mapStatus, isPagamentoPendente, normalizeReserva, comCriancas, criancasSemCadastro, detalhesDasDiarias, meiaPorUltimo, groupDiarias, sazTexto, normalizaAdultos, diariaSubs, ocupComValorCriancas, adicionalMenor, somaAdicional, temMenor, somaMin, caretNoFim, buildGuestCalcParams, tiposDoQuarto, sugerirTipo, corTipo, tiposDaCategoria, opcoesTipo, realcaGrupo, lerVisaoCalendario, sazonalidadeDoDia, alvoDe, resumoDoDia } from './utils/reservaUtils';
+import { DAY_CELL_W, ROOM_H, CAT_H, HDR_H, LEFT_W, LEFT_W_NARROW, LEFT_W_MOBILE, BAR_INSET, VISIBLE_DAYS, DIAS_NA_TELA, TIPOS_HOSPEDAGEM, TIPO_HOSPEDAGEM_LABEL, TIPO_POR_PESSOAS, STATUS_LABEL, ROOM_MES_NOMES, STATUS_FILTER_OPTIONS, STATUS_PAGE_SIZE, ADULTOS_DO_TIPO, RECENTES_TTL, RECENTES_TAMANHO } from './constants/calendarConstants';
 
 /** "11/10/2026 15:09:04" → data em cima, hora embaixo. */
 // Sazonalidades das diárias, fora da tabela: nome e as diárias afetadas.
@@ -376,12 +50,6 @@ function ResumoSazonalidade({ detalhes }) {
     </div>
   );
 }
-
-const fmtDataHoraPag = (valor) => {
-  if (!valor) return '—';
-  const [data, hora] = String(valor).split(/,?\s+/);
-  return hora ? `${data} às ${hora.slice(0, 5)}` : data;
-};
 
 // Pagamentos lançados na criação, na mesma tabela da view da reserva.
 function TabelaPagamentosCriar({ lista, tiposPagamento, onRemover }) {
@@ -469,78 +137,9 @@ const iconePagamento = (desc) => {
   return <img src={src} alt="" draggable={false} />;
 };
 
-// A meia diária (saída tardia) sempre fica no fim da lista.
-const meiaPorUltimo = (lista) => [...(lista || [])].sort((a, b) => (a?.meia_diaria === true) - (b?.meia_diaria === true));
-
-const groupDiarias = (detalhes, valorDe) => {
-  const grupos = [];
-  const porChave = new Map();
-  meiaPorUltimo(detalhes).forEach((d, i) => {
-    const valor    = valorDe ? valorDe(d) : (d.valor_final ?? 0);
-    const original = d.valor_final ?? 0;
-    const saz      = d.sazonalidade?.descricao ?? '';
-    const criancas = d.valor_criancas > 0 ? d.valor_criancas : 0;
-    const anterior = d._valorAnterior ?? null;
-    const acr      = d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005 ? d.acrescimo_sazonalidade : null;
-    const hosp     = descricaoHospedes(d.descricao);
-    // Meia diária (saída tardia) nunca se junta a uma diária inteira, nem que o valor coincida.
-    const meia     = d.meia_diaria === true;
-    const key      = [valor, original, saz, acr ?? '', criancas, anterior ?? '', hosp, meia ? 'M' : 'F'].join('|');
-    const atual    = porChave.get(key);
-    if (atual) { atual.qtd += 1; atual.numeros.push(i + 1); return; }
-    const g = { key, qtd: 1, numeros: [i + 1], valor, valorOriginal: original, saz, acr, criancas, anterior, hosp, meia,
-      valorAdultos: original - criancas };
-    porChave.set(key, g);
-    grupos.push(g);
-  });
-  return grupos;
-};
-
-/** Sazonalidade com o valor de antes: "Natal · R$ 150,00 → R$ 190,00 (+R$ 40,00)". */
-const sazTexto = (saz, valor, acr, qtd = 1) => {
-  if (!saz) return '';
-  if (acr == null || valor == null) return tr('Sazonalidade aplicada: {{saz}}', { saz });
-  return `${tr('Sazonalidade aplicada: {{saz}}', { saz })} (${acr > 0 ? '+' : '−'}${fmtBRL(Math.abs(acr * qtd))})`;
-};
 // Valor antes da sazonalidade, riscado ao lado do valor atual.
 const SazAntes = ({ valor, acr, qtd = 1 }) => (acr != null && valor != null && Math.abs(acr) >= 0.005
   ? <s className={styles.rcDiariaOld}>{fmtBRL((valor - acr) * qtd)}</s> : null);
-
-/** "2 Adulto(s)" → "2 Adultos"; "1 Adulto(s)" → "1 Adulto". */
-const normalizaAdultos = (txt) =>
-  txt.replace(/adulto\(s\)|adult\(s\)/gi, parseInt(txt, 10) === 1 ? tr('Adulto') : tr('Adultos'));
-
-/** Sublinha da diária:
- *    "PREÇO ALTO NO DOMINGO - 2 Adultos (R$ 190,00) + Criança de 10 anos (R$ 50,00)"
- *    sem criança:       "PREÇO ALTO NO DOMINGO - 2 Adultos"
- *    sem sazonalidade:  "2 Adultos"
- *  Os valores só entram quando há criança — sem ela o total da linha já é o dos
- *  adultos. O valor dos adultos é o que sobra do total depois das crianças, então
- *  as duas partes sempre somam o valor da diária (acréscimo de sazonalidade
- *  incluído). O back-end informa um único valor_criancas, que cobre todas elas. */
-const diariaSubs = (g, guestLabel) => {
-  const base = g.hosp || guestLabel || '';
-  if (!base) return g.saz;
-  const partes   = base.split('+').map((p) => p.trim()).filter(Boolean);
-  const adultos  = normalizaAdultos(partes[0] ?? '');
-  const criancas = partes.slice(1);
-  const hospedes = (g.criancas > 0 && criancas.length > 0)
-    ? `${adultos} (${fmtBRL(g.valorAdultos)}) + ${criancas.join(' + ')} (${fmtBRL(g.criancas)})`
-    : [adultos, ...criancas].join(' + ');
-  return g.saz ? `${g.saz} - ${hospedes}` : hospedes;
-};
-
-const ocupComValorCriancas = (ocupacao, valorCriancas) => (
-  ocupacao && valorCriancas > 0
-    ? ocupacao.replace(/ \+ Crianças? de ([\d, ]+) anos(?! \(gratuidade\))/, (m, idades) => {
-      const lista = idades.split(',').map((s) => s.trim());
-      const det = lista.length > 1 && lista.every((x) => x === lista[0])
-        ? `${lista.length} × ${fmtBRL(valorCriancas / lista.length)} = ${fmtBRL(valorCriancas)}`
-        : fmtBRL(valorCriancas);
-      return `${m} (${det})`;
-    })
-    : ocupacao
-);
 
 function LinhasDiarias({ grupos }) {
   return grupos.map((g, _i, todos) => (
@@ -565,10 +164,6 @@ function LinhasDiarias({ grupos }) {
   ));
 }
 
-const adicionalMenor = (d) => (d?.valor_criancas > 0 ? d.valor_criancas : 0);
-const somaAdicional = (detalhes) => (detalhes ?? []).reduce((t, d) => t + adicionalMenor(d), 0);
-
-const temMenor = (detalhes) => (detalhes ?? []).some((d) => adicionalMenor(d) > 0 || /crian[çc]a/i.test(d?.descricao ?? ''));
 const linhasMenores = (detalhes) => {
   const porMenor = new Map();
   (detalhes ?? []).forEach((d) => {
@@ -592,9 +187,6 @@ const linhasMenores = (detalhes) => {
   return temMenor(detalhes) ? [linha('menores', tr('Adicional menor de idade'), (detalhes ?? []).map(adicionalMenor))] : [];
 };
 
-const somaMin = (hhmm, n) => { const [a, b] = String(hhmm || '12:00').split(':'); const t = Math.min(1439, (parseInt(a, 10) || 0) * 60 + (parseInt(b, 10) || 0) + n); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-const caretNoFim = (e) => { const el = e.currentTarget; requestAnimationFrame(() => { const n = el.value.length; el.setSelectionRange(n, n); }); };
-
 function LinhasDiariasGl({ grupos }) {
   return grupos.map((g, _i, todos) => (
     <div key={g.key} className={styles.glDiaBloco}>
@@ -615,66 +207,6 @@ function LinhasDiariasGl({ grupos }) {
     </div>
   ));
 }
-
-/** Converts a guest list to { datas_nascimento } for /calcular-preco.
- *  One birth date per guest in dd/MM/yyyy — guests without a stored date get a default adult date (18 years ago). */
-const buildGuestCalcParams = (guests) => {
-  if (!guests.length) return {};
-  const today = new Date();
-  const defaultAdult = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear() - 18}`;
-  const datas_nascimento = guests.map((h) => {
-    if (!h.dataNascimento) return defaultAdult;
-    // ISO yyyy-MM-dd → dd/MM/yyyy
-    return /^\d{4}-\d{2}-\d{2}$/.test(h.dataNascimento)
-      ? h.dataNascimento.split('-').reverse().join('/')
-      : h.dataNascimento; // already dd/MM/yyyy
-  });
-  return { datas_nascimento };
-};
-
-const initials = (nome) => {
-  const p = (nome || '').trim().split(/\s+/).filter(Boolean);
-  if (!p.length) return '?';
-  if (p.length === 1) return p[0][0].toUpperCase();
-  return (p[0][0] + p[p.length - 1][0]).toUpperCase();
-};
-
-const TIPOS_HOSPEDAGEM = [
-  ['INDIVIDUAL', tr('Individual')], ['CASAL', tr('Casal')], ['DUPLO', tr('Duplo')], ['TRIPLO', tr('Triplo')],
-  ['QUADRUPLO', tr('Quádruplo')], ['QUINTUPLO', tr('Quíntuplo')], ['SEXTUPLO', tr('Sêxtuplo')],
-];
-const TIPO_HOSPEDAGEM_LABEL = Object.fromEntries(TIPOS_HOSPEDAGEM);
-// Tipo gravado: código básico (rótulo traduzido) ou nome livre definido pelo hotel.
-const rotuloTipo = (t, vazio = '—') => (t ? TIPO_HOSPEDAGEM_LABEL[t] ?? t : vazio);
-// Tipos com preço na categoria do quarto (vazio = categoria sem preço por tipo → lista padrão).
-const tiposDoQuarto = (categorias, q) =>
-  (categorias ?? []).find((c) => (c.quartos ?? []).map(String).includes(String(q)))?.tipos ?? [];
-const PESSOAS_POR_TIPO = { INDIVIDUAL: 1, CASAL: 2, DUPLO: 2, TRIPLO: 3, QUADRUPLO: 4, QUINTUPLO: 5, SEXTUPLO: 6 };
-const TIPO_POR_PESSOAS = [null, 'INDIVIDUAL', 'DUPLO', 'TRIPLO', 'QUADRUPLO', 'QUINTUPLO', 'SEXTUPLO'];
-// Rótulo do ticket: o tipo gravado ou, sem ele, o sugerido pelo número de pessoas (em maiúsculas).
-const rotuloTipoUpper = (tipo, pessoas) =>
-  rotuloTipo(tipo || TIPO_POR_PESSOAS[Math.min(Math.max(pessoas || 1, 1), TIPO_POR_PESSOAS.length - 1)]).toUpperCase();
-const rotuloReservaTipo = rotuloTipoUpper;
-const rotuloHospedagemTipo = rotuloTipoUpper;
-const sugerirTipo = (n) => (n > 0 ? TIPO_POR_PESSOAS[Math.min(n, 6)] : undefined);
-const COR_TIPO = { INDIVIDUAL: '#0e7490', CASAL: '#be185d', DUPLO: '#6d28d9', TRIPLO: '#b45309', QUADRUPLO: '#4d7c0f', QUINTUPLO: '#9f1239', SEXTUPLO: '#334155' };
-const corTipo = (tipo, pessoas) => {
-  const chave = tipo || TIPO_POR_PESSOAS[Math.min(Math.max(pessoas || 1, 1), TIPO_POR_PESSOAS.length - 1)];
-  const cores = Object.values(COR_TIPO);
-  return COR_TIPO[chave] ?? cores[[...String(chave)].reduce((t, c) => t + c.charCodeAt(0), 0) % cores.length];
-};
-
-/** Tipos com preço base na categoria (linhas antigas sem tipo viram o tipo da capacidade). */
-const tiposDaCategoria = (c) => [...new Set((c?.modelos_ocupacao ?? [])
-  .filter((m) => !m.sazonalidade)
-  .map((m) => m.tipo ?? TIPO_POR_PESSOAS[m.quantidade])
-  .filter(Boolean))];
-
-/** Opções do select: os tipos com preço na categoria (ou todos os básicos) + o valor atual. */
-const opcoesTipo = (opcoes, atual) => {
-  const base = opcoes?.length ? opcoes.map((t) => [t, rotuloTipo(t)]) : TIPOS_HOSPEDAGEM;
-  return atual && !base.some(([v]) => v === atual) ? [...base, [atual, rotuloTipo(atual)]] : base;
-};
 
 function TipoHospedagemSelect({ value, onChange, compacto = false, vazio = null, opcoes = null }) {
   const lista = opcoesTipo(opcoes, value);
@@ -697,44 +229,6 @@ function TipoHospedagemSelect({ value, onChange, compacto = false, vazio = null,
     </FormField>
   );
 }
-
-const STATUS_LABEL = {
-  hospedado: tr('Hospedado'), confirmada: tr('Reservado'),
-  solicitada: tr('Solicitada'), finalizado: tr('Finalizado'), cancelado: tr('Cancelado'),
-  orcamento: tr('Orçamento'),
-};
-
-const GRUPO_PALETTE = [
-  'oklch(0.64 0.12 232)', 'oklch(0.63 0.2 26)',  'oklch(0.5 0.21 274)',  'oklch(0.66 0.14 162)',
-  'oklch(0.7 0.15 72)',   'oklch(0.52 0.18 305)', 'oklch(0.58 0.18 350)', 'oklch(0.55 0.1 200)',
-];
-const grupoColor = (grupoId) => GRUPO_PALETTE[Number(grupoId) % GRUPO_PALETTE.length];
-const realcaGrupo = (grupoId) => document.querySelectorAll(`.${styles.bar}`).forEach((el) => {
-  if (grupoId == null) delete el.dataset.realce;
-  else el.dataset.realce = el.dataset.grupo === String(grupoId) ? 'sim' : 'nao';
-});
-
-
-const lerVisaoCalendario = () => { try { return localStorage.getItem('calendario:visao') === 'mes' ? 'mes' : 'linha'; } catch { return 'linha'; } };
-
-const isoDeBR = (v) => (typeof v === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v.split('/').reverse().join('-') : v || null);
-const sazonalidadeDoDia = (lista, ds) => {
-  if (!lista?.length) return null;
-  const vale = (sz) => !sz.categorias?.length || sz.categorias.some((c) => c.ativo !== false);
-  for (const sz of lista) {
-    if (!vale(sz)) continue;
-    const ini = isoDeBR(sz.data_inicio), fim = isoDeBR(sz.data_fim);
-    if (!ini && !fim) continue;
-    if ((!ini || ds >= ini) && (!fim || ds <= fim)) return sz.descricao;
-  }
-  const d = new Date(`${ds}T00:00:00`);
-  const dow = d.getDay() || 7;
-  for (const sz of lista) {
-    if (!vale(sz)) continue;
-    if (sz.semanal?.includes(dow) || sz.mensal?.includes(d.getDate()) || sz.anual?.includes(d.getMonth() + 1)) return sz.descricao;
-  }
-  return null;
-};
 
 function CalendarioMes({ base, reservas, todayStr, diaSel, onDia, quartosVis = null, verOcupacao = false, sazonalidades = null }) {
   const ano = base.getFullYear();
@@ -882,6 +376,7 @@ function EsqueletoGrade({ leftW }) {
 
 // No desktop as janelas abrem na box da direita, por cima do calendário.
 const JanelaCtx = createContext(null);
+
 // Box da direita, mesmo quando a lista vive na esquerda (grupos, orçamentos, dia, quarto).
 const JanelaDirCtx = createContext(null);
 
@@ -1140,6 +635,7 @@ function SecaoTabela({ titulo, colunas, vazio, children, temLinhas }) {
     </div>
   );
 }
+
 function Janela({ open, onClose, title, acaoTopo = null, children, footer, bodyStyle, hideHeader, ...modal }) {
   const slot = useContext(JanelaCtx);
   if (!slot) {
@@ -1164,11 +660,6 @@ function Janela({ open, onClose, title, acaoTopo = null, children, footer, bodyS
     slot,
   );
 }
-
-// Balão flutuante de decisão, preso ao elemento que o abriu: acima dele, alinhado à
-// direita (ou abaixo, sem espaço em cima). Vai por portal (position: fixed) para não ser
-// cortado por tabelas com rolagem. Fecha ao clicar fora ou com Esc.
-const alvoDe = (x) => x?.currentTarget ?? (x instanceof Element ? x : null);
 
 function Balao({ anchor, onClose, children }) {
   const [pos, setPos] = useState(null);
@@ -1346,7 +837,9 @@ function PainelReserva({ folha = false, inline, acao = false, pag = false, sobre
 }
 
 const PainelAcaoReserva = (props) => <PainelReserva inline acao {...props} />;
+
 const CabFolhaCtx = createContext(null);
+
 function PainelFolhaAcao({ open = true, onClose, title, footer, children, lateral }) {
   const cab = useContext(CabFolhaCtx);
   if (!open) return null;
@@ -4670,19 +4163,6 @@ function SinoContagem({ n }) {
   );
 }
 
-function resumoDoDia(lista, categorias) {
-  const ocupados = new Set(lista.map((r) => r.quarto));
-  const quartos  = categorias.flatMap((c) => c.quartos);
-  const livres   = quartos.filter((q) => !ocupados.has(q)).length;
-  const pessoas  = lista.reduce((s, r) => s + (r.hospedes?.length || (1 + (r.quantidadeAcompanhantes || 0))), 0);
-  return [
-    [`${ocupados.size}/${quartos.length}`, tr('Ocupados')],
-    [lista.length, lista.length === 1 ? tr('Reserva') : tr('Reservas')],
-    [pessoas, pessoas === 1 ? tr('Pessoa') : tr('Pessoas')],
-    [livres, livres === 1 ? tr('Livre') : tr('Livres')],
-  ];
-}
-
 function ResumoDia({ itens, loading, rotulo = null, compacto = false }) {
   return (
     <div className={compacto ? styles.hdrResumo : styles.lstStats}>
@@ -4755,7 +4235,9 @@ function ListaDia({ dateStr, lista, loading, onSelectReserva, grupoNomes = {}, o
 }
 
 const IcoSaida = () => <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M9 7h8v8" /></svg>;
+
 const IcoChegada = () => <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 7L7 17M15 17H7V9" /></svg>;
+
 const IcoFica = () => <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.5" /></svg>;
 
 // Título claro das listas abertas na barra lateral (dia, apartamento).
@@ -4897,19 +4379,6 @@ function LbBusca({ value, onChange, placeholder, children }) {
     </div>
   );
 }
-
-// Tempo desde o registro (dd/MM/yyyy HH:mm), para a lista de solicitações.
-const haQuantoTempo = (dh) => {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(dh ?? '');
-  if (!m) return '';
-  const t = new Date(+m[3], +m[2] - 1, +m[1], +(m[4] ?? 0), +(m[5] ?? 0)).getTime();
-  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (min < 60) return tr('há {{n}} min', { n: min });
-  const h = Math.floor(min / 60);
-  if (h < 24) return tr('há {{n}} h', { n: h });
-  const d = Math.floor(h / 24);
-  return d === 1 ? tr('há 1 dia') : tr('há {{n}} dias', { n: d });
-};
 
 // Paginação das listas, no mesmo desenho da tela de Cadastros. Página começa em 0.
 function Paginacao({ pagina, total, onIr }) {
@@ -5832,9 +5301,6 @@ function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onN
   );
 }
 
-// ─── Room Modal ───────────────────────────────────────────────────────────────
-const ROOM_MES_NOMES = [tr('Janeiro'),tr('Fevereiro'),tr('Março'),tr('Abril'),tr('Maio'),tr('Junho'),tr('Julho'),tr('Agosto'),tr('Setembro'),tr('Outubro'),tr('Novembro'),tr('Dezembro')];
-
 function RoomModal({ room, onClose, categorias, onSelectReserva }) {
   const _hoje = new Date();
   const [modo, setModo]   = useState('mes'); // 'mes' | 'anteriores' | 'proximas'
@@ -5957,17 +5423,6 @@ function RoomModal({ room, onClose, categorias, onSelectReserva }) {
     </Janela>
   );
 }
-
-// ─── Status Filter Modal ──────────────────────────────────────────────────────
-const STATUS_FILTER_OPTIONS = [
-  ['confirmada',          tr('Reserva Ativa')],
-  ['hospedado',           tr('Hospedado')],
-  ['finalizado',          tr('Finalizado')],
-  ['cancelado',           tr('Cancelada')],
-  ['ausente',             tr('Ausente')],
-  ['pagamento_pendente',  tr('Pagamento Pendente')],
-];
-const STATUS_PAGE_SIZE = 10;
 
 function BuscaFechar({ onLimpar }) {
   return (
@@ -6990,17 +6445,6 @@ function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reserv
   );
 }
 
-
-
-// ─── Solicitações Modal ───────────────────────────────────────────────────────
-// Mais recente primeiro: data de registro (dd/MM/yyyy HH:mm) e, no empate, o maior id.
-const chaveRegistro = (dh) => {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(dh ?? '');
-  return m ? `${m[3]}${m[2]}${m[1]}${m[4] ?? '00'}${m[5] ?? '00'}` : '';
-};
-const maisRecentePrimeiro = (a, b) =>
-  chaveRegistro(b.data) .localeCompare(chaveRegistro(a.data)) || (Number(b.id) || 0) - (Number(a.id) || 0);
-
 function SolicitacoesModal({ onClose, onSelectReserva, onAprovar, naAba = false, buscaExterna = '' }) {
   const [solicitacoes, setSolicitacoes] = useState([]);
   const [loading,      setLoading]      = useState(true);
@@ -7383,8 +6827,6 @@ function ChipsApartamentos({ value, onChange, availableRooms, categorias, single
   );
 }
 
-const ADULTOS_DO_TIPO = { INDIVIDUAL: 1, CASAL: 2, DUPLO: 2, TRIPLO: 3, QUADRUPLO: 4, QUINTUPLO: 5, SEXTUPLO: 6 };
-
 function SemCadastroHospedesPicker({ value = [], onChange, tipo = '', titulo = null, opcoes = null, onTipo = null }) {
   const nascPorIdade = (idade) => {
     const t = new Date();
@@ -7502,10 +6944,8 @@ function BalaoTopo() {
   );
 }
 
-// Cadastros recentes do campo de busca: guardados por alguns minutos para não consultar o banco a cada foco.
-const RECENTES_TTL = 5 * 60 * 1000;
-const RECENTES_TAMANHO = 30;
 const recentesCache = { pessoas: null, empresas: null };
+
 const carregaRecentes = (chave, busca) => {
   const c = recentesCache[chave];
   if (c && c.lista && Date.now() - c.t < RECENTES_TTL) return Promise.resolve(c.lista);
@@ -12162,3 +11602,4 @@ export default function BookingCalendar() {
 
 // Recepção e outras telas montam as gavetas na mesma área da direita do calendário.
 export { styles as calendarStyles, JanelaDirCtx, JanelaCtx, rotuloHospedagemTipo, rotuloReservaTipo, BalaoConfirma, Balao, BalaoAcoes, tiposDaCategoria };
+export { normalizeReserva };
