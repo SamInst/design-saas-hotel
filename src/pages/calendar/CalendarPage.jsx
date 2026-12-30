@@ -11,7 +11,7 @@ import { PaymentModal } from '../../components/ui/PaymentModal';
 import { sazonalidadeApi } from '../../services/api';
 import styles from './BookingCalendar.module.css';
 import { tr, locale } from '../../i18n';
-import { addDays, diffDays, fmtDateBR, fmtDiaMes, rotuloDia } from './utils/dateUtils';
+import { addDays, diffDays, fmtDateBR, fmtDiaMes, rotuloDia, addDaysStr } from './utils/dateUtils';
 import { acaoDoAtalho } from './utils/atalhos';
 import { useArrasteCriacao } from './hooks/useArrasteCriacao';
 import { ConfirmarArraste } from './components/grade/ConfirmarArraste';
@@ -84,6 +84,13 @@ export default function CalendarPage() {
 
   const [slotCamada, setSlotCamada] = useState(null);
   const statusQuartos = useStatusQuartos(reservas);
+  const [rolado, setRolado] = useState(0);
+  const [cursorDia, setCursorDia] = useState(null);
+  const [cursorQuarto, setCursorQuarto] = useState(null);
+  useEffect(() => {
+    if (cursorQuarto == null) return;
+    gridScrollRef.current?.querySelector('[data-cursor]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [cursorQuarto, cursorDia]);
   const [situacaoFiltro, setSituacaoFiltro] = useState('');
   const [slotCentro, setSlotCentro] = useState(null);
   const arrasteNovo = useArrasteCriacao({ reservas: allReservas, hoje: todayStr, ativo: !multiSel && !selStart && !pagamentoModoAtivo && !erroCarga });
@@ -189,6 +196,19 @@ export default function CalendarPage() {
   const fmtDiaLongo = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' });
 
   // ── Render bars ────────────────────────────────────────────────────────────
+  const diaCursor = cursorDia ?? todayStr;
+  // No dia da saída a reserva continua no quarto até o check-out: ela tem prioridade sobre quem chega.
+  const saindo = (r) => {
+    if (r.dataFim !== diaCursor || r.status === 'finalizado') return false;
+    if (diaCursor !== todayStr) return diaCursor > todayStr;
+    return r.status === 'hospedado' || new Date().toTimeString().slice(0, 5) < (r.saidaPrevista?.split(' ')[1]?.slice(0, 5) || '12:00');
+  };
+  const reservaEm = (room) => {
+    const doQuarto = filteredReservas.filter((r) => r.quarto === room && r.status !== 'cancelado');
+    return doQuarto.find(saindo) ?? doQuarto.find((r) => r.dataInicio <= diaCursor && diaCursor < r.dataFim);
+  };
+  const sobCursor = (r) => cursorQuarto != null && r.quarto === cursorQuarto && reservaEm(cursorQuarto)?.id === r.id;
+
   const renderBars = (room) => {
     const toRender = filteredReservas.filter((r) => r.quarto === room);
     const bars = [];
@@ -281,6 +301,7 @@ export default function CalendarPage() {
 
     return (
       <div key={key}
+        data-cursor={!isGhost && sobCursor(orig) ? '' : undefined}
         className={[styles.qBar, styles[`bar_${orig.status}`], isGhost ? styles.qFantasma : '', isDragging && !isGhost ? styles.qArrasto : '', isSelDimmed ? styles.qApagada : '', isSelSelected ? styles.qMarcada : '', novasIds.has(orig.id) ? styles.qNovaFaixa : ''].join(' ')}
         role={isGhost ? undefined : 'button'}
         tabIndex={isGhost ? undefined : 0}
@@ -377,7 +398,7 @@ export default function CalendarPage() {
   const teclado = useGradeTeclado({
     gridRef: gridScrollRef, quartos: quartosVisiveis, daysStr, diasNaTela, shiftDay,
     onAtivar: (room, d) => { if (!erroCarga) handleCellClick(room, d); },
-    onFoco: (room, d) => { if (selRoom === room) setSelHover(d); },
+    onFoco: (room, d) => { setCursorDia(d); setCursorQuarto(room); if (selRoom === room) setSelHover(d); },
   });
   const fecharBusca = () => { setSearchTerm(''); setShowSearchDropdown(false); setRemoteSearchResults([]); };
   useGavetaFoco({
@@ -402,10 +423,33 @@ export default function CalendarPage() {
   });
   useEffect(() => {
     const atalho = (e) => {
+      if (e.key === 'Enter' && cursorQuarto != null && e.target === document.body && semGavetas && !erroCarga && !document.querySelector('[role="dialog"]')) {
+        e.preventDefault();
+        const reserva = reservaEm(cursorQuarto);
+        if (reserva) abrirFaixa(reserva, gridScrollRef.current?.querySelector('[data-cursor]'));
+        else handleCellClick(cursorQuarto, diaCursor);
+        return;
+      }
       const acao = acaoDoAtalho(e);
-      if (!acao || e.repeat || e.defaultPrevented || e.target.closest?.('input, textarea, select, [contenteditable="true"]') || !semGavetas || document.querySelector('[role="dialog"]')) return;
+      const seta = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key);
+      if ((!acao && !seta) || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey && seta || e.repeat && !seta || e.defaultPrevented) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]') || !semGavetas || document.querySelector('[role="dialog"]')) return;
+      if (seta) {
+        const lado = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          if (!quartosVisiveis.length) return;
+          const i = quartosVisiveis.indexOf(cursorQuarto);
+          const prox = i < 0 ? 0 : Math.min(quartosVisiveis.length - 1, Math.max(0, i + (e.key === 'ArrowUp' ? -1 : 1)));
+          setCursorQuarto(quartosVisiveis[prox]);
+          document.activeElement?.blur?.();
+        } else if (visao === 'mes') andar(lado);
+        else if (e.key.startsWith('Page')) shiftDay(lado * diasNaTela);
+        else moverDia(lado);
+        e.preventDefault();
+        return;
+      }
       e.preventDefault();
-      if (acao === 'hoje') goToToday();
+      if (acao === 'hoje') { setCursorDia(null); setCursorQuarto(null); goToToday(); }
       else if (acao === 'buscar') searchRef.current?.querySelector('input')?.focus();
       else if (!novaDesabilitada) abrirTipo('reserva');
     };
@@ -470,13 +514,28 @@ export default function CalendarPage() {
     </div>
   );
 
+  const inicioVis = days[Math.min(rolado, days.length - 1)];
+  const ultimoDiaVisto = days[Math.min(rolado + diasNaTela, days.length) - 1];
+  const diaMes = (d) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/ de /g, ' ');
+  const anos = inicioVis.getFullYear() === ultimoDiaVisto.getFullYear();
+  const periodoVisto = visao === 'mes' ? monthLabel : `${diaMes(inicioVis)}${anos ? '' : ` ${inicioVis.getFullYear()}`} – ${diaMes(ultimoDiaVisto)} ${ultimoDiaVisto.getFullYear()}`;
+  const foraDeHoje = visao === 'linha' && !daysStr.slice(rolado, rolado + diasNaTela).includes(todayStr);
+
+  const moverDia = (delta) => {
+    const visiveis = daysStr.slice(rolado, rolado + diasNaTela);
+    const atual = cursorDia ?? todayStr;
+    const novo = addDaysStr(visiveis.includes(atual) ? atual : visiveis[0], delta);
+    setCursorDia(novo);
+    if (!visiveis.includes(novo)) shiftDay(delta);
+  };
+
   const barraEl = (
         <div className={styles.qTopo}>
           <div className={styles.qGrupoEsq}>
           <div className={styles.qNav} ref={monthPickerRef}>
             <button type="button" className={[styles.qBtn, styles.qBtnTexto, styles.qBtnIco].join(' ')} onClick={() => transicao(() => andar(-1))} aria-label={tr('Anterior')}><ChevronLeft size={18} aria-hidden="true" /></button>
             <h1 className={styles.qTitulo}><button type="button" className={styles.qPeriodo} aria-expanded={showMonthPicker} onClick={() => { setPickerYear(viewDate.getFullYear()); setShowMonthPicker((v) => !v); }}>
-              {monthLabel} <ChevronDown size={16} aria-hidden="true" />
+              <span key={periodoVisto} className={styles.qPeriodoTxt} aria-live="polite">{periodoVisto}</span> <ChevronDown size={16} aria-hidden="true" />
             </button></h1>
             <button type="button" className={[styles.qBtn, styles.qBtnTexto, styles.qBtnIco].join(' ')} onClick={() => transicao(() => andar(1))} aria-label={tr('Próximo')}><ChevronRight size={18} aria-hidden="true" /></button>
             {showMonthPicker && (
@@ -504,7 +563,7 @@ export default function CalendarPage() {
               </div>
             )}
           </div>
-          <button type="button" className={styles.qBtn} onClick={() => transicao(goToToday)} aria-keyshortcuts="t">{tr('Hoje')}</button>
+          <button type="button" className={[styles.qBtn, foraDeHoje ? styles.qLongeDeHoje : ''].join(' ')} onClick={() => transicao(() => { setCursorDia(null); setCursorQuarto(null); goToToday(); })} aria-keyshortcuts="t">{tr('Hoje')}</button>
           {isDesktop && visaoEl}
           </div>
           {isDesktop && (
@@ -716,11 +775,11 @@ export default function CalendarPage() {
         <div ref={setVeuGrade} className={[styles.qGradeWrap, multiSel ? styles.qTravada : '', erroCarga ? styles.qSemClique : ''].join(' ')} style={{ '--left-w': `${leftW}px` }}>
           {!loading && categorias.length > 0 && (
             <>
-              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaEsq].join(' ')} onClick={() => shiftDay(-1)} title={tr('Dia anterior')} aria-label={tr('Dia anterior')}><ChevronLeft size={16} aria-hidden="true" /></button>
-              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaDir].join(' ')} onClick={() => shiftDay(1)} title={tr('Próximo dia')} aria-label={tr('Próximo dia')}><ChevronRight size={16} aria-hidden="true" /></button>
+              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaEsq].join(' ')} onClick={() => moverDia(-1)} title={tr('Dia anterior')} aria-label={tr('Dia anterior')}><ChevronLeft size={16} aria-hidden="true" /></button>
+              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaDir].join(' ')} onClick={() => moverDia(1)} title={tr('Próximo dia')} aria-label={tr('Próximo dia')}><ChevronRight size={16} aria-hidden="true" /></button>
             </>
           )}
-        <div className={styles.qGrade} data-troca={Number(daysStr[1].slice(5, 7)) % 2} ref={gridScrollRef} role={!loading && categorias.length ? 'grid' : undefined} aria-label={!loading && categorias.length ? tr('Quadro de apartamentos') : undefined} onKeyDown={teclado.onKeyDown}>
+        <div className={styles.qGrade} data-troca={Number(daysStr[1].slice(5, 7)) % 2} ref={gridScrollRef} onMouseDown={() => setCursorQuarto(null)} onScroll={(e) => setRolado(Math.max(0, Math.round(e.currentTarget.scrollLeft / cellW)))} role={!loading && categorias.length ? 'grid' : undefined} aria-label={!loading && categorias.length ? tr('Quadro de apartamentos') : undefined} onKeyDown={teclado.onKeyDown}>
           {loading ? (
             <EsqueletoGrade leftW={leftW} dias={diasNaTela} />
           ) : categorias.length === 0 ? (
@@ -736,7 +795,7 @@ export default function CalendarPage() {
                   const rotulo    = rotuloDia(day, locale());
                   const [numDia, mesDia] = rotulo.dia.split(' ');
                   const livres    = livresEm(dStr);
-                  const marcado   = dayModal ? dayModal.dateStr === dStr : dStr === selStart;
+                  const marcado   = dayModal ? dayModal.dateStr === dStr : dStr === (selStart || cursorDia);
                   return (
                     <div key={idx} role="columnheader" className={styles.qContents}>
                     <button type="button" disabled={multiSel}
@@ -795,8 +854,9 @@ export default function CalendarPage() {
                             const multiIdx  = multiSel ? selecoes.findIndex((x) => x.room === room && x.start === dStr) : -1;
                             return (
                               <div key={idx} role="gridcell" {...teclado.celProps(room, idx)}
-                                className={[styles.qCel, isWeekend ? styles.qFds : '', dStr === todayStr ? styles.qHoje : '', (isSel || selIni || multiIdx >= 0) ? styles.qSel : ''].join(' ')}
+                                className={[styles.qCel, isWeekend ? styles.qFds : '', dStr === (cursorDia ?? todayStr) ? styles.qHoje : '', (isSel || selIni || multiIdx >= 0) ? styles.qSel : ''].join(' ')}
                                 style={{ width: cellW }}
+                                data-cursor={cursorQuarto === room && dStr === diaCursor && !reservaEm(room) ? '' : undefined}
                                 aria-disabled={dStr < todayStr || undefined}
                                 aria-selected={isSel || undefined}
                                 aria-label={`${tr('Apartamento')} ${fmtRoom(room)}, ${fmtDateBR(dStr)}`}

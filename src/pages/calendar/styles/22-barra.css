@@ -178,3 +178,19 @@
 .quadro .skGradeLinha:nth-child(n + 8) { animation-delay: 0.15s; }
 .quadro .qCabLinha, .quadro .qGrade [role='rowgroup'] { animation: qOssoEntra 0.3s cubic-bezier(0.2, 0, 0, 1) backwards; }
 @media (prefers-reduced-motion: reduce) { .quadro .skGrade .sk, .quadro .skGradeLinha, .quadro .qCabLinha, .quadro .qGrade [role='rowgroup'] { animation: none; } }
+
+@keyframes qPeriodoEntra { from { opacity: 0; translate: 0 6px; } }
+.quadro .qPeriodoTxt { display: inline-block; white-space: nowrap; animation: qPeriodoEntra 0.22s cubic-bezier(0.2, 0, 0, 1); }
+:global(#root) .page.quadro .qBtn.qLongeDeHoje:not(#_) { border-color: var(--q-acao); background: var(--q-acao); color: var(--q-acao-tx); }
+@media (prefers-reduced-motion: reduce) { .quadro .qPeriodoTxt { animation: none; } }
+:global(#root) .page.quadro .qCel:not(#_):focus, :global(#root) .page.quadro .qCel:not(#_):focus-visible { outline: none !important; box-shadow: none; }
+:global(#root) .page.quadro .qCel:not(#_):focus-visible { background-color: color-mix(in srgb, var(--q-acao) 12%, var(--q-folha)); }
+
+.quadro .qBar[data-cursor] { z-index: 8; translate: 0 -2px; transition: translate 0.18s cubic-bezier(0.34, 1.4, 0.5, 1); }
+.quadro .qCel, .quadro .qBar { scroll-margin: 100px 0 16px; }
+@media (prefers-reduced-motion: reduce) { .quadro .qBar[data-cursor] { transition: none; } }
+.quadro .qBar.qBar[data-cursor] { color: var(--q-acao-tx); }
+.quadro .qBar.qBar[data-cursor]::before { border-color: transparent; background: var(--q-acao); box-shadow: 0 10px 22px -8px rgb(20 28 50 / 0.55); }
+.quadro .qCel[data-cursor] { position: relative; }
+.quadro .qCel[data-cursor]::after { content: '+'; position: absolute; inset: 14px 14px; display: grid; place-items: center; border-radius: 7px; background: var(--q-acao); box-shadow: 0 10px 22px -8px rgb(20 28 50 / 0.55); color: var(--q-acao-tx); font-size: 22px; font-weight: 300; transform: skewX(20deg); pointer-events: none; animation: qPeriodoEntra 0.18s cubic-bezier(0.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .quadro .qCel[data-cursor]::after { animation: none; } }
