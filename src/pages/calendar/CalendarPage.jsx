@@ -328,10 +328,10 @@ export default function CalendarPage() {
         <span className={[styles.qTexto, Icone ? styles.qTemIcone : ''].join(' ')}>
           {Icone && <Icone size={14} aria-hidden="true" />}
           {!isGhost && ['confirmada', 'hospedado'].includes(orig.status) && <i className={styles.qTipo} style={{ background: corTipo(orig.tipoHospedagem, totalPeople) }} aria-hidden="true" />}
-          <span className={styles.qNome} translate="no">{orig.titularNome}</span>
+          <span className={styles.qNome} translate="no">{grupoCor ? grupoNomes[orig.grupo_id] || `${tr('Grupo')} ${orig.grupo_id}` : orig.titularNome}</span>
           {isGhost
             ? <span className={styles.qExtra}>{fmtDateBR(display.dataInicio)} → {fmtDateBR(display.dataFim)} · {diariasTxt(diffDays(display.dataInicio, display.dataFim))}</span>
-            : extra && <span className={styles.qExtra}>{orig.empresaNome && <Building2 size={12} aria-hidden="true" />}{extra}</span>}
+            : !grupoCor && extra && <span className={styles.qExtra}>{orig.empresaNome && <Building2 size={12} aria-hidden="true" />}{extra}</span>}
         </span>
         {endInView && !isGhost && !pagamentoModoAtivo && (
           <span className={[styles.qAlca, styles.qAlcaFim].join(' ')} aria-hidden="true" onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-r')} />
