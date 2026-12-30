@@ -82,11 +82,11 @@ export function PagamentoGl({ onConfirm, onClose, tiposPagamento = [], titularNo
       </div>
       {descSel === 'outro' && (
         <div className={styles.nrRotulo}><span>{tr('Outra descrição')}</span>
-          <input className={styles.glCampo} placeholder={tr('Digite a descrição')} value={desc} onChange={(e) => setDesc(e.target.value.toUpperCase())} />
+          <input className={styles.glCampo} placeholder={tr('Digite a descrição')} aria-label={tr('Descrição')} value={desc} onChange={(e) => setDesc(e.target.value.toUpperCase())} />
         </div>
       )}
       <div className={styles.nrRotulo}><span>{tr('Nome do pagador')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
-        <input className={styles.glCampo} placeholder={tr('Nome completo')} value={nome} onChange={(e) => setNome(e.target.value.toUpperCase())} />
+        <input className={styles.glCampo} placeholder={tr('Nome completo')} aria-label={tr('Pagador')} value={nome} onChange={(e) => setNome(e.target.value.toUpperCase())} />
       </div>
       <div className={styles.nrRotulo}><span>{tr('Local')}</span>
         <select aria-label={tr('Local')} value={localSel} onChange={(e) => setLocalSel(e.target.value)}>
@@ -98,12 +98,12 @@ export function PagamentoGl({ onConfirm, onClose, tiposPagamento = [], titularNo
       </div>
       {localSel === 'outro' && (
         <div className={styles.nrRotulo}><span>{tr('Outro local')}</span>
-          <input className={styles.glCampo} placeholder={tr('Digite o local')} value={local} onChange={(e) => setLocal(e.target.value)} />
+          <input className={styles.glCampo} placeholder={tr('Digite o local')} aria-label={tr('Local')} value={local} onChange={(e) => setLocal(e.target.value)} />
         </div>
       )}
       <div className={styles.nrRotulo}><span>{tr('Valor')}<i className={styles.glReq} aria-hidden="true"> *</i><Dica texto={tr('Não pode passar do valor pendente da reserva.')} />
-          {(excede || v <= 0) && <small role="alert" style={{ display: 'block', marginTop: 3, color: '#dc2626', fontSize: 12 }}>{excede ? tr('Máximo de {{v}}', { v: fmtBRL(pend) }) : tr('Informe um valor maior que zero')}</small>}</span>
-        <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={valor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setValor(maskBRL(e.target.value) || maskBRL('0'))} />
+          {(excede || v <= 0) && <small role="alert" style={{ display: 'block', marginTop: 3, color: 'var(--q-perigo, #b42318)', fontSize: 12 }}>{excede ? tr('Máximo de {{v}}', { v: fmtBRL(pend) }) : tr('Informe um valor maior que zero')}</small>}</span>
+        <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} aria-label={tr('Valor')} value={valor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setValor(maskBRL(e.target.value) || maskBRL('0'))} />
       </div>
       <div className={styles.glAcaoLinha} style={{ gap: 8 }}>
         <CalendarButton variant="outline" type="button" className={styles.glAplicar} style={{ background: 'var(--cell)', color: 'var(--ink)' }} onClick={onClose}>{tr('Cancelar')}</CalendarButton>

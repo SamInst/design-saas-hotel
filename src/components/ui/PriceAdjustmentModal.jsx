@@ -252,9 +252,9 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
       {g ? corpoGl : <div className={styles.stack}>
         {comparador && comparador(result, { baseTotal, diff })}
         {/* Sinal: desconto / adicional — bloqueado no modo diária */}
-        <div className={[styles.alcanceSeg, signBloqueado ? styles.alcanceSegOff : ''].join(' ')} role="tablist">
+        <div className={[styles.alcanceSeg, signBloqueado ? styles.alcanceSegOff : ''].join(' ')} role="group">
           {[['desconto', tr('Desconto (−)')], ['adicional', tr('Adicional (+)')]].map(([k, rot]) => (
-            <CalendarButton variant={sign === k && !signBloqueado ? 'secondary' : 'ghost'} aria-pressed={sign === k && !signBloqueado} key={k} type="button" role="tab" aria-selected={sign === k} disabled={signBloqueado}
+            <CalendarButton variant={sign === k && !signBloqueado ? 'secondary' : 'ghost'} aria-pressed={sign === k && !signBloqueado} key={k} type="button" disabled={signBloqueado}
               className={[styles.alcanceBtn, sign === k && !signBloqueado ? styles.alcanceBtnOn : ''].join(' ')}
               onClick={() => setSign(k)}>
               {rot}
@@ -288,9 +288,9 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
         {/* Por diária: em todas ou só nas escolhidas */}
         {mode === 'diaria' && baseDiarias.length > 1 && (
           <div className={styles.alcance}>
-            <div className={styles.alcanceSeg} role="tablist">
+            <div className={styles.alcanceSeg} role="group">
               {[['todas', tr('Todas as diárias')], ['especificas', tr('Diárias específicas')]].map(([k, rot]) => (
-                <CalendarButton variant={alcance === k ? 'secondary' : 'ghost'} aria-pressed={alcance === k} key={k} type="button" role="tab" aria-selected={alcance === k}
+                <CalendarButton variant={alcance === k ? 'secondary' : 'ghost'} aria-pressed={alcance === k} key={k} type="button"
                   className={[styles.alcanceBtn, alcance === k ? styles.alcanceBtnOn : ''].join(' ')}
                   onClick={() => setAlcance(k)}>
                   {rot}

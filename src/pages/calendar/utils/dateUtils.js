@@ -112,3 +112,9 @@ export const haQuantoTempo = (dh) => {
   const d = Math.floor(h / 24);
   return d === 1 ? tr('há 1 dia') : tr('há {{n}} dias', { n: d });
 };
+
+export const rotuloDia = (data, idioma) => {
+  const semana = data.toLocaleDateString(idioma, { weekday: 'short' }).replace('.', '');
+  const dia = data.toLocaleDateString(idioma, { day: '2-digit', month: 'short' }).replace(/\./g, '').replace(' de ', ' ');
+  return { semana: semana.charAt(0).toUpperCase() + semana.slice(1), dia };
+};

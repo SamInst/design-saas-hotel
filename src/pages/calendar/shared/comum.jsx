@@ -210,7 +210,7 @@ export function TipoHospedagemSelect({ value, onChange, compacto = false, vazio 
   }
   return (
     <FormField label={tr('Tipo de hospedagem')}>
-      <Select value={value ?? ''} className={!value ? styles.criarTipoVazio : ''} onChange={(e) => onChange(e.target.value || undefined)}>
+      <Select value={value ?? ''} aria-label={tr('Tipo de hospedagem')} className={!value ? styles.criarTipoVazio : ''} onChange={(e) => onChange(e.target.value || undefined)}>
         <option value="">{tr('Selecione...')}</option>
         {lista.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </Select>
@@ -272,7 +272,7 @@ export function Esqueleto({ linhas = 5, avatar = true }) {
 }
 
 export function Dica({ texto, aviso = false, destaque = null }) {
-  return <i className={styles.glDicaI} style={aviso ? { color: '#b45309' } : undefined} tabIndex={0} role="note" onClick={(e) => e.preventDefault()} data-dica={texto} data-dica-dest={destaque || undefined}>{aviso ? <AlertTriangle size={14} /> : <Info size={14} />}</i>;
+  return <i className={styles.glDicaI} style={aviso ? { color: 'var(--q-alerta, #b45309)' } : undefined} tabIndex={0} role="note" aria-description={texto} onClick={(e) => e.preventDefault()} data-dica={texto} data-dica-dest={destaque || undefined}>{aviso ? <AlertTriangle size={14} /> : <Info size={14} />}</i>;
 }
 
 // Balão informativo único, desenhado no body para ficar sempre por cima e nunca ser cortado pela gaveta.

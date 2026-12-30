@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import styles from './TopBar.module.css';
-import { Liquid } from '../ui/Liquid';
 import { usePermissions } from '../../hooks/usePermissions';
 import { authApi } from '../../services/api';
 
@@ -33,10 +32,6 @@ export default function TopBar({ currentPage, onNavigate, user, isDark, onToggle
   const [switching, setSwitching] = useState(null);
   const [switchError, setSwitchError] = useState('');
   const ref = useRef(null);
-  const [navLeft, setNavLeft] = useState(null);
-  const wrapRef = useRef(null);
-  const navRef = useRef(null);
-  const navBtnRef = useRef(null);
 
   useEffect(() => {
     if (!open) { setHotelsOpen(false); return undefined; }
@@ -46,15 +41,6 @@ export default function TopBar({ currentPage, onNavigate, user, isDark, onToggle
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', key); };
   }, [open]);
-
-  useEffect(() => {
-    if (navLeft == null) return undefined;
-    const outside = (e) => { if (!navRef.current?.contains(e.target) && !navBtnRef.current?.contains(e.target)) setNavLeft(null); };
-    const key = (e) => { if (e.key === 'Escape') setNavLeft(null); };
-    document.addEventListener('mousedown', outside);
-    document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', key); };
-  }, [navLeft]);
 
   const parts = (loggedUser?.pessoa?.nome ?? user?.name ?? '').trim().split(/\s+/).filter(Boolean);
   const name = parts.length >= 2 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0] || t('profile.defaultName');
@@ -66,9 +52,7 @@ export default function TopBar({ currentPage, onNavigate, user, isDark, onToggle
   const blocked = !!first && currentPage !== SETTINGS_ITEM.id && !visible.some((i) => i.id === currentPage);
   useEffect(() => { if (blocked) onNavigate(first); }, [blocked, first, onNavigate]);
 
-  const current = [...NAV_ITEMS, SETTINGS_ITEM].find((i) => i.id === currentPage) ?? NAV_ITEMS[0];
-  const go = (id) => { setOpen(false); setNavLeft(null); onNavigate(id); };
-  const alternarNav = () => setNavLeft((v) => (v != null ? null : navBtnRef.current.getBoundingClientRect().left - wrapRef.current.getBoundingClientRect().left));
+  const go = (id) => { setOpen(false); onNavigate(id); };
   const rede = hotel?.redeNome ?? hoteis.find((h) => h.id === hotel?.id)?.redeNome;
   const detalheHotel = [rede, contexto?.plano?.nome && `${t('profile.plan', 'Plano')} ${contexto.plano.nome}`].filter(Boolean).join(' · ');
 
@@ -96,9 +80,7 @@ export default function TopBar({ currentPage, onNavigate, user, isDark, onToggle
 
   return (
     <header className={styles.header}>
-      <div className={styles.barWrap} ref={wrapRef}>
-        <Liquid bend={16}>
-          <div className={`lg-light ${styles.bar}`}>
+      <div className={styles.barra}>
             {hotel && (
               <div className={styles.brand}>
                 <span className={`glass glass-blue ${styles.mark}`}>M+</span>
@@ -108,22 +90,15 @@ export default function TopBar({ currentPage, onNavigate, user, isDark, onToggle
                 </span>
               </div>
             )}
-            <h1 className={styles.page}>
-              <button ref={navBtnRef} type="button" className={`${styles.pageBtn} action`} onClick={alternarNav}
-                aria-expanded={navLeft != null} aria-haspopup="menu">
-                <current.icon size={20} strokeWidth={1.9} />
-                <span>{t(current.label)}</span>
-                <ChevronDown size={16} className={navLeft != null ? styles.turned : ''} />
-              </button>
-            </h1>
-          </div>
-        </Liquid>
-
-        {navLeft != null && (
-          <nav ref={navRef} className={`glass glass-strong ${styles.menu} ${styles.navMenu}`} style={{ left: navLeft }} aria-label={t('nav.menu')}>
-            {visible.map(row)}
-          </nav>
-        )}
+            <nav className={styles.abas} aria-label={t('nav.menu')}>
+              {visible.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" className={[styles.aba, currentPage === id ? styles.abaOn : ''].join(' ')}
+                  onClick={() => go(id)} aria-current={currentPage === id ? 'page' : undefined} title={t(label)}>
+                  <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{t(label)}</span>
+                </button>
+              ))}
+            </nav>
 
         <div className={styles.account} ref={ref}>
           <button type="button" className={`${styles.accountBtn} action`} onClick={() => setOpen((v) => !v)}

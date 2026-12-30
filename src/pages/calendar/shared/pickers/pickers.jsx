@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscFecha } from '../../../../components/ui/useEscFecha';
 import { Star, ChevronLeft, ChevronRight, Trash2, ChevronDown, Loader2, X, Search, Check } from 'lucide-react';
 import { cadastroApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
+import { comoBotao, focarPrimeiro, navegarLista } from '../../utils/acessivel';
 import { tr } from '../../../../i18n';
 import { formatDate, calcAge } from '../../utils/dateUtils';
 import { fmtRoom, fmtCpf, rotuloTipo } from '../../utils/formatters';
@@ -36,6 +38,12 @@ export function AptosMulti({ value, onChange, availableRooms, categorias, disabl
     document.addEventListener('mousedown', fora);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('mousedown', fora); };
   }, [open, place]);
+  useEscFecha(open, () => { if (popRef.current?.contains(document.activeElement)) btnRef.current?.focus(); setOpen(false); });
+  useEffect(() => {
+    if (!open || !btnRef.current?.matches(':focus-visible')) return undefined;
+    const id = requestAnimationFrame(() => focarPrimeiro(popRef.current));
+    return () => cancelAnimationFrame(id);
+  }, [open]);
   const marcados = value.map(String);
   const alternar = (r) => {
     const k = String(r);
@@ -44,12 +52,14 @@ export function AptosMulti({ value, onChange, availableRooms, categorias, disabl
   const txt = [...marcados].sort((a, b) => Number(a) - Number(b)).map((q) => fmtRoom(parseInt(q))).join(', ');
   return (
     <>
-      <button ref={btnRef} type="button" className={styles.glMultiBtn} disabled={disabled || loading} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}>
+      <button ref={btnRef} type="button" className={styles.glMultiBtn} disabled={disabled || loading} onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
+        onKeyDown={(e) => { if (e.key === 'ArrowDown' && open) { e.preventDefault(); focarPrimeiro(popRef.current); } }}>
         <span>{loading ? '…' : txt || tr('Selecionar')}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {open && createPortal(
-        <div ref={popRef} className={styles.glMultiPop} style={pos} role="listbox" aria-multiselectable="true">
+        <div ref={popRef} className={styles.glMultiPop} style={pos} role="dialog" aria-label={tr('Apartamentos')}
+          onKeyDown={(e) => navegarLista(e, () => { setOpen(false); btnRef.current?.focus(); })}>
           {categorias.map((c) => c.quartos.length > 0 && (
             <div key={c.id}>
               <p className={styles.glMultiCat}>{c.nome}</p>
@@ -57,7 +67,7 @@ export function AptosMulti({ value, onChange, availableRooms, categorias, disabl
                 const on = marcados.includes(String(r));
                 const livre = availableRooms.includes(r);
                 return (
-                  <button key={r} type="button" role="option" aria-selected={on} disabled={!livre && !on}
+                  <button key={r} type="button" aria-pressed={on} disabled={!livre && !on}
                     className={[styles.glMultiItem, on ? styles.glMultiOn : ''].join(' ')} onClick={() => alternar(r)}>
                     <span className={styles.glMultiCheck} aria-hidden="true">{on && <Check size={13} strokeWidth={3} />}</span>
                     <span>{fmtRoom(r)} · {livre || on ? tr('Livre') : tr('Ocupado')}</span>
@@ -121,10 +131,18 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
+  useEscFecha(open, () => { if (dropRef.current?.contains(document.activeElement)) triggerRef.current?.focus(); setOpen(false); });
+  useEffect(() => {
+    if (!open || !triggerRef.current?.matches(':focus-visible')) return undefined;
+    const id = requestAnimationFrame(() => focarPrimeiro(dropRef.current));
+    return () => cancelAnimationFrame(id);
+  }, [open]);
+
   const handleSelect = (r) => {
     if (!availableRooms.includes(r)) return;
     if (singleSelect) {
       onChange([String(r)]);
+      triggerRef.current?.focus();
       setOpen(false);
     } else {
       const rs = String(r);
@@ -137,7 +155,8 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
     : tr('Apartamento {{v0}}{{v1}}', { v0: fmtRoom(parseInt(value[0])), v1: !singleSelect && value.length > 1 ? ` +${value.length - 1}` : '' });
 
   const dropdown = open && createPortal(
-    <div ref={dropRef} className={styles.comboDropdown} style={{ ...dropStyle, overflowY: 'auto' }}>
+    <div ref={dropRef} className={styles.comboDropdown} style={{ ...dropStyle, overflowY: 'auto' }}
+      onKeyDown={(e) => navegarLista(e, () => { setOpen(false); triggerRef.current?.focus(); })}>
       {categorias.map((cat) => {
         const rows = cat.quartos;
         if (!rows.length) return null;
@@ -148,7 +167,7 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
               const avail = availableRooms.includes(r);
               const sel   = value.includes(String(r));
               return (
-                <div key={r}
+                <div key={r} {...comoBotao} aria-pressed={sel} aria-disabled={!avail || undefined}
                   className={[styles.comboItem, sel ? styles.comboItemSel : '', !avail ? styles.comboItemUnavail : ''].join(' ')}
                   onClick={() => handleSelect(r)}
                 >
@@ -495,8 +514,11 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [showDrop]);
 
+  useEscFecha(showDrop, () => { setResults([]); setPending(null); });
+
   const dropdown = showDrop && createPortal(
-    <div ref={dropRef} className={styles.searchResultsList} style={{ ...dropStyle, boxShadow: '0 8px 24px rgba(0,0,0,0.18)', display: 'flex', flexDirection: 'column', overflowY: 'hidden' }}>
+    <div ref={dropRef} className={styles.searchResultsList} style={{ ...dropStyle, boxShadow: '0 8px 24px rgba(0,0,0,0.18)', display: 'flex', flexDirection: 'column', overflowY: 'hidden' }}
+      onKeyDown={(e) => navegarLista(e, () => inputRef.current?.focus())}>
       {pending ? (
         <>
           <div className={styles.companionHeader}>
@@ -510,7 +532,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {pending.type === 'empresa' ? (
               pending.vinculados.map((v) => (
-                <div key={v.id}
+                <div key={v.id} {...comoBotao} aria-pressed={pending.selected.has(v.id)} aria-disabled={v.bloqueado || undefined}
                   className={[styles.companionRow, v.bloqueado ? styles.searchResultBlocked : styles.companionRowClickable].join(' ')}
                   onClick={() => !v.bloqueado && toggleCompanion(v.id)}>
                   <div className={[styles.companionCheck, pending.selected.has(v.id) ? styles.companionChecked : ''].join(' ')}>
@@ -534,7 +556,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
                   <span className={styles.titularChip}>{tr('Titular')}</span>
                 </div>
                 {pending.titular.acompanhantes.map((a) => (
-                  <div key={a.id}
+                  <div key={a.id} {...comoBotao} aria-pressed={pending.selected.has(a.id)} aria-disabled={a.bloqueado || undefined}
                     className={[styles.companionRow, a.bloqueado ? styles.searchResultBlocked : styles.companionRowClickable].join(' ')}
                     onClick={() => !a.bloqueado && toggleCompanion(a.id)}>
                     <div className={[styles.companionCheck, pending.selected.has(a.id) ? styles.companionChecked : ''].join(' ')}>
@@ -574,7 +596,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
             {search.trim().length >= 2 ? tr('Buscando por “{{v}}”…', { v: search.trim() }) : tr('Adicionados recentemente')}
           </div>
           {results.map((h) => (
-            <div key={h.id}
+            <div key={h.id} {...comoBotao} aria-disabled={(!h.isEmpresa && h.bloqueado) || undefined}
               className={[styles.searchResultItem, !h.isEmpresa && h.bloqueado ? styles.searchResultBlocked : ''].join(' ')}
               onClick={() => handleResultClick(h)}>
               <div className={styles.searchResultName}>{h.nome}</div>
@@ -597,7 +619,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
       <div className={styles.glDatas}>
         <div ref={wrapRef} className={[styles.nrRotulo, styles.glLinhaTres].join(' ')}>
           {cabecalho}
-          <input ref={inputRef} className={[styles.glCampo, styles.glCampoCheio].join(' ')} value={search}
+          <input ref={inputRef} onKeyDown={(e) => { if (e.key === 'ArrowDown' && dropRef.current) { e.preventDefault(); focarPrimeiro(dropRef.current); } }} className={[styles.glCampo, styles.glCampoCheio].join(' ')} value={search}
             onChange={(e) => setSearch(e.target.value)} onFocus={loadRecent}
             placeholder={isEmpresaMode ? tr('Razão social ou CNPJ') : tr('Buscar por nome ou CPF')} aria-label={tr('Buscar pessoa')} />
           {searching && <Loader2 size={16} className={styles.spin} aria-label={tr('Carregando')} />}
@@ -621,7 +643,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
           <div className={styles.nrRotulo}>
             <div ref={wrapRef} className={styles.nrBusca} data-busca="">
               {searching ? <Loader2 size={16} className={styles.spin} /> : <Search size={16} />}
-              <input ref={inputRef} type="search" value={search}
+              <input ref={inputRef} onKeyDown={(e) => { if (e.key === 'ArrowDown' && dropRef.current) { e.preventDefault(); focarPrimeiro(dropRef.current); } }} type="search" value={search}
                 onChange={(e) => setSearch(e.target.value)} onFocus={loadRecent}
                 placeholder={isEmpresaMode ? tr('Razão social ou CNPJ') : tr('Nome ou CPF')} aria-label={tr('Buscar pessoa')} />
             </div>
@@ -666,7 +688,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
                 <CalendarButton variant="ghost" aria-label={tr('Remover')} type="button" className={styles.chipRemove} onClick={() => rem(h.id)}><X size={10} /></CalendarButton>
               </div>
             ))}
-            <input ref={inputRef} className={styles.hospInlineInput} value={search}
+            <input ref={inputRef} onKeyDown={(e) => { if (e.key === 'ArrowDown' && dropRef.current) { e.preventDefault(); focarPrimeiro(dropRef.current); } }} className={styles.hospInlineInput} aria-label={tr('Buscar hóspede...')} value={search}
               onChange={(e) => setSearch(e.target.value)}
               onFocus={loadRecent}
               placeholder={value.length === 0 ? (isEmpresaMode ? tr('Buscar empresa...') : tr('Buscar hóspede...')) : ''} />

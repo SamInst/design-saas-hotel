@@ -36,6 +36,9 @@ export function CalendarioMes({ base, reservas, todayStr, diaSel, onDia, quartos
           const saz = sazonalidades && !fora ? sazonalidadeDoDia(sazonalidades, ds) : null;
           return (
             <button key={ds} type="button" onClick={() => onDia(ds)}
+              aria-label={tr('{{data}}: {{q}} quartos ocupados de {{t}}, {{e}} entradas, {{s}} saídas', { data: d.toLocaleDateString(locale(), { day: 'numeric', month: 'long' }), q: ocupados, t: totalQ, e: entradas, s: saidas })}
+              aria-current={ds === todayStr ? 'date' : undefined}
+              style={faixa ? { '--occ': `${pct}%` } : undefined}
               className={[styles.mesDia, fora ? styles.mesDiaFora : '', ds === todayStr ? styles.mesDiaHoje : '', ds === diaSel ? styles.mesDiaSel : '', ds < todayStr ? styles.mesDiaPassado : '', faixa ? styles['mesOcup_' + faixa] : ''].join(' ')}>
               <span className={styles.mesDiaTopo}>
                 <b>{d.getDate()}</b>
@@ -66,13 +69,13 @@ export function CalendarioMes({ base, reservas, todayStr, diaSel, onDia, quartos
   );
 }
 
-export function EsqueletoGrade({ leftW }) {
+export function EsqueletoGrade({ leftW, dias = DIAS_NA_TELA }) {
   return (
     <div className={styles.skGrade} style={{ '--lw': `${leftW}px` }} aria-busy="true" aria-label={tr('Carregando...')}>
       <div className={styles.skGradeTopo}>
         <span className={styles.skGradeCanto} />
         <span className={styles.skGradeDias}>
-          {Array.from({ length: DIAS_NA_TELA }, (_, i) => (
+          {Array.from({ length: dias }, (_, i) => (
             <span key={i} className={styles.skGradeDia}>
               <span className={styles.sk} style={{ width: '58%' }} />
               <span className={[styles.sk, styles.skFino].join(' ')} style={{ width: '30%' }} />
@@ -89,6 +92,9 @@ export function EsqueletoGrade({ leftW }) {
             {i % 4 !== 0 && (
               <span className={[styles.sk, styles.skBarra].join(' ')}
                 style={{ left: `${(i * 23) % 55}%`, width: `${16 + (i * 37) % 26}%` }} />
+            )}
+            {i % 4 === 2 && (
+              <span className={[styles.sk, styles.skBarra].join(' ')} style={{ left: i === 2 ? '8%' : '70%', width: '18%' }} />
             )}
           </span>
         </div>

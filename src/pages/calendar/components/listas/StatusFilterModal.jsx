@@ -38,7 +38,7 @@ export function StatusFilterModal({ status: statusInicial, label: rotuloInicial,
     pagamento_pendente: 'PERNOITE_FINALIZADO_PAGAMENTO_PENDENTE',
   };
   const digitado = texto.trim();
-  const porApto = /^d+$/.test(digitado);
+  const porApto = /^\d+$/.test(digitado);
   const termo = porApto ? '' : digitado;
   useEffect(() => {
     let vivo = true;

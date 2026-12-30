@@ -4,18 +4,28 @@ import { reservaApi, quartoApi, quartoCategoriApi, enumApi, userStorage, orcamen
 import { useCalendarSocket } from '../../../hooks/useCalendarSocket';
 import styles from '../BookingCalendar.module.css';
 import { tr, locale } from '../../../i18n';
-import { toBrDate, formatDate, addDays, diffDays } from '../utils/dateUtils';
+import { addDaysStr, toBrDate, formatDate, addDays, diffDays } from '../utils/dateUtils';
 import { normalizeStr, fmtRoom } from '../utils/formatters';
 import { isPagamentoPendente, normalizeReserva, tiposDaCategoria, lerVisaoCalendario } from '../utils/reservaUtils';
 import { VISIBLE_DAYS } from '../constants/calendarConstants';
 import { useReservasDoDia } from './useReservasDoDia';
+import { useGavetas } from './useGavetas';
+import { useDesfazerMovimento } from './useDesfazerMovimento';
 
 export function useCalendarPage() {
   const today    = new Date(); today.setHours(0, 0, 0, 0);
   const todayStr = formatDate(today);
+  const gavetas = useGavetas();
+  const desfazer = useDesfazerMovimento();
+  const {
+    selectedReserva, setSelectedReserva, showCreateModal, setShowCreateModal, createInit, setCreateInit,
+    showSolicitacoes, setShowSolicitacoes, showGrupos, setShowGrupos, showOrcamentos, setGrupoInicial,
+    dayModal, setDayModal, setRoomModal, setStatusModalFilter, abrirCriacao, trocarAba, pedirAprovacao,
+  } = gavetas;
 
   const [reservas,       setReservas]       = useState([]);
   const [categorias,     setCategorias]     = useState([]);
+  const [carregandoQuartos, setCarregandoQuartos] = useState(true);
   const [roomDescMap,    setRoomDescMap]    = useState({}); // { [roomId]: descricao }
   const [roomPaxMap,     setRoomPaxMap]     = useState({}); // { [roomId]: quantidade_pessoas }
   const [loading,        setLoading]        = useState(true);
@@ -33,19 +43,13 @@ export function useCalendarPage() {
   const [slotLista, setSlotLista] = useState(null);
   const [viewDate,    setViewDate]    = useState(() => { const d = new Date(today); d.setDate(d.getDate() - 1); return d; });
   const [collapsedCats,   setCollapsedCats]   = useState({});
-  const [selectedReserva, setSelectedReserva] = useState(null);
-  const [reservaDoGrupo, setReservaDoGrupo] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createInit,      setCreateInit]      = useState({ room: null, start: null, end: null, available: null });
   const [searchTerm,      setSearchTerm]      = useState('');
+  const [erroCarga,       setErroCarga]       = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [remoteSearchResults, setRemoteSearchResults] = useState([]);
   const [remoteSearchLoading, setRemoteSearchLoading] = useState(false);
-  const [showSolicitacoes,   setShowSolicitacoes]   = useState(false);
-  const [showGrupos,         setShowGrupos]         = useState(false);
   const [gruposRefreshKey,   setGruposRefreshKey]   = useState(0);
   const [grupoNomes,         setGrupoNomes]         = useState({}); // { [grupo_id]: responsável }
-  const [showOrcamentos,     setShowOrcamentos]     = useState(false);
   const [pagamentoModoAtivo,   setPagamentoModoAtivo]   = useState(false);
   const [reservasSelecionadas, setReservasSelecionadas] = useState(new Set());
   const [showPagMultiploModal, setShowPagMultiploModal] = useState(false);
@@ -60,7 +64,6 @@ export function useCalendarPage() {
   useEffect(() => {
     orcamentoApi.buscar({}).then((d) => setOrcCount(Array.isArray(d) ? d.length : 0)).catch(() => {});
   }, []);
-  const [fechandoReserva, setFechandoReserva] = useState(false);
   const gridScrollRef = useRef(null);
   const [gridW, setGridW] = useState(0);
   const gridRoRef = useRef(null);
@@ -87,15 +90,11 @@ export function useCalendarPage() {
   }, []);
   const [winMobile,            setWinMobile]            = useState(typeof window !== 'undefined' ? window.innerWidth <= 600 : false);
   const [escolhaGrupo,         setEscolhaGrupo]         = useState(null); // { reserva, anchor }
-  const [grupoInicial,         setGrupoInicial]         = useState(null);
   const [solicitacoes,       setSolicitacoes]       = useState([]);
-  const [dayModal,        setDayModal]        = useState(null);
   const [dayRefreshKey,   setDayRefreshKey]   = useState(0);
-  const diaHoje = useReservasDoDia(todayStr, dayRefreshKey);
   const diaSel  = useReservasDoDia(dayModal?.dateStr ?? null, dayRefreshKey);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [pickerYear,      setPickerYear]      = useState(() => new Date().getFullYear());
-  const [roomModal, setRoomModal] = useState(null);
   const [selRoom,   setSelRoom]   = useState(null);
   const [selStart,  setSelStart]  = useState(null);
   const [selHover,  setSelHover]  = useState(null);
@@ -112,8 +111,7 @@ export function useCalendarPage() {
   const criarGrupoSelecao = () => {
     if (selecoes.length < 2) return;
     limparSel();
-    setCreateInit({ room: null, start: null, end: null, available: null, selecoes: [...selecoes] });
-    setShowCreateModal(true);
+    abrirCriacao({ room: null, start: null, end: null, available: null, selecoes: [...selecoes] });
   };
   // Clique fora da gaveta da direita: fecha a de cima (o calendário ao fundo não recebe o clique).
   const fecharGavetaPorFora = (e) => {
@@ -182,7 +180,7 @@ export function useCalendarPage() {
           })
           .filter((c) => c.quartos.length > 0),
       );
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setCarregandoQuartos(false));
   }, []);
 
   const flattenReservas = (data) => {
@@ -209,7 +207,9 @@ export function useCalendarPage() {
 
   // Só a troca de mês mostra o esqueleto; as demais recargas (WebSocket, ações) trocam os
   // dados no lugar, sem desmontar a grade — o calendário não perde a posição de rolagem.
+  const pedidoCarga = useRef(0);
   const loadReservas = async ({ esqueleto = false } = {}) => {
+    const pedido = ++pedidoCarga.current;
     // Uma chamada só: tudo que cruza o mês exibido e o seguinte (inclui quem entrou no mês anterior).
     const ano = viewDate.getFullYear();
     const mes = viewDate.getMonth();
@@ -222,12 +222,15 @@ export function useCalendarPage() {
     if (esqueleto) setLoading(true);
     try {
       const data = await hospedagemApi.calendario({ status: ['RESERVA_ATIVA', 'PERNOITE_ATIVO', 'PERNOITE_FINALIZADO'], inicio, fim });
-      setReservas(flatAndNorm(data));
-      if (showGrupos) setGruposRefreshKey((k) => k + 1);
+      if (pedido === pedidoCarga.current) {
+        setReservas(flatAndNorm(data));
+        setErroCarga(false);
+        if (showGrupos) setGruposRefreshKey((k) => k + 1);
+      }
     } catch (_) {
-      // ignore load failures here
+      if (pedido === pedidoCarga.current) setErroCarga(true);
     } finally {
-      setLoading(false);
+      if (pedido === pedidoCarga.current) setLoading(false);
     }
 
     try {
@@ -238,7 +241,7 @@ export function useCalendarPage() {
       for (const r of flat) {
         if (!seen.has(r.id)) { seen.add(r.id); deduped.push(normalizeReserva(r)); }
       }
-      setSolicitacoes(deduped.filter((r) => r.dataInicio));
+      if (pedido === pedidoCarga.current) setSolicitacoes(deduped.filter((r) => r.dataInicio));
     } catch (_) {
       // ignore solicitacoes load failures here
     }
@@ -271,10 +274,13 @@ export function useCalendarPage() {
   // O servidor faz broadcast via WebSocket após qualquer mutação no calendário.
   // Recarregamos com debounce para agrupar rajadas (ex.: reserva em grupo).
   const wsReloadTimer = useRef(null);
+  const recarregarRef = useRef(loadReservas);
+  recarregarRef.current = loadReservas;
   useCalendarSocket(() => {
     clearTimeout(wsReloadTimer.current);
-    wsReloadTimer.current = setTimeout(() => { loadReservas(); }, 400);
+    wsReloadTimer.current = setTimeout(() => { recarregarRef.current(); }, 400);
   });
+  useEffect(() => () => clearTimeout(wsReloadTimer.current), []);
 
   // Close search dropdown on outside click
   useEffect(() => {
@@ -333,8 +339,7 @@ export function useCalendarPage() {
     const d = new Date(today); d.setDate(d.getDate() - 1); setViewDate(d);
     gridScrollRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
     // A box esquerda volta para as reservas de hoje, recarregadas.
-    setDayModal(null); setRoomModal(null); setStatusModalFilter(null); setShowGrupos(false); setGrupoInicial(null);
-    setShowOrcamentos(false); setShowSolicitacoes(false);
+    trocarAba('res');
     setSearchTerm(''); setRemoteSearchResults([]);
     setDayRefreshKey((v) => v + 1);
   };
@@ -347,7 +352,6 @@ export function useCalendarPage() {
 
   // Calendar always shows all reservations regardless of search
   const [showStatusFilter,   setShowStatusFilter]   = useState(false);
-  const [statusModalFilter,  setStatusModalFilter]  = useState(null); // { key, label }
   const statusFilterRef = useRef(null);
   const [floatExpanded,      setFloatExpanded]      = useState(false);
 
@@ -437,9 +441,9 @@ export function useCalendarPage() {
     if (dragState) return;
     if (dateStr < todayStr) return;
     if (selRoom === room && selStart !== null) {
-      if (dateStr === selStart) { limparSel(); return; }
+      if (multiSel && dateStr === selStart) { limparSel(); return; }
       const start = dateStr < selStart ? dateStr : selStart;
-      const end   = dateStr < selStart ? selStart : dateStr;
+      const end   = dateStr === selStart ? addDaysStr(selStart, 1) : dateStr < selStart ? selStart : dateStr;
       if (multiSel) {
         if (selecoes.some((x) => x.room === room && x.start < end && x.end > start)) {
           notify(tr('Esse período se sobrepõe a outra seleção do mesmo apartamento.'), 'error');
@@ -448,8 +452,7 @@ export function useCalendarPage() {
         }
         limparSel(); return;
       }
-      setCreateInit({ room, start, end, available: null });
-      setShowCreateModal(true);
+      abrirCriacao({ room, start, end, available: null });
       setSelRoom(null); setSelStart(null); setSelHover(null); return;
     }
     const occupied = filteredReservas.some((r) => r.quarto === room && r.dataInicio <= dateStr && r.dataFim > dateStr);
@@ -507,6 +510,7 @@ export function useCalendarPage() {
       // Open edit modal with the ghost values pre-filled
       setDragEditValues({ quarto: gd.quarto, checkin: gd.dataInicio, checkout: gd.dataFim });
       setSelectedReserva(r);
+      desfazer.armar(r);
     }
     setDragState(null); setGhostDrag(null); lastHoverRef.current = null;
   }, []);
@@ -525,14 +529,10 @@ export function useCalendarPage() {
 
   // Aprovar solicitação(ões): abre o assistente com quartos/datas já preenchidos. No grupo,
   // aprova todas; na view de uma reserva, só ela (continua no grupo).
-  const [confirmarSol, setConfirmarSol] = useState(null); // { reservas, grupoId, descricao }
   const abrirAprovacao = (lista, grupoId = null, descricao = '') => {
     const pendentes = (lista ?? []).filter((r) => r.status === 'solicitada' && r.dataInicio);
     if (!pendentes.length) { notify(tr('Nenhuma solicitação pendente para aprovar.'), 'error'); return; }
-    setShowSolicitacoes(false);
-    setShowGrupos(false);
-    setSelectedReserva(null);
-    setConfirmarSol({ reservas: pendentes, grupoId, descricao: descricao || pendentes[0].titularNome || '' });
+    pedirAprovacao({ reservas: pendentes, grupoId, descricao: descricao || pendentes[0].titularNome || '' });
   };
   // orcamentoId: ID do orçamento (não da hospedagem) — passado quando status === 'orcamento'
   const handleCancelReserva = async (id, motivo, orcamentoId = null) => {
@@ -644,6 +644,7 @@ export function useCalendarPage() {
       setReservas((rs) => rs.map((r) => r.id === id ? normalized : r));
       setSelectedReserva((prev) => prev?.id === id ? normalized : prev);
       setDragEditValues(null);
+      desfazer.observar(normalized);
       setGruposRefreshKey((k) => k + 1);
       notify(tr('Reserva atualizada!'));
     } catch (e) {
@@ -654,6 +655,7 @@ export function useCalendarPage() {
 
   const handleSyncReserva = (normalized, { silencioso = false } = {}) => {
     if (silencioso) pularRefreshDia.current = true;
+    else desfazer.observar(normalized);
     setReservas((rs) => rs.map((r) => r.id === normalized.id ? normalized : r));
     setSelectedReserva((prev) => prev?.id === normalized.id ? normalized : prev);
     if (!silencioso) setGruposRefreshKey((k) => k + 1);
@@ -715,32 +717,30 @@ export function useCalendarPage() {
   };
 
   return {
-    todayStr, reservas, setReservas, categorias, roomDescMap, roomPaxMap, loading, tiposPagamento, visao,
+    ...gavetas,
+    desfazer,
+    erroCarga,
+    todayStr, reservas, setReservas, categorias, roomDescMap, roomPaxMap, loading: loading || carregandoQuartos, tiposPagamento, visao,
     setVisao, filtroAberto, setFiltroAberto, catFiltro, setCatFiltro, soLivres, setSoLivres, soMovimento,
     setSoMovimento, verOcupacao, setVerOcupacao, verSazonalidade, setVerSazonalidade, sazonalidadesCal,
     setSazonalidadesCal, listaKey, setListaKey, slotFolha, setSlotFolha, slotLista, setSlotLista,
-    viewDate, setViewDate, collapsedCats, setCollapsedCats, selectedReserva, setSelectedReserva,
-    reservaDoGrupo, setReservaDoGrupo, showCreateModal, setShowCreateModal, createInit, setCreateInit,
+    viewDate, setViewDate, collapsedCats, setCollapsedCats,
     searchTerm, setSearchTerm, showSearchDropdown, setShowSearchDropdown, remoteSearchResults,
-    setRemoteSearchResults, remoteSearchLoading, showSolicitacoes, setShowSolicitacoes, showGrupos,
-    setShowGrupos, gruposRefreshKey, setGruposRefreshKey, grupoNomes, showOrcamentos, setShowOrcamentos,
+    setRemoteSearchResults, remoteSearchLoading, gruposRefreshKey, setGruposRefreshKey, grupoNomes,
     pagamentoModoAtivo, reservasSelecionadas, setReservasSelecionadas, showPagMultiploModal,
     setShowPagMultiploModal, pagMultiploSaving, showPagQuartoPicker, pagQuartoAlvo, setPagQuartoAlvo,
-    winWide, slotDir, setSlotDir, slotEsq, setSlotEsq, orcCount, setOrcCount, fechandoReserva,
-    setFechandoReserva, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
-    winMobile, escolhaGrupo, setEscolhaGrupo, grupoInicial, setGrupoInicial, dayModal, setDayModal,
-    diaHoje, diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, roomModal,
-    setRoomModal, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, setVeuHint, veuGrade,
+    winWide, slotDir, setSlotDir, slotEsq, setSlotEsq, orcCount, setOrcCount, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
+    winMobile, escolhaGrupo, setEscolhaGrupo, diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, setVeuHint, veuGrade,
     setVeuGrade, selAncora, setSelAncora, multiAncora, setMultiAncora, sairMulti, selecoes, setSelecoes,
     limparSel, alternarMulti, criarGrupoSelecao, fecharGavetaPorFora, dragState, ghostDrag, notif,
     lastHoverRef, searchRef, monthPickerRef, dragJustHappenedRef, dragEditValues, setDragEditValues,
     notify, loadReservas, days, daysStr, firstDayStr, lastDayStr, shiftMonth, goToToday, shiftDay,
-    monthLabel, showStatusFilter, setShowStatusFilter, statusModalFilter, setStatusModalFilter,
+    monthLabel, showStatusFilter, setShowStatusFilter,
     statusFilterRef, floatExpanded, setFloatExpanded, allReservas, filteredReservas, searchResults,
     remoteSearchByMonth, navigateToReserva, solicitadasCount, pagMultiploValorTotal,
     pagMultiploValorPago, pagMultiploLastPayer, handleApproveSolicitacao, handleRejectSolicitacao,
     handleCellClick, isCellSelected, handleBarMouseDown, handleResizeMouseDown, handleDragHover,
-    confirmarSol, setConfirmarSol, abrirAprovacao, handleCancelReserva, handleMoverPernoite,
+    abrirAprovacao, handleCancelReserva, handleMoverPernoite,
     handleMarcarAusente, handleActivateReserva, handleUpdateReserva, handleSyncReserva,
     exitSelectionMode, handlePagamentoMultiplo,
   };

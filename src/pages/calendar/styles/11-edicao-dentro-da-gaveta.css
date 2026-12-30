@@ -121,11 +121,11 @@ b.rfVal { font-weight: 600; }
 }
 .rvGaveta:is(:is(.rvGavetaReserva:not(.rvGavetaGrupo):not(.rvGavetaLista), .grpNovo), .rvGavetaAcao) {
   width: min(450px, 100%);
-  font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.35;
+  font-family: var(--font, system-ui), sans-serif; font-size: 14px; line-height: 1.35;
   color: var(--l-fg); background: var(--l-card);
 }
 .rvGaveta:is(:is(.rvGavetaReserva:not(.rvGavetaGrupo):not(.rvGavetaLista), .grpNovo), .rvGavetaAcao) :is(*, button, input, select, textarea) {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font, system-ui), sans-serif;
 }
 .rvGaveta:is(.rvGavetaReserva:not(.rvGavetaGrupo):not(.rvGavetaLista), .grpNovo) .rcCard { font-size: 14px; line-height: 1.35; color: var(--l-fg); }
 
@@ -235,7 +235,7 @@ b.rfVal { font-weight: 600; }
   --nr-fg: #16202E; --nr-mut: #5B6676; --nr-pri: var(--brand); --nr-campo: #D5DAE1; --nr-ln: #E6E9EE;
   --nr-cab: #F1F3F7; --nr-trilho: #E2E6EB; --nr-fundo: #FFFFFF;
   width: min(450px, 100%); border-radius: 4px; background: var(--nr-fundo); color: var(--nr-fg);
-  font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums;
+  font-family: var(--font, system-ui), sans-serif; font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums;
 }
 :root[data-theme='dark'] .rvGavetaCriar:has(.nrEtapas) {
   --nr-fg: var(--l-fg); --nr-mut: var(--l-muted-fg); --nr-pri: var(--brand); --nr-campo: var(--border); --nr-ln: var(--border);

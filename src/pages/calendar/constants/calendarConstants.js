@@ -3,17 +3,13 @@ import { tr } from '../../../i18n';
 // ─── Constants ────────────────────────────────────────────────────────────────
 export const DAY_CELL_W   = 185;
 
-export const ROOM_H       = 48;
+export const ROOM_H       = 56;
 
-export const CAT_H        = 28;
+export const LEFT_W       = 176;
 
-export const HDR_H        = 52;
+export const LEFT_W_NARROW = 156;
 
-export const LEFT_W       = 64;
-
-export const LEFT_W_NARROW = 64;
-
-export const LEFT_W_MOBILE = 56;
+export const LEFT_W_MOBILE = 108;
 
 export const BAR_INSET    = 3; // folga lateral da faixa flutuante
 
@@ -40,7 +36,7 @@ export const COR_TIPO = { INDIVIDUAL: '#0e7490', CASAL: '#be185d', DUPLO: '#6d28
 export const STATUS_LABEL = {
   hospedado: tr('Hospedado'), confirmada: tr('Reservado'),
   solicitada: tr('Solicitada'), finalizado: tr('Finalizado'), cancelado: tr('Cancelado'),
-  orcamento: tr('Orçamento'),
+  orcamento: tr('Orçamento'), ausente: tr('Ausente'),
 };
 
 export const GRUPO_PALETTE = [
@@ -53,10 +49,10 @@ export const ROOM_MES_NOMES = [tr('Janeiro'),tr('Fevereiro'),tr('Março'),tr('Ab
 
 // ─── Status Filter Modal ──────────────────────────────────────────────────────
 export const STATUS_FILTER_OPTIONS = [
-  ['confirmada',          tr('Reserva Ativa')],
+  ['confirmada',          tr('Reservado')],
   ['hospedado',           tr('Hospedado')],
   ['finalizado',          tr('Finalizado')],
-  ['cancelado',           tr('Cancelada')],
+  ['cancelado',           tr('Cancelado')],
   ['ausente',             tr('Ausente')],
   ['pagamento_pendente',  tr('Pagamento Pendente')],
 ];
@@ -69,3 +65,5 @@ export const ADULTOS_DO_TIPO = { INDIVIDUAL: 1, CASAL: 2, DUPLO: 2, TRIPLO: 3, Q
 export const RECENTES_TTL = 5 * 60 * 1000;
 
 export const RECENTES_TAMANHO = 30;
+export const CATEGORIA_PREMIUM = /alto padr|premium|luxo|su[ií]te|master|vip|deluxe|superior/i;
+export const CORES_CATEGORIA = ['#3b5798', '#47767a', '#6f6595', '#836b59', '#587659', '#845a6c', '#487090', '#666b7d'];

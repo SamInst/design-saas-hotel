@@ -36,7 +36,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all .15s;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .tipoBtn:hover { border-color: var(--violet); color: var(--violet); }
 .tipoBtnActive {
@@ -114,7 +114,7 @@
   cursor: pointer;
   width: 100%;
   margin-top: 4px;
-  transition: all .15s;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .addDesconto:hover { border-color: var(--violet); color: var(--violet); }
 
@@ -169,7 +169,7 @@
   background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
-  transition: all .15s;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .arquivoBtn:hover { color: var(--violet); border-color: var(--violet); }
 .arquivoBtnRemove {
@@ -181,7 +181,7 @@
   background: none;
   color: var(--text-2);
   cursor: pointer;
-  transition: all .15s;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .arquivoBtnRemove:hover { color: #f43f5e; }
 

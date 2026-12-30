@@ -165,7 +165,7 @@ export default function NhHospedesPicker({ value = [], onChange }) {
         {value.map((h) => (
           <div key={h.id} className={styles.nhPickerChip}>
             <span>{h.nome}</span>
-            <button type="button" className={styles.nhPickerChipRemove} onClick={() => rem(h.id)}><X size={10} /></button>
+            <button aria-label={tr('Remover')} type="button" className={styles.nhPickerChipRemove} onClick={() => rem(h.id)}><X size={10} /></button>
           </div>
         ))}
         <input ref={inputRef} className={styles.nhPickerInput} value={search}

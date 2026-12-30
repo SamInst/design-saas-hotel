@@ -4358,7 +4358,7 @@
   display: flex; align-items: center; justify-content: center;
   gap: 7px; width: 100%; padding: 10px; margin-top: 2px;
   border: 1.5px dashed var(--border); border-radius: var(--radius);
-  background: none; color: var(--text-2); font-size: 12px; cursor: pointer; transition: all .15s;
+  background: none; color: var(--text-2); font-size: 12px; cursor: pointer; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .definePagamentoOv:hover { border-color: var(--violet); color: var(--violet); }
 .pagamentoChipOv {
@@ -4369,7 +4369,7 @@
 .pagamentoChipOv span { flex: 1; }
 .pagamentoEditOv {
   background: none; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
-  color: var(--text-2); font-size: 11px; padding: 3px 8px; cursor: pointer; white-space: nowrap; transition: all .15s;
+  color: var(--text-2); font-size: 11px; padding: 3px 8px; cursor: pointer; white-space: nowrap; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .pagamentoEditOv:hover { border-color: var(--violet); color: var(--violet); }
 .consumoAlertOv {
@@ -4393,7 +4393,7 @@
   display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
   padding: 9px 14px; border-radius: 3px; font-size: 13px; font-weight: 600;
   border: 1.5px dashed var(--border); background: none; color: var(--text-2);
-  cursor: pointer; transition: all .15s;
+  cursor: pointer; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .consumoExtOpenBtn:hover { border-color: var(--violet); color: var(--violet); }
 
@@ -4476,7 +4476,7 @@
 .qcCheck {
   width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border);
   display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700;
-  flex-shrink: 0; color: transparent; transition: all 0.12s; background: var(--surface);
+  flex-shrink: 0; color: transparent; transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s, opacity 0.12s, transform 0.12s; background: var(--surface);
 }
 .qcCheckSel { background: var(--violet); border-color: var(--violet); color: #fff; }
 

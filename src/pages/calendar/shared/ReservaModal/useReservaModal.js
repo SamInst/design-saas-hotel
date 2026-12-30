@@ -101,7 +101,6 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
   const [confirmCancel,      setConfirmCancel]      = useState(false);
   const [confirmCancel2,     setConfirmCancel2]     = useState(false);
   const [cancelMotivRes,     setCancelMotivRes]     = useState('');
-  const [confirmRemovePessoa, setConfirmRemovePessoa] = useState(null); // { id, nome }
   const pessoaWrapRef = useRef(null);
   const pessoaDropRef = useRef(null);
   const [pessoaDropStyle, setPessoaDropStyle] = useState({});
@@ -787,6 +786,14 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
     setEditing(false); setEditActiveTab('dados');
   };
 
+  const naoSalvo = hasChanges || (editing && hasChangedData);
+  useEffect(() => {
+    if (!naoSalvo) return undefined;
+    const avisar = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [naoSalvo]);
+
   return {
     isOvernight, limpezaBtnInfo, editing, setEditing, editQuarto, setEditQuarto, editCheckin,
     editCheckout, setEditCheckout, pendingOps, setPendingOps, editTipo, editActiveTab, setEditActiveTab,
@@ -796,8 +803,7 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
     sincronizando, pessoaQuery, setPessoaQuery, pessoaResults, setPessoaResults, pessoaSearching,
     pendingPessoa, setPendingPessoa, pagamentos, setPagamentos, showPayModal, setShowPayModal,
     setCancelPagId, cancelMotivo, setCancelMotivo, viewPagamento, setViewPagamento, balao, setBalao,
-    fecharBalao, setaRef, cancelMotivRes, setCancelMotivRes, confirmRemovePessoa, setConfirmRemovePessoa,
-    pessoaWrapRef, pessoaDropRef, pessoaDropStyle, voucherLoading, setVoucherLoading, showVoucherChoice,
+    fecharBalao, setaRef, cancelMotivRes, setCancelMotivRes, pessoaWrapRef, pessoaDropRef, pessoaDropStyle, voucherLoading, setVoucherLoading, showVoucherChoice,
     setShowVoucherChoice, showVoucherScope, setShowVoucherScope, acoesOpen, setAcoesOpen, abaView,
     setAbaView, showAdjPreco, setShowAdjPreco, adjCalc, infoCalc, setInfoCalc, infoCarregando, totalPago,
     dias, cat, temConsumos, emGrupo, openGerenciarPreco, fmtPhone, handlePessoaQuery,

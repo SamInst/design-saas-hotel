@@ -321,7 +321,7 @@ export const opcoesTipo = (opcoes, atual) => {
   return atual && !base.some(([v]) => v === atual) ? [...base, [atual, rotuloTipo(atual)]] : base;
 };
 
-export const realcaGrupo = (grupoId) => document.querySelectorAll(`.${styles.bar}`).forEach((el) => {
+export const realcaGrupo = (grupoId) => document.querySelectorAll(`.${styles.qBar}`).forEach((el) => {
   if (grupoId == null) delete el.dataset.realce;
   else el.dataset.realce = el.dataset.grupo === String(grupoId) ? 'sim' : 'nao';
 });

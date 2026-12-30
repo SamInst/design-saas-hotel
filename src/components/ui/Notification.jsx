@@ -49,13 +49,16 @@ export function Notification({ notification }) {
     if (notification) playBeep(notification.type);
   }, [notification]);
 
-  if (!notification || fechada === notification) return null;
-
-  const type = TIPOS[notification.type] ? notification.type : 'default';
+  const visivel = !!notification && fechada !== notification;
+  const type = TIPOS[notification?.type] ? notification.type : 'default';
   const { Icone, titulo } = TIPOS[type];
+  const fala = visivel ? <>{tr(notification.title || titulo)}. {notification.message}</> : null;
   return (
-    <div className={styles.wrap}>
-      <div role={type === 'error' ? 'alert' : 'status'} className={[styles.toast, styles[type]].join(' ')}>
+    <>
+    <div className={styles.leitor} role="status">{type !== 'error' && fala}</div>
+    <div className={styles.leitor} role="alert">{type === 'error' && fala}</div>
+    {visivel && <div className={styles.wrap}>
+      <div className={[styles.toast, styles[type]].join(' ')}>
         <Icone className={styles.icone} size={20} aria-hidden="true" />
         <div className={styles.corpo}>
           <span className={styles.titulo}>{tr(notification.title || titulo)}</span>
@@ -65,6 +68,7 @@ export function Notification({ notification }) {
           <X size={16} aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </div>}
+    </>
   );
 }

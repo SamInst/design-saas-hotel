@@ -502,7 +502,7 @@ function NhHospedesPicker({ value = [], onChange }) {
         {value.map((h) => (
           <div key={h.id} className={styles.nhPickerChip}>
             <span>{h.nome}</span>
-            <button type="button" className={styles.nhPickerChipRemove} onClick={() => rem(h.id)}><X size={10} /></button>
+            <button aria-label={tr('Remover')} type="button" className={styles.nhPickerChipRemove} onClick={() => rem(h.id)}><X size={10} /></button>
           </div>
         ))}
         <input ref={inputRef} className={styles.nhPickerInput} value={search}
@@ -531,7 +531,7 @@ const useDesktop = () => {
 export default function RecepcaoPage() {
   const isDesktop = useDesktop();
   const [slotDir, setSlotDir] = useState(null);
-  const gavetaSlot = isDesktop ? slotDir : null;
+  const gavetaSlot = null;
   const [quartos, setQuartos]           = useState([]);
   const [loading, setLoading]           = useState(true);
   const [search, setSearch]             = useState('');
@@ -2274,7 +2274,7 @@ export default function RecepcaoPage() {
                 {s.categoria} · {s.tipoOcupacao} {tr('· Reserva')}
               </div>
             </div>
-            <button className={styles.ovCloseBtn} onClick={closeDetail}><X size={15} /></button>
+            <button aria-label={tr('Fechar')} className={styles.ovCloseBtn} onClick={closeDetail}><X size={15} /></button>
           </div>
 
           {/* ── Tab bar ── */}
@@ -2475,7 +2475,7 @@ export default function RecepcaoPage() {
               <div className={styles.ovHeaderName}>{sv.titularNome || tr('Apartamento {{numero}}', { numero: s.numero })}</div>
               <div className={styles.ovHeaderSub}>{s.categoria} · {s.tipoOcupacao} {tr('· Pernoite')}</div>
             </div>
-            <button className={styles.ovCloseBtn} onClick={closeDetail}><X size={16} /></button>
+            <button aria-label={tr('Fechar')} className={styles.ovCloseBtn} onClick={closeDetail}><X size={16} /></button>
           </div>
 
           {/* ── Tab bar ── */}
@@ -2940,7 +2940,7 @@ export default function RecepcaoPage() {
                               {h.telefone && <div className={styles.ovGuestMeta}>{h.telefone}</div>}
                               {h.email    && <div className={styles.ovGuestMeta}>{h.email}</div>}
                             </div>
-                            <button type="button" className={styles.removeBtn}
+                            <button aria-label={tr('Remover')} type="button" className={styles.removeBtn}
                               onClick={() => { if (window.confirm(tr('Remover {{nome}}?', { nome: h.nome }))) notify(tr('Funcionalidade em desenvolvimento.'), 'info'); }}>
                               <Trash2 size={12} />
                             </button>
@@ -2996,7 +2996,7 @@ export default function RecepcaoPage() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span className={[styles.listItemValue, styles.valueGreen].join(' ')}>{fmtBRL(p.valor)}</span>
-                          <button className={styles.removeBtn} onClick={() => notify(tr('Em desenvolvimento'))}><Trash2 size={13} /></button>
+                          <button aria-label={tr('Remover')} className={styles.removeBtn} onClick={() => notify(tr('Em desenvolvimento'))}><Trash2 size={13} /></button>
                         </div>
                       </div>
                     ))
@@ -4255,7 +4255,7 @@ export default function RecepcaoPage() {
                             <ArrowLeftRight size={11} />
                           </button>
                         )}
-                        <button type="button" className={styles.removeBtn} disabled={saving}
+                        <button aria-label={tr('Remover')} type="button" className={styles.removeBtn} disabled={saving}
                           onClick={() => _selDiaria?.id && handleRemoverPessoa(_selDiaria.id, h.id, h.nome)}>
                           <Trash2 size={13} />
                         </button>

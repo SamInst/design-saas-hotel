@@ -197,8 +197,8 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
               </div>
               <div className={styles.nrRotulo}><span>{adModo === 'porcentagem' ? tr('Porcentagem (%)') : tr('Valor')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
                 {adModo === 'porcentagem'
-                  ? <input className={styles.glCampo} type="number" min="0" step="1" placeholder={tr('Ex.: 10')} value={adValor} onChange={(e) => { setAdValor(e.target.value); aplicaVivo(adSinal, adModo, e.target.value); }} />
-                  : <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={adValor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => { const v = maskBRL(e.target.value); setAdValor(v); aplicaVivo(adSinal, adModo, v); }} />}
+                  ? <input className={styles.glCampo} type="number" min="0" step="1" placeholder={tr('Ex.: 10')} value={adValor} aria-label={tr('Valor')} onChange={(e) => { setAdValor(e.target.value); aplicaVivo(adSinal, adModo, e.target.value); }} />
+                  : <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={adValor} aria-label={tr('Valor')} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => { const v = maskBRL(e.target.value); setAdValor(v); aplicaVivo(adSinal, adModo, v); }} />}
               </div>
               {novoTotalAbaixo && <div className={styles.nrRotulo}><span>{tr('Novo total')}</span><b>{fmtBRL(res.valorTotal)}</b></div>}
             </>
@@ -282,11 +282,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                 </div>
                 {pgDescSel === 'outro' && (
                   <div className={styles.nrRotulo}><span>{tr('Outra descrição')}</span>
-                    <input className={styles.glCampo} placeholder={tr('Digite a descrição')} value={pgDesc} onChange={(e) => setPgDesc(e.target.value.toUpperCase())} />
+                    <input className={styles.glCampo} placeholder={tr('Digite a descrição')} aria-label={tr('Descrição')} value={pgDesc} onChange={(e) => setPgDesc(e.target.value.toUpperCase())} />
                   </div>
                 )}
                 <div className={styles.nrRotulo}><span>{tr('Nome do pagador')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
-                  <input className={styles.glCampo} placeholder={tr('Nome completo')} value={pgNome} onChange={(e) => setPgNome(e.target.value.toUpperCase())} />
+                  <input className={styles.glCampo} placeholder={tr('Nome completo')} value={pgNome} aria-label={tr('Pagador')} onChange={(e) => setPgNome(e.target.value.toUpperCase())} />
                 </div>
                 <div className={styles.nrRotulo}><span>{tr('Local')}</span>
                   <select aria-label={tr('Local')} value={pgLocalSel} onChange={(e) => setPgLocalSel(e.target.value)}>
@@ -298,11 +298,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                 </div>
                 {pgLocalSel === 'outro' && (
                   <div className={styles.nrRotulo}><span>{tr('Outro local')}</span>
-                    <input className={styles.glCampo} placeholder={tr('Digite o local')} value={pgLocal} onChange={(e) => setPgLocal(e.target.value)} />
+                    <input className={styles.glCampo} placeholder={tr('Digite o local')} value={pgLocal} aria-label={tr('Local')} onChange={(e) => setPgLocal(e.target.value)} />
                   </div>
                 )}
                 <div className={styles.nrRotulo}><span>{tr('Valor')}<i className={styles.glReq} aria-hidden="true"> *</i></span>
-                  <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={pgValor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setPgValor(maskBRL(e.target.value) || maskBRL('0'))} />
+                  <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={pgValor} aria-label={tr('Valor')} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setPgValor(maskBRL(e.target.value) || maskBRL('0'))} />
                 </div>
                 <div className={styles.glAcaoLinha}>
                   <CalendarButton variant="primary" type="button" className={styles.glAplicar} disabled={!ok}
@@ -782,6 +782,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           {forceOrcamento && (
             <FormField label={tipo === 'grupo' ? tr('Nome do Grupo') : tr('Nome do Solicitante')}>
               <input
+                aria-label={tr('Buscar hóspede...')}
                 className={styles.formInput}
                 type="text"
                 placeholder={tipo === 'grupo' ? tr('Ex: FAMÍLIA SILVA') : tr('Ex: JOÃO SILVA')}
@@ -1718,7 +1719,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                 {totalAptos > 1 && comPag && (
                   <div className={styles.respLinha}>
                     <FormField label={<>{tr('Responsável pelo grupo')}<i className={styles.glReq}> *</i></>}>
-                      <Input placeholder={tr('Nome de quem responde pelo grupo')}
+                      <Input placeholder={tr('Nome de quem responde pelo grupo')} aria-label={tr('Nome do responsável')}
                         value={grupoResponsavel}
                         onChange={(e) => setGrupoResponsavel(e.target.value.toUpperCase())} />
                     </FormField>
@@ -1776,7 +1777,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             {perRoomPag && totalAptos > 1 && (
               <div className={styles.respSolo}>
                 <FormField label={<>{tr('Responsável pelo grupo')}<i className={styles.glReq}> *</i></>}>
-                  <Input placeholder={tr('Nome de quem responde pelo grupo')}
+                  <Input placeholder={tr('Nome de quem responde pelo grupo')} aria-label={tr('Nome do responsável')}
                     value={grupoResponsavel}
                     onChange={(e) => setGrupoResponsavel(e.target.value.toUpperCase())} />
                 </FormField>
@@ -1959,7 +1960,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                         {obsOpen[rKey] || quartosObs[rKey] ? (
                           <div className={styles.rcSection}>
                             <textarea className={styles.obsTextarea} rows={2}
-                              placeholder={tr('Observação para este apartamento (opcional)...')}
+                              placeholder={tr('Observação para este apartamento (opcional)...')} aria-label={tr('Observação')}
                               value={quartosObs[rKey] || ''}
                               onChange={(e) => setQuartosObs((prev) => ({ ...prev, [rKey]: e.target.value }))} />
                           </div>

@@ -4,6 +4,7 @@ import { Button } from '../../../../components/ui/Button';
 import { gerarVoucherReserva } from '../../shared/gerarVoucherReserva';
 import { userStorage, orcamentoApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
+import { comoBotao } from '../../utils/acessivel';
 import { tr } from '../../../../i18n';
 import { parseBrDate, toBrDate, diaSemana, formatDate, diffDays, fmtDateBR, calcAge } from '../../utils/dateUtils';
 import { fmtBRL, fmtRoom, diariasTxt, rotuloTipo, maisRecentePrimeiro } from '../../utils/formatters';
@@ -321,7 +322,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
               return co && co < todayISO;
             });
             return (
-              <div key={orc.id} data-orc={orc.id} className={[styles.dayRoomRow, orcAberto === orc.id ? styles.dayRoomRowAtivo : '', isCancelado ? styles.orcListGroupCancelado : ''].join(' ')}
+              <div key={orc.id} data-orc={orc.id} {...comoBotao} aria-expanded={orcAberto === orc.id} className={[styles.dayRoomRow, orcAberto === orc.id ? styles.dayRoomRowAtivo : '', isCancelado ? styles.orcListGroupCancelado : ''].join(' ')}
                 onClick={() => setOrcAberto(orcAberto === orc.id ? null : orc.id)}>
                 <div className={styles.searchDropInfo}>
                   <div className={styles.searchDropName}>
@@ -433,7 +434,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
 
                       return (
                         <div
-                          key={h.id}
+                          key={h.id} {...comoBotao}
                           className={[styles.orcHospItem, st === 'cancelado' ? styles.orcHospItemCancelado : ''].join(' ')}
                           onClick={() => verHosp(orc, h)}
                           style={(h.pessoas_orcamento ?? []).length ? undefined : { cursor: 'default' }}
@@ -668,7 +669,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
             <small>{tr('Pessoas')}</small>
             {h.pessoas.map((p) => (
               <div key={p.key} className={styles.edPessoa}>
-                <input className={styles.edNome} value={p.nome} placeholder={tr('Nome')} onChange={(e) => setPessoa(h.key, p.key, { nome: e.target.value })} />
+                <input className={styles.edNome} value={p.nome} aria-label={tr('Nome')} placeholder={tr('Nome')} onChange={(e) => setPessoa(h.key, p.key, { nome: e.target.value })} />
                 <input type="date" className={styles.edData} value={p.nasc} max={formatDate(new Date())} aria-label={tr('Data de nascimento')} onChange={(e) => setPessoa(h.key, p.key, { nasc: e.target.value })} />
                 {h.pessoas.length > 1 && (
                   <CalendarButton variant="ghost" type="button" className={styles.edRemover} onClick={() => setHosp(h.key, { pessoas: h.pessoas.filter((x) => x.key !== p.key) })} aria-label={tr('Remover')}><X size={14} /></CalendarButton>

@@ -86,9 +86,9 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
       footer={null}
     >
       {naEsquerda && <TopoDiscreto titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>} sub={cat?.nome} onClose={onClose} />}
-      <div className={styles.lstSeg} role="tablist">
+      <div className={styles.lstSeg} role="group">
         {FILTROS.map(([id, label]) => (
-          <CalendarButton variant={modo === id ? 'secondary' : 'ghost'} aria-pressed={modo === id} key={id} type="button" role="tab" aria-selected={modo === id}
+          <CalendarButton variant={modo === id ? 'secondary' : 'ghost'} aria-pressed={modo === id} key={id} type="button"
             className={[styles.lstSegBtn, modo === id ? styles.lstSegBtnOn : ''].join(' ')}
             onClick={() => changeModo(id)}>
             {label}

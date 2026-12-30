@@ -1,27 +1,21 @@
-.header { position: relative; z-index: 60; flex-shrink: 0; height: 76px; padding: 0 16px; }
-.barWrap { position: relative; max-width: 1448px; margin: -40px auto 0; }
-.bar { display: flex; align-items: center; height: 108px; padding: 40px 220px 0 12px; border-radius: 30px; }
-
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; margin-right: 16px; padding-right: 16px; border-right: 1px solid var(--line); }
+.header { position: relative; z-index: 60; flex-shrink: 0; background: #1f2a44; color: #fff; }
+:global([data-theme='dark']) .header { background: #0b0e1c; border-bottom: 1px solid #262d4a; }
+.barra { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 16px; }
+.brand { display: flex; flex-shrink: 0; align-items: center; gap: 10px; max-width: 240px; height: 40px; padding-right: 16px; border-right: 1px solid rgb(255 255 255 / 0.18); }
 .mark { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; font-size: 12px; font-weight: 600; }
 .stack { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .stack b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stack small { font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
-
-.account { position: absolute; top: 48px; right: 8px; }
-.accountBtn {
-  display: flex; align-items: center; gap: 8px; height: 52px; padding: 8px 16px 8px 8px;
-  border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; cursor: pointer;
-  transition: background-color .2s;
-}
-.accountBtn:hover { background: var(--wash); }
+.stack small { font-size: 12px; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abas { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.aba { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #c5cee8; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.aba svg { flex-shrink: 0; }
+.aba:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+.abaOn, .abaOn:hover { background: #fff; color: #1f2a44; }
+.account { position: relative; flex-shrink: 0; margin-left: auto; color: var(--ink); }
+.accountBtn { display: flex; align-items: center; gap: 8px; height: 48px; padding: 6px 12px 6px 6px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.accountBtn:hover { background: rgb(255 255 255 / 0.12); }
 .accountName { max-width: 140px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.avatar {
-  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
-  background: linear-gradient(145deg, hsl(165 30% 52%), hsl(170 40% 28%)); color: #fff; font-size: 13px; font-weight: 600;
-}
-
+.avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(145deg, hsl(165 30% 52%), hsl(170 40% 28%)); color: #fff; font-size: 13px; font-weight: 600; }
 .menu {
   position: absolute; top: calc(100% + 8px); right: 0; width: 288px; padding: 8px; border-radius: 24px;
   max-height: calc(100dvh - 96px); overflow-y: auto; scrollbar-width: none;
@@ -43,18 +37,9 @@
 .spin { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.accountBtn:focus-visible, .row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-
-@media (max-width: 700px) {
-  .header { padding: 0 8px; }
-  .bar { padding-right: 90px; }
-  .brand .stack, .accountName { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
-
-.accountBtn { position: relative; }
-.pageBtn { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; transition: background-color .2s; }
-.pageBtn:hover { background: var(--wash); }
-.pageBtn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.navMenu { top: calc(100% + 4px); right: auto; width: 260px; }
+.row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.aba:focus-visible, .accountBtn:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .hotelInfo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+@media (max-width: 1399px) { .aba svg { display: none; } .aba { padding: 0 9px; font-size: 13px; } .brand { max-width: 180px; } .stack small, .accountName { display: none; } .barra { gap: 8px; } }
+@media (max-width: 800px) { .brand .stack { display: none; } }
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } }

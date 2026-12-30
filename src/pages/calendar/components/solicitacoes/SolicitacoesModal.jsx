@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { ChevronRight, Users, Bell, Check } from 'lucide-react';
 import { hospedagemApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
+import { comoBotao } from '../../utils/acessivel';
 import { tr } from '../../../../i18n';
 import { diffDays, fmtDiaMes, haQuantoTempo } from '../../utils/dateUtils';
 import { fmtRoom, diariasTxt, maisRecentePrimeiro } from '../../utils/formatters';
@@ -103,7 +104,7 @@ export function SolicitacoesModal({ onClose, onSelectReserva, onAprovar, naAba =
         ) : (
           (() => {
             const linha = (r) => (
-              <div key={r.id} className={styles.dayRoomRow} onClick={() => onSelectReserva(r)}>
+              <div key={r.id} {...comoBotao} className={styles.dayRoomRow} onClick={() => onSelectReserva(r)}>
                 <div className={styles.searchDropInfo}>
                   <div className={styles.searchDropName}>{r.pessoasOrcamento?.[0]?.nome ?? r.titularNome}</div>
                   <div className={styles.searchDropMeta}>

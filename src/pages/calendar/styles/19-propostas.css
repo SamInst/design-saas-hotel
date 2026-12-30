@@ -1,0 +1,59 @@
+.quadro .qLegenda { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 0 0 8px; color: var(--q-tinta-2); font-size: 12px; }
+.quadro .qLegenda ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; }
+.quadro .qLegenda li { display: inline-flex; align-items: center; gap: 6px; }
+.quadro .qSwatch { width: 16px; height: 10px; border: var(--f-larg) var(--f-estilo) var(--f-borda); border-radius: 3px; background: var(--f); }
+.quadro kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 16px; text-align: center; opacity: 0.8; }
+
+.quadro .qStat:hover:not(:disabled), .quadro .qStat[aria-expanded='true'] { border-radius: 10px; background: var(--q-acao-suave); }
+.quadro .qStat[data-tipo='devem'] b { color: var(--q-alerta); }
+.quadro .qStat:disabled { cursor: default; }
+
+:global(body[data-quadro]) .qPrevia { position: fixed; z-index: 99000; display: flex; width: 260px; max-width: calc(100vw - 16px); flex-direction: column; gap: 2px; padding: 12px 16px; transform: translateX(-50%); border: 1px solid var(--q-linha); border-radius: 14px; background: var(--q-folha); box-shadow: var(--q-sombra); color: var(--q-tinta); font-size: 13px; line-height: 18px; }
+:global(body[data-quadro]) .qPrevia b { font-size: 15px; font-weight: 650; }
+:global(body[data-quadro]) .qPrevia strong { font-size: 18px; line-height: 24px; font-weight: 600; }
+:global(body[data-quadro]) .qPrevia span { color: var(--q-tinta-2); }
+:global(body[data-quadro]) .qPrevia strong[data-saldo='devendo'] { color: var(--q-alerta); }
+:global(body[data-quadro]) .qPrevia strong[data-saldo='quitado'] { color: var(--q-ok); }
+
+.quadro .qDesfazer { position: fixed; bottom: 24px; left: 24px; z-index: 97; display: flex; width: max-content; max-width: calc(100vw - 16px); align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border: 1px solid var(--q-linha); border-radius: 14px; background: var(--q-folha); box-shadow: var(--q-sombra); }
+.quadro .qDesfazerErro { border-color: var(--q-perigo); color: var(--q-perigo); }
+
+.bkResumoTopo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
+.bkResumoTopo > b { flex: 1 1 100%; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.bkResumoTopo > span { font-size: 13px; }
+.bkResumoTopo > strong { flex: 1 1 100%; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.bkResumoTopo > strong[data-saldo='devendo'] { color: var(--q-alerta, #b45309); }
+.bkResumoTopo > strong[data-saldo='quitado'] { color: var(--q-ok, #0f7b5f); }
+.bkDatas { display: flex; flex: 1 1 100%; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.bkDatas > span { display: flex; flex-direction: column; }
+.bkDatas small { font-size: 12px; opacity: 0.75; }
+.bkDatas b { font-size: 18px; line-height: 24px; font-weight: 600; }
+.bkDatas i { display: flex; flex: 1; align-items: center; gap: 8px; font-size: 12px; font-style: normal; white-space: nowrap; }
+.bkDatas i::before, .bkDatas i::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: 0.2; }
+
+@media (max-width: 1023px) {
+  .quadro .qDesfazer { bottom: calc(136px + env(safe-area-inset-bottom)); }
+  .quadro .qLegenda .qAtalhos { display: none; }
+}
+@media (pointer: coarse) {
+  .quadro kbd, .quadro .qLegenda .qAtalhos { display: none; }
+}
+@media (max-height: 499px) {
+  .quadro .qDia small, .quadro .qLegenda { display: none; }
+}
+
+:global(#root) .page.quadro .bkMiolo { overscroll-behavior: contain; }
+@media (pointer: coarse) {
+  :global(#root) .page.quadro .bkFolha .bkTopo button.bkRedondoP,
+  :global(#root) .page.quadro .bkFolha .bkRedondo { width: 44px; height: 44px; flex-shrink: 0; }
+  :global(#root) .page.quadro .bkFolha :is(.opcoesTxt.opcoesTxt, .rvAcoesItem, .bkSalvar, .bkAcao .bkBtn) { min-height: 44px; }
+  :global(#root) .page.quadro :is(.qDialogo, .qCamada, .slotDireita, .slotLista, .qPainel) :is(input:not([type='checkbox'], [type='radio']), select, textarea),
+  :global(body[data-quadro]) .balao :is(input, textarea) { font-size: 16px !important; }
+  :global(#root) .page.quadro .bkFolha :is(.bkBtn, .bkRedondo, .bkRedondoP, .opcoesTxt, .rvAcoesItem, .bkAbas button, .bkSalvar):active:not(:disabled),
+  .quadro .qBar:active,
+  :global(body[data-quadro]) .balao :is(.balaoBtn, .qMenu button):active:not(:disabled) { filter: brightness(0.92); }
+}
+.quadro .qLeitor { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:global(#root) .page.quadro :is(.nrLixo, .nrLixo:hover) { color: var(--q-perigo); }
+:global(#root) .page.quadro .nrEstrela { color: var(--q-alerta); }
+@media (max-height: 400px) { :global(body[data-quadro]) .balao { max-height: calc(100dvh - 16px); overflow-y: auto; } }

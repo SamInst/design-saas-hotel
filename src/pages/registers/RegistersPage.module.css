@@ -760,7 +760,7 @@
   display:inline-flex; align-items:center; justify-content:center;
   width:28px; height:28px; border-radius:3px;
   border:1px solid var(--l-border); background:transparent;
-  color:var(--l-muted-fg); cursor:pointer; transition:all .15s;
+  color:var(--l-muted-fg); cursor:pointer; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
   flex-shrink:0; margin-left:auto;
 }
 .btnRemove:hover { background:color-mix(in oklch, var(--l-destructive) 10%, transparent); border-color:var(--l-destructive); color:var(--l-destructive); }
@@ -982,7 +982,7 @@
 .btnEdit {
   display:inline-flex; align-items:center; justify-content:center;
   border-radius:3px; border:1px solid var(--l-border); background:transparent;
-  color:var(--l-muted-fg); cursor:pointer; transition:all .15s; flex-shrink:0;
+  color:var(--l-muted-fg); cursor:pointer; transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s; flex-shrink:0;
 }
 .btnEdit:hover {
   background:color-mix(in oklch, var(--l-primary) 10%, transparent);
@@ -1141,7 +1141,7 @@
   display: flex; align-items: center; gap: 5px;
   padding: 5px 14px; border-radius: 8px; border: 1px solid var(--l-border);
   background: var(--l-card); color: var(--l-muted-fg);
-  font-size: 12px; font-weight: 500; cursor: pointer; transition: all .12s;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: color .12s, background-color .12s, border-color .12s, box-shadow .12s, opacity .12s, transform .12s;
   user-select: none;
 }
 .radioOpt input[type="radio"] { display: none; }

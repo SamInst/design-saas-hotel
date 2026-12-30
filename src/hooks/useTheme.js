@@ -10,6 +10,7 @@ export function useTheme() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', mode);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#152021' : '#dee2e2');
     localStorage.setItem(STORAGE_KEY, mode);
   }, [mode]);
 

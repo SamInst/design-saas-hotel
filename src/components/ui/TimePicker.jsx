@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscFecha } from './useEscFecha';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import styles from './TimePicker.module.css';
 import { tr } from '../../i18n';
@@ -83,7 +84,7 @@ function Roda({ itens, valor, onPick, bloqueado = null }) {
 
 const paraMin = (v) => { if (!v) return null; const [a, b] = String(v).split(':'); return (parseInt(a, 10) || 0) * 60 + (parseInt(b, 10) || 0); };
 
-export function TimePicker({ value, onChange, disabled = false, min = null, max = null }) {
+export function TimePicker({ value, onChange, disabled = false, min = null, max = null, label = tr('Hora') }) {
   const lo = paraMin(min) ?? 0;
   const hi = paraMin(max) ?? 1439;
   const [open, setOpen] = useState(false);
@@ -99,6 +100,7 @@ export function TimePicker({ value, onChange, disabled = false, min = null, max 
     return { h, m };
   };
   const { h, m } = parse(value);
+  useEscFecha(open, () => setOpen(false));
   const atual = useRef(value);
   atual.current = value;
 
@@ -156,6 +158,7 @@ export function TimePicker({ value, onChange, disabled = false, min = null, max 
     <div className={styles.timeWrap}>
       <input
         ref={inputRef}
+        aria-label={label}
         className={styles.timeInput}
         value={text}
         onChange={handleText}

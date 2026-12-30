@@ -245,3 +245,6 @@
   background: var(--vidro-bg) !important; box-shadow: var(--vidro-aro) !important; border: 0 !important;
   -webkit-backdrop-filter: var(--vidro-blur) !important; backdrop-filter: var(--vidro-blur) !important;
 }
+
+.gaveta.gaveta { inset: 0; margin: auto; height: fit-content; max-height: calc(100dvh - 32px); width: min(720px, calc(100vw - 32px)); border: 0; border-radius: 16px; animation: central 0.2s ease-out; }
+@keyframes central { from { translate: 0 8px; } }

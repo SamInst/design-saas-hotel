@@ -528,7 +528,7 @@
 
 /* ── Tipo pills ────────────────────────────────────────────────────────────── */
 .tipoRow { display: flex; gap: 8px; flex-wrap: wrap; }
-.tipoBtn { padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.13s; }
+.tipoBtn { padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: color 0.13s, background-color 0.13s, border-color 0.13s, box-shadow 0.13s, opacity 0.13s, transform 0.13s; }
 .tipoBtn:hover  { border-color: var(--violet); }
 .tipoBtnActive  { background: var(--violet); border-color: var(--violet); color: #fff; }
 .tipoBtnActive:hover { color: #fff; }

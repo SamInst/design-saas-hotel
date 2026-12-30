@@ -1,5 +1,4 @@
 /* ── Page ──────────────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import './styles/01-base.css';
 @import './styles/02-status-badges.css';
 @import './styles/03-periodo-mode-tabs.css';
@@ -14,3 +13,10 @@
 @import './styles/12-valor-de-cada-reserva.css';
 @import './styles/13-abas-da-view-da.css';
 @import './styles/14-selecao-multipla-faixa-em.css';
+@import './styles/16-quadro-tokens.css';
+@import './styles/17-quadro-grade.css';
+@import './styles/18-quadro-gavetas.css';
+@import './styles/19-propostas.css';
+@import './styles/20-modais.css';
+@import './styles/21-movimento.css';
+@import './styles/22-barra.css';

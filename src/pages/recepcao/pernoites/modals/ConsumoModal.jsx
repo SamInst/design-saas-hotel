@@ -116,7 +116,7 @@ export default function ConsumoModal({
                         <span className={styles.cartRowNome}>{item.nome}</span>
                         <span className={styles.cartRowQty}>{item.qtd}×</span>
                         <span className={styles.cartRowTotal}>{fmtBRL(item.preco * item.qtd)}</span>
-                        <button className={styles.cartRowRemove} onClick={() => removeFromCart(item.key)}>
+                        <button aria-label={tr('Remover')} className={styles.cartRowRemove} onClick={() => removeFromCart(item.key)}>
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -208,7 +208,7 @@ export default function ConsumoModal({
                       <span className={styles.cartRowNome}>{item.nome}</span>
                       <span className={styles.cartRowQty}>{item.qtd}×</span>
                       <span className={styles.cartRowTotal}>{fmtBRL(item.preco * item.qtd)}</span>
-                      <button className={styles.cartRowRemove} onClick={() => removeFromExternoCart(item.key)}>
+                      <button aria-label={tr('Remover')} className={styles.cartRowRemove} onClick={() => removeFromExternoCart(item.key)}>
                         <Trash2 size={13} />
                       </button>
                     </div>

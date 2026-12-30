@@ -1,0 +1,42 @@
+:global(body[data-quadro]) {
+  --surface: var(--q-folha); --surface-2: var(--q-folha); --border: var(--q-linha); --text: var(--q-tinta); --text-2: var(--q-tinta-2);
+  --violet: var(--q-acao); --font: 'Geist Variable', system-ui, sans-serif;
+  --l-card: var(--q-folha); --l-bg: var(--q-fundo); --l-fg: var(--q-tinta); --l-muted-fg: var(--q-tinta-2); --l-border: var(--q-linha);
+  --l-primary: var(--q-acao); --l-primary-fg: var(--q-acao-tx); --l-secondary: var(--q-folha-2); --l-accent: var(--q-folha-2); --l-accent-fg: var(--q-tinta);
+  --l-r-md: 10px; --l-r-lg: 12px; --l-r-xl: 16px;
+}
+
+:global(body[data-quadro]) :is([role='dialog'], [aria-modal='true'], .janela, .rvGavetaCriar, .rvGaveta, .bkFolha) {
+  background: var(--q-folha); color: var(--q-tinta); font-family: var(--font); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:global(body[data-quadro]) :is([role='dialog'], [aria-modal='true']) { border: 1px solid var(--q-linha); border-radius: 16px; box-shadow: var(--q-sombra); }
+
+:global(body[data-quadro]) :is(.janelaHead, [role='dialog'] [class*='_header_'], [role='dialog'] [class*='_gavetaHead_']) { padding: 16px 24px; border-bottom: 1px solid var(--q-linha); background: var(--q-folha); }
+:global(body[data-quadro]) :is(.janelaTit, [role='dialog'] [class*='_title_'], [role='dialog'] [class*='_gavetaTit_'], .glTopo h2) { color: var(--q-tinta); font-family: var(--font); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+:global(body[data-quadro]) :is(.janelaRodape, .criarRodape, .rvPainelRodape, [role='dialog'] [class*='_footer_'], [role='dialog'] [class*='_gavetaRodape_']) { padding: 16px 24px; border-top: 1px solid var(--q-linha); border-radius: 0; background: var(--q-folha); box-shadow: none; }
+
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) .glGrupo.glGrupo { border: 1px solid var(--q-linha); border-radius: 12px; background: var(--q-folha); box-shadow: none; }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta) .glLinha:hover { background: var(--q-folha-2); }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta) .glSecaoTit h3 { color: var(--q-tinta); font-size: 14px; font-weight: 600; }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta) .rcSection { border-bottom: 1px solid var(--q-linha); }
+
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta) :is(input:not([type='checkbox'], [type='radio']), select, textarea):not(.glDatas *, .qBusca *) {
+  min-height: 44px; border: 1px solid var(--q-borda); border-radius: 10px; background-color: var(--q-folha); box-shadow: none; color: var(--q-tinta);
+}
+
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:is([class*='_primary_'], [class*='_secondary_'], [class*='_danger_'], .rvBtn, .rcBtn, .balaoBtn) {
+  min-height: 44px; padding-inline: 16px; border: 1px solid var(--q-linha); border-radius: 10px; background: var(--q-folha); box-shadow: none; color: var(--q-tinta); font-weight: 600;
+}
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:is([class*='_primary_'], .rvBtnPrimary, .rcBtnPrimary) { border-color: var(--q-acao); background: var(--q-acao); color: var(--q-acao-tx); }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button[class*='_danger_'] { color: var(--q-perigo); }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:disabled { opacity: 0.5; }
+
+:global(body[data-quadro]) :is(.nrOpcao, .orcQuartos, .rvAcoesMenu.rvAcoesMenu, .rvRodapeMenu, .balao.balao) { border: 1px solid var(--q-linha); border-radius: 12px; background: var(--q-folha); }
+:global(body[data-quadro]) :is(.rvAcoesMenu.rvAcoesMenu, .rvRodapeMenu, .balao.balao) { box-shadow: var(--q-sombra); }
+
+:global(#root) .page.quadro :is(.listaFundo, .qDialogo, .qCamada, .slotDireita.slotDireita:not(:empty)) { z-index: 96; }
+:global(#root) .page.quadro :is(.listaFundo, .listaFundo:has(.lbHojeDia), .qDialogo, .qCamada, .slotDireita.slotDireita:not(:empty)) { background: rgb(13 16 32 / 0.6); }
+:global(body[data-quadro]) :is(.janela.janela, .rvGavetaCriar.rvGavetaCriar, .rvGaveta.rvGaveta, .bkFolha.bkFolha, [role='dialog'], [aria-modal='true']) { background: var(--q-folha) !important; }
+:global(body[data-quadro]) :is(.janelaHead, .janelaRodape, .criarRodape, .rvPainelRodape, .bkPe, .glSecaoTit) { background-color: var(--q-folha); }
+:global(body[data-quadro]) :is([role='dialog'], [aria-modal='true'], .qCamada > section, .qDialogo > .bkFolha.bkFolha) { animation-name: qModalSobe; }
+@keyframes qModalSobe { from { transform: translateY(8px); } }

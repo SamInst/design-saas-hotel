@@ -9,6 +9,7 @@ import { PaymentModal } from '../../../../components/ui/PaymentModal';
 import { hospedagemApi, arquivoApi, relatorioApi } from '../../../../services/api';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import styles from '../../BookingCalendar.module.css';
+import { comoBotao } from '../../utils/acessivel';
 import { tr } from '../../../../i18n';
 import { toBrDate, diaSemana, formatDate, diffDays, fmtDateBR, fmtDiaMes } from '../../utils/dateUtils';
 import { fmtBRL, fmtRoom, fmtCpf, diariasTxt, rotuloTipo, grupoColor } from '../../utils/formatters';
@@ -423,13 +424,13 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
           <div className={styles.bkConteudo}>
             {loading && lista.length === 0 ? <Esqueleto linhas={4} /> : perAberto ? (
               <div className={styles.gpCorpo}>
-                <div className={styles.gpModos} role="tablist">
+                <div className={styles.gpModos} role="group">
                   {[
                     ['grupo', blocosAtuais.length > 1 ? tr('Unificar em um período') : tr('Todo o grupo')],
                     ...(blocosAtuais.length > 1 ? [['periodo', tr('Por período')]] : []),
                     ['reserva', tr('Por reserva')],
                   ].map(([m, rot]) => (
-                    <CalendarButton variant={perModo === m ? 'secondary' : 'ghost'} aria-pressed={perModo === m} key={m} type="button" role="tab" aria-selected={perModo === m}
+                    <CalendarButton variant={perModo === m ? 'secondary' : 'ghost'} aria-pressed={perModo === m} key={m} type="button"
                       className={[styles.gpModo, perModo === m ? styles.gpModoAtivo : ''].join(' ')}
                       onClick={() => setPerModo(m)}>{rot}</CalendarButton>
                   ))}
@@ -492,9 +493,9 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                   <div className={styles.glDatas}>
                     <div className={styles.nrRotulo}>
                       <span>{tr('Responsável')}</span>
-                      <input className={styles.glCampo} autoFocus value={nomeEdit} placeholder={tr('Nome de quem responde pelo grupo')}
+                      <input className={styles.glCampo} autoFocus aria-label={tr('Responsável')} value={nomeEdit} placeholder={tr('Nome de quem responde pelo grupo')}
                         onChange={(e) => setNomeEdit(e.target.value.toUpperCase())}
-                        onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); if (e.key === 'Escape') setNomeEdit(null); }} />
+                        onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); if (e.key === 'Escape') { e.preventDefault(); setNomeEdit(null); } }} />
                     </div>
                     <div className={styles.bkPagRodape}>
                       <CalendarButton variant="outline" type="button" className={styles.bkPagMais} onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</CalendarButton>
@@ -615,7 +616,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     const dias     = diffDays(r.dataInicio, r.dataFim);
                     const nPessoas = r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0));
                     return (
-                      <div key={r.id}
+                      <div key={r.id} {...comoBotao}
                         className={[styles.dayRoomRow, r.status === 'finalizado' ? styles.dayRoomDone : ''].join(' ')}
                         onClick={() => onSelectReserva(r)}>
                         <div className={[styles.dayRoomBadge, styles[`dayRoomBadge_${r.status}`]].join(' ')}>{fmtRoom(r.quarto)}</div>
@@ -691,7 +692,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
         }
       >
         <FormField label={tr('Nome do responsável')}>
-          <Input placeholder={tr('Nome de quem responde pelo grupo')}
+          <Input placeholder={tr('Nome de quem responde pelo grupo')} aria-label={tr('Nome do responsável')}
             value={nomeEdit ?? ''}
             onChange={(e) => setNomeEdit(e.target.value.toUpperCase())}
             onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); }} />
@@ -850,7 +851,7 @@ export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReser
               const qtd  = g.count ?? g.quantidade ?? 0;
               const nome = g.descricao || (g.titulares || '').split(',')[0].trim() || `Grupo #${g.grupo_id}`;
               return (
-                <div key={g.grupo_id} className={styles.dayRoomRow} onClick={() => setDetalhe(g)}>
+                <div key={g.grupo_id} {...comoBotao} className={styles.dayRoomRow} onClick={() => setDetalhe(g)}>
                   <div className={styles.searchDropInfo}>
                     <div className={styles.searchDropName}>{nome}</div>
                     <div className={styles.searchDropMeta}>{tr('Grupo #')}{g.grupo_id} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}{rotPeriodos(g)}</div>

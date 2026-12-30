@@ -789,7 +789,7 @@ function ChildPricingFields({ criancas, onChange }) {
                     <div className={styles.fieldCardRow}>
                       <Input placeholder={tr('R$ 0,00')} value={e.valor}
                         onChange={(ev) => setEntrada(i, 'valor', maskBRL(ev.target.value))} />
-                      <button type="button" className={styles.childRemoveBtn} onClick={() => removeEntrada(i)}>
+                      <button aria-label={tr('Remover')} type="button" className={styles.childRemoveBtn} onClick={() => removeEntrada(i)}>
                         <Trash2 size={13} />
                       </button>
                     </div>
@@ -823,7 +823,7 @@ function ChildPricingFields({ criancas, onChange }) {
                     <div className={styles.fieldCardRow}>
                       <Input placeholder={tr('R$ 0,00')} className={styles.childInputVal} value={f.valor}
                         onChange={(ev) => setFaixa(i, 'valor', maskBRL(ev.target.value))} />
-                      <button type="button" className={styles.childRemoveBtn} onClick={() => removeFaixa(i)}>
+                      <button aria-label={tr('Remover')} type="button" className={styles.childRemoveBtn} onClick={() => removeFaixa(i)}>
                         <Trash2 size={13} />
                       </button>
                     </div>
@@ -847,7 +847,7 @@ function ChildPricingFields({ criancas, onChange }) {
                     <div className={styles.fieldCardRow}>
                       <Input type="number" min="0" max="100" placeholder="%" value={e.valor}
                         onChange={(ev) => setEntrada(i, 'valor', ev.target.value)} />
-                      <button type="button" className={styles.childRemoveBtn} onClick={() => removeEntrada(i)}>
+                      <button aria-label={tr('Remover')} type="button" className={styles.childRemoveBtn} onClick={() => removeEntrada(i)}>
                         <Trash2 size={13} />
                       </button>
                     </div>

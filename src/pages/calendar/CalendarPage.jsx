@@ -1,29 +1,40 @@
 import './shared';
-import { useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, ChevronDown, X, Users, Search, Check, FileText, SlidersHorizontal, DollarSign, CopyPlus, Clock, Building2, Inbox, Layers } from 'lucide-react';
-import { Liquid } from '../../components/ui/Liquid';
+import { transicao } from './utils/transicao';
+import { StatusQuarto, ResumoStatus, useStatusQuartos, rotuloSituacao, naSituacao } from './components/grade/StatusQuarto';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, ChevronDown, X, Users, Search, Check, FileText, SlidersHorizontal, DollarSign, CopyPlus, Clock, Building2, Inbox, Layers, CheckCheck, UserX, CalendarRange, Menu } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
+import { Modal, ModalGavetaCtx } from '../../components/ui/Modal';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { Notification } from '../../components/ui/Notification';
 import { PaymentModal } from '../../components/ui/PaymentModal';
 import { sazonalidadeApi } from '../../services/api';
 import styles from './BookingCalendar.module.css';
 import { tr, locale } from '../../i18n';
-import { formatDate, addDays, diffDays, fmtDateBR, fmtDiaMes } from './utils/dateUtils';
-import { fmtBRL, fmtRoom, diariasTxt, initials, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor } from './utils/formatters';
+import { addDays, diffDays, fmtDateBR, fmtDiaMes, rotuloDia } from './utils/dateUtils';
+import { acaoDoAtalho } from './utils/atalhos';
+import { useArrasteCriacao } from './hooks/useArrasteCriacao';
+import { ConfirmarArraste } from './components/grade/ConfirmarArraste';
+import { PreviaReserva, PREVIA_ID, textoSaldo } from './components/grade/PreviaReserva';
+import { saldoReserva } from './utils/saldo';
+import { AvisoDesfazer } from './components/topo/AvisoDesfazer';
+import { fmtBRL, fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor } from './utils/formatters';
 import { normalizeReserva, corTipo, tiposDaCategoria, realcaGrupo } from './utils/reservaUtils';
-import { DAY_CELL_W, ROOM_H, CAT_H, HDR_H, LEFT_W, LEFT_W_NARROW, LEFT_W_MOBILE, BAR_INSET, VISIBLE_DAYS, DIAS_NA_TELA, STATUS_LABEL, STATUS_FILTER_OPTIONS } from './constants/calendarConstants';
+import { DAY_CELL_W, ROOM_H, LEFT_W, LEFT_W_NARROW, LEFT_W_MOBILE, BAR_INSET, VISIBLE_DAYS, DIAS_NA_TELA, CATEGORIA_PREMIUM, CORES_CATEGORIA, STATUS_LABEL, STATUS_FILTER_OPTIONS } from './constants/calendarConstants';
 import { useCalendarPage } from './hooks/useCalendarPage';
+import { useGradeTeclado } from './hooks/useGradeTeclado';
+import { useGavetaFoco } from './hooks/useGavetaFoco';
 import { CalendarioMes, EsqueletoGrade } from './components/grade/CalendarioMes';
 import { Esqueleto, Dica } from './shared/comum';
 import { JanelaCtx, JanelaDirCtx, JanelaSheetCtx } from './shared/janelas/janelas';
 import { Balao, VeuSelecao, BalaoCelula, BalaoAcoes, BalaoConfirma } from './shared/balao';
 import { ReservaModal } from './shared/ReservaModal/ReservaModal';
-import { SinoContagem, LbLinhaDia, HojeLateral, LbAbas, DayModal } from './components/listas/listas';
+import { SinoContagem, DayModal } from './components/listas/listas';
 import { GruposModal } from './components/grupos/grupos';
 import { RoomModal } from './components/apartamento/RoomModal';
 import { BuscaFechar, StatusFilterModal } from './components/listas/StatusFilterModal';
+import { ResultadoBusca } from './components/listas/ResultadoBusca';
+import { IrParaData } from './components/topo/IrParaData';
 import { OrcamentosModal } from './components/orcamentos/OrcamentosModal';
 import { SolicitacoesModal } from './components/solicitacoes/SolicitacoesModal';
 import { CreateModal } from './shared/CreateModal/CreateModal';
@@ -47,7 +58,7 @@ export default function CalendarPage() {
     winWide, slotDir, setSlotDir, slotEsq, setSlotEsq, orcCount, setOrcCount, fechandoReserva,
     setFechandoReserva, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
     winMobile, escolhaGrupo, setEscolhaGrupo, grupoInicial, setGrupoInicial, dayModal, setDayModal,
-    diaHoje, diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, roomModal,
+    diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, roomModal,
     setRoomModal, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, setVeuHint, veuGrade,
     setVeuGrade, selAncora, setSelAncora, multiAncora, setMultiAncora, sairMulti, selecoes, setSelecoes,
     limparSel, alternarMulti, criarGrupoSelecao, fecharGavetaPorFora, dragState, ghostDrag, notif,
@@ -60,8 +71,42 @@ export default function CalendarPage() {
     handleCellClick, isCellSelected, handleBarMouseDown, handleResizeMouseDown, handleDragHover,
     confirmarSol, setConfirmarSol, abrirAprovacao, handleCancelReserva, handleMoverPernoite,
     handleMarcarAusente, handleActivateReserva, handleUpdateReserva, handleSyncReserva,
-    exitSelectionMode, handlePagamentoMultiplo,
+    exitSelectionMode, handlePagamentoMultiplo, erroCarga, desfazer,
+    abrirCriacao, abrirGrupo, fecharGrupo, fecharListas, abrirReservaDaLista, fecharReserva,
   } = useCalendarPage();
+
+  const [menuNova, setMenuNova] = useState(null);
+
+  useEffect(() => {
+    document.body.dataset.quadro = '';
+    return () => { delete document.body.dataset.quadro; };
+  }, []);
+
+  const [slotCamada, setSlotCamada] = useState(null);
+  const statusQuartos = useStatusQuartos(reservas);
+  const [situacaoFiltro, setSituacaoFiltro] = useState('');
+  const [slotCentro, setSlotCentro] = useState(null);
+  const arrasteNovo = useArrasteCriacao({ reservas: allReservas, hoje: todayStr, ativo: !multiSel && !selStart && !pagamentoModoAtivo && !erroCarga });
+  const [arrasteAncora, setArrasteAncora] = useState(null);
+
+  const [previa, setPrevia] = useState(null);
+  const previaTimer = useRef(0);
+  const esconderPrevia = () => { clearTimeout(previaTimer.current); setPrevia(null); };
+  const manterPrevia = () => clearTimeout(previaTimer.current);
+  const soltarPrevia = () => { manterPrevia(); previaTimer.current = setTimeout(() => setPrevia(null), 150); };
+  const mostrarPrevia = (reserva, alvo, espera) => {
+    clearTimeout(previaTimer.current);
+    previaTimer.current = setTimeout(() => setPrevia({ reserva, alvo }), espera);
+  };
+  useEffect(() => {
+    if (!previa) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') esconderPrevia(); };
+    window.addEventListener('scroll', esconderPrevia, true);
+    window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('scroll', esconderPrevia, true); window.removeEventListener('keydown', esc); };
+  }, [previa]);
+  useEffect(() => { esconderPrevia(); }, [selectedReserva, dragState, viewDate, dayModal, roomModal, showCreateModal, showOrcamentos, showSolicitacoes, showGrupos]);
+  useEffect(() => () => clearTimeout(previaTimer.current), []);
 
   const handleRoomMouseMove = (e, room) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -72,6 +117,7 @@ export default function CalendarPage() {
     if (lastHoverRef.current === key) return;
     lastHoverRef.current = key;
     if (dragState) handleDragHover(room, dateStr);
+    else if (arrasteNovo.arraste) arrasteNovo.passar(room, dateStr);
     else if (selRoom === room) setSelHover(dateStr);
   };
 
@@ -85,8 +131,9 @@ export default function CalendarPage() {
       const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
       const visW = b.width - leftW;
       const dx = r.width > visW - 40 ? r.left - (b.left + leftW) - 20 : (r.left + r.width / 2) - (b.left + leftW + visW / 2);
-      const dy = (r.top + r.height / 2) - (b.top + HDR_H + (b.height - HDR_H) / 2);
-      box.scrollBy({ left: dx, top: dy, behavior: 'smooth' });
+      const hdrH = box.firstElementChild.offsetHeight;
+      const dy = (r.top + r.height / 2) - (b.top + hdrH + (b.height - hdrH) / 2);
+      box.scrollBy({ left: dx, top: dy, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
     id = requestAnimationFrame(centrar);
     return () => cancelAnimationFrame(id);
@@ -139,6 +186,8 @@ export default function CalendarPage() {
     }
   };
 
+  const fmtDiaLongo = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long' });
+
   // ── Render bars ────────────────────────────────────────────────────────────
   const renderBars = (room) => {
     const toRender = filteredReservas.filter((r) => r.quarto === room);
@@ -147,7 +196,7 @@ export default function CalendarPage() {
       const isBeingDragged = dragState?.id === r.id;
       const useGhost       = isBeingDragged && ghostDrag && ghostDrag.quarto === room;
       const displayR       = useGhost ? { ...r, ...ghostDrag } : r;
-      const el = buildBar(displayR, r, { opacity: isBeingDragged && !useGhost ? 0.35 : 1, isGhost: false, isDragging: isBeingDragged });
+      const el = buildBar(displayR, r, { isDragging: isBeingDragged && !useGhost });
       if (el) bars.push(el);
     }
     if (dragState && ghostDrag && ghostDrag.quarto === room) {
@@ -160,7 +209,24 @@ export default function CalendarPage() {
     return bars;
   };
 
-  const buildBar = (display, orig, { opacity = 1, isGhost = false, isDragging = false }) => {
+  const abrirFaixa = (orig, alvo) => {
+    if (pagamentoModoAtivo) {
+      const alvoIds = orig.grupo_id != null
+        ? allReservas.filter((r) => r.grupo_id === orig.grupo_id && r.status !== 'cancelado').map((r) => r.id)
+        : [orig.id];
+      setReservasSelecionadas((prev) => {
+        const mesmo = prev.size === alvoIds.length && alvoIds.every((id) => prev.has(id));
+        return mesmo ? new Set() : new Set(alvoIds);
+      });
+      return;
+    }
+    esconderPrevia();
+    if (multiSel || selStart || dragState || dragJustHappenedRef.current) return;
+    if (orig.grupo_id != null) setEscolhaGrupo({ reserva: orig, anchor: alvo });
+    else setSelectedReserva(orig);
+  };
+
+  const buildBar = (display, orig, { isGhost = false, isDragging = false }) => {
     const { dataInicio, dataFim } = display;
     const startInView = dataInicio >= firstDayStr;
     const endInView   = dataFim   <= addDays(lastDayStr, 1);
@@ -178,8 +244,6 @@ export default function CalendarPage() {
       else right = idx * cellW + (cellW / 2);
     }
 
-    // Meia diária com outra reserva entrando no mesmo dia: o meio ticket ocupa a
-    // primeira metade da célula do check-out e a próxima reserva fica com a segunda.
     const meiaDividida = !isGhost && orig.meiaDiaria && endInView && daysStr.includes(dataFim)
       && reservas.some((o) => o.id !== orig.id && o.quarto === display.quarto && o.dataInicio === dataFim && o.status !== 'cancelado');
     if (meiaDividida) right -= (cellW / 2);
@@ -187,197 +251,106 @@ export default function CalendarPage() {
     const width = right - left;
     if (width <= 4) return null;
 
-    // Faixa flutuante: pontas arredondadas e afastadas da linha quando visíveis;
-    // retas e coladas na borda quando a reserva continua fora da janela.
     const insetL       = startInView ? BAR_INSET : 0;
     const insetR       = endInView   ? BAR_INSET : 0;
     const temMeia      = !isGhost && orig.meiaDiaria && endInView;
-    const rLeft        = startInView ? 6 : 0;
-    const rRight       = endInView && !temMeia ? 6 : 0;
-    const borderRadius = `${rLeft}px ${rRight}px ${rRight}px ${rLeft}px`;
     const dias         = diffDays(orig.dataInicio, orig.dataFim);
     const totalPeople  = 1 + (orig.quantidadeAcompanhantes || 0);
     const key          = isGhost ? `ghost-${orig.id}` : `bar-${orig.id}`;
-
-    const currentDiaria = orig.status === 'hospedado'
-      ? Math.min(dias, Math.max(1, diffDays(orig.dataInicio, todayStr) + 1)) : null;
-
-    const isCancelado   = orig.status === 'cancelado';
-    const isFinalizado  = orig.status === 'finalizado';
     const isSelSelected = pagamentoModoAtivo && reservasSelecionadas.has(orig.id);
     const isSelDimmed   = pagamentoModoAtivo && !isSelSelected;
-    const barOpacity    = isSelDimmed ? Math.min(opacity, 0.4)
-      : isCancelado  ? Math.min(opacity, 0.55)
-      : isFinalizado ? Math.min(opacity, 0.6)
-      : opacity;
     const grupoCor      = !isGhost && orig.grupo_id != null ? grupoColor(orig.grupo_id) : null;
+    const tipo = ['hospedado', 'finalizado'].includes(orig.status)
+      ? rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)
+      : rotuloReservaTipo(orig.tipoHospedagem, totalPeople);
+    const extra = [orig.empresaNome, grupoCor ? `${tr('Grupo')} ${orig.grupo_id}` : null, !orig.empresaNome ? tipo : null].filter(Boolean).join(' · ');
+    const Icone = orig.status === 'hospedado' ? Check : orig.status === 'finalizado' ? CheckCheck : orig.status === 'ausente' ? UserX : null;
+    const rotulo = [
+      orig.titularNome,
+      `${tr('Apartamento')} ${fmtRoom(display.quarto)}`,
+      `${fmtDiaLongo.format(new Date(`${dataInicio}T00:00:00`))} – ${fmtDiaLongo.format(new Date(`${dataFim}T00:00:00`))}`,
+      diariasTxt(dias),
+      STATUS_LABEL[orig.status] ?? orig.status,
+      tipo,
+      orig.empresaNome,
+      grupoCor ? `${tr('Grupo')} ${orig.grupo_id}` : null,
+      orig.meiaDiaria ? tr('Meia diária') : null,
+      textoSaldo(saldoReserva(orig)),
+    ].filter(Boolean).join(', ');
+    const hora = orig.saidaPrevista?.split(' ')[1]?.slice(0, 5);
 
     return (
       <div key={key}
-        className={[styles.bar, styles[`bar_${orig.status}`], orig.status === 'confirmada' && !orig.empresaNome ? styles.barSimples : '', isGhost ? styles.barGhost : '', isDragging ? styles.barDragging : '', novasIds.has(orig.id) ? styles.barNova : ''].join(' ')}
+        className={[styles.qBar, styles[`bar_${orig.status}`], isGhost ? styles.qFantasma : '', isDragging && !isGhost ? styles.qArrasto : '', isSelDimmed ? styles.qApagada : '', isSelSelected ? styles.qMarcada : '', novasIds.has(orig.id) ? styles.qNovaFaixa : ''].join(' ')}
+        role={isGhost ? undefined : 'button'}
+        tabIndex={isGhost ? undefined : 0}
+        aria-label={isGhost ? undefined : rotulo}
+        aria-pressed={pagamentoModoAtivo ? isSelSelected : undefined}
         data-nova={novasIds.has(orig.id) ? '' : undefined}
         data-grupo={grupoCor ? orig.grupo_id : undefined}
-        onMouseEnter={grupoCor ? () => realcaGrupo(orig.grupo_id) : undefined}
-        onMouseLeave={grupoCor ? () => realcaGrupo(null) : undefined}
-        style={{
-          left: left + insetL, width: width - insetL - insetR, borderRadius,
-          opacity: barOpacity,
-          cursor: pagamentoModoAtivo ? 'pointer' : undefined,
-          ...(isSelSelected ? { outline: '2px solid #fff', outlineOffset: '1px', filter: 'brightness(1.15)' } : {}),
-        }}
-        onMouseDown={isGhost || pagamentoModoAtivo || multiSel || selStart ? undefined : (e) => handleBarMouseDown(e, orig)}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (pagamentoModoAtivo) {
-            // Reserva em grupo: seleciona/desmarca o grupo inteiro (um pagamento único para o grupo).
-            const alvoIds = orig.grupo_id != null
-              ? allReservas.filter((r) => r.grupo_id === orig.grupo_id && r.status !== 'cancelado').map((r) => r.id)
-              : [orig.id];
-            setReservasSelecionadas((prev) => {
-              // Só um grupo/reserva por vez: selecionar outro substitui o anterior.
-              const mesmo = prev.size === alvoIds.length && alvoIds.every((id) => prev.has(id));
-              return mesmo ? new Set() : new Set(alvoIds);
-            });
-            return;
-          }
-          if (multiSel || selStart || dragState || dragJustHappenedRef.current) return;
-          if (orig.grupo_id != null) setEscolhaGrupo({ reserva: orig, anchor: e.currentTarget });
-          else setSelectedReserva(orig);
-        }}
-        title={pagamentoModoAtivo ? `${isSelSelected ? '✓ ' : ''}${orig.titularNome}` : `${orig.titularNome} — ${diariasTxt(dias)}`}
+        data-antes={startInView ? undefined : ''}
+        data-depois={endInView ? undefined : ''}
+        onMouseEnter={isGhost ? undefined : (e) => { if (grupoCor) realcaGrupo(orig.grupo_id); if (!dragState) mostrarPrevia(orig, e.currentTarget, 250); }}
+        onMouseLeave={isGhost ? undefined : () => { if (grupoCor) realcaGrupo(null); soltarPrevia(); }}
+        onFocus={isGhost ? undefined : (e) => { if (grupoCor) realcaGrupo(orig.grupo_id); if (e.currentTarget.matches(':focus-visible')) mostrarPrevia(orig, e.currentTarget, 0); }}
+        onBlur={isGhost ? undefined : () => { if (grupoCor) realcaGrupo(null); esconderPrevia(); }}
+        aria-describedby={!isGhost && previa?.reserva.id === orig.id ? PREVIA_ID : undefined}
+        style={{ left: left + insetL, width: width - insetL - insetR }}
+        onMouseDown={isGhost || pagamentoModoAtivo || multiSel || selStart ? undefined : (e) => { esconderPrevia(); handleBarMouseDown(e, orig); }}
+        onClick={(e) => { e.stopPropagation(); abrirFaixa(orig, e.currentTarget); }}
+        onKeyDown={(e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); abrirFaixa(orig, e.currentTarget); }}
       >
-        {/* Floating status label — always above the bar */}
-        {!isGhost && (
-          <div
-            className={startInView ? styles.barStatusTag : styles.barStatusTagInline}
-            style={['confirmada', 'hospedado'].includes(orig.status) && (grupoCor || !orig.empresaNome) ? { background: corTipo(orig.tipoHospedagem, totalPeople) } : undefined}
-          >
-            {orig.status === 'confirmada' && (orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> <span className={styles.tagEmpresa} title={orig.empresaNome}>{orig.empresaNome}</span>{grupoCor && <> · {tr('Grupo')} {orig.grupo_id}</>}</> : grupoCor ? <>{rotuloReservaTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : <><Check size={9} strokeWidth={3} /> {rotuloReservaTipo(orig.tipoHospedagem, totalPeople)}</>)}
-            {orig.status === 'solicitada' && <>{tr('Reserva solicitada')}</>}
-            {orig.status === 'hospedado'  && (orig.empresaNome ? <><Building2 size={9} strokeWidth={2.5} /> <span className={styles.tagEmpresa} title={orig.empresaNome}>{orig.empresaNome}</span>{grupoCor && <> · {tr('Grupo')} {orig.grupo_id}</>}</> : grupoCor ? <>{rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)} · {tr('Grupo')} {orig.grupo_id}</> : <><Check size={9} strokeWidth={3} /> {rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)}</>)}
-            {orig.status === 'finalizado' && <>{tr('Finalizado')}</>}
-            {orig.status === 'cancelado'  && <>{tr('Cancelado')}</>}
-            {orig.status === 'orcamento'  && <>{tr('Orçamento')}</>}
-          </div>
-        )}
-
-        {grupoCor && <i className={styles.barFaixa} style={{ background: grupoCor }} aria-hidden="true" />}
+        {grupoCor && <i className={styles.qFaixa} style={{ background: grupoCor }} aria-hidden="true" />}
         {startInView && !isGhost && !pagamentoModoAtivo && (
-          <div className={styles.resizeHandle} onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-l')} />
+          <span className={styles.qAlca} aria-hidden="true" onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-l')} />
         )}
-        <div className={[styles.barContent, isGhost ? '' : styles.barContentInfoInline].join(' ')}>
-          {isGhost && <span className={styles.barAvatar}>{initials(orig.titularNome)}</span>}
-          <div className={styles.barText}>
-            <span className={styles.barName}>{orig.titularNome}</span>
-            {isGhost && (
-              <span className={styles.barDateLabel}>{fmtDateBR(display.dataInicio)} → {fmtDateBR(display.dataFim)} · {diariasTxt(diffDays(display.dataInicio, display.dataFim))}</span>
-            )}
-          </div>
-        </div>
+        <span className={[styles.qTexto, Icone ? styles.qTemIcone : ''].join(' ')}>
+          {Icone && <Icone size={14} aria-hidden="true" />}
+          {!isGhost && ['confirmada', 'hospedado'].includes(orig.status) && <i className={styles.qTipo} style={{ background: corTipo(orig.tipoHospedagem, totalPeople) }} aria-hidden="true" />}
+          <span className={styles.qNome} translate="no">{orig.titularNome}</span>
+          {isGhost
+            ? <span className={styles.qExtra}>{fmtDateBR(display.dataInicio)} → {fmtDateBR(display.dataFim)} · {diariasTxt(diffDays(display.dataInicio, display.dataFim))}</span>
+            : extra && <span className={styles.qExtra}>{orig.empresaNome && <Building2 size={12} aria-hidden="true" />}{extra}</span>}
+        </span>
         {endInView && !isGhost && !pagamentoModoAtivo && (
-          <div className={[styles.resizeHandle, styles.resizeHandleRight].join(' ')} onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-r')} />
+          <span className={[styles.qAlca, styles.qAlcaFim].join(' ')} aria-hidden="true" onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-r')} />
         )}
-        {/* Meio ticket (meia diária) — estende metade de célula até a borda, cor da barra a 70%. */}
         {temMeia && (
-          <div
-            className={styles.barHalf}
-            style={{ width: (cellW / 2) }}
-            title={tr('Meia diária — saída tardia')}
-          >
-            <Clock size={12} />
-            {(() => {
-              const hora = orig.saidaPrevista?.split(' ')[1]?.slice(0, 5);
-              return (
-                <span className={styles.barHalfTxt}>
-                  <b>{tr('Meia diária')}</b>
-                  {hora && <small>{tr('saída: {{hora}}', { hora })}</small>}
-                </span>
-              );
-            })()}
-          </div>
+          <span className={styles.qCauda} style={{ width: Math.max(0, cellW / 2 - 6) }} aria-hidden="true" title={tr('Meia diária — saída tardia')}>
+            <Clock size={12} aria-hidden="true" />{hora}
+          </span>
         )}
       </div>
     );
   };
 
   const leftW      = winMobile ? LEFT_W_MOBILE : winWide ? LEFT_W : LEFT_W_NARROW;
-  const cellW      = gridW > leftW ? Math.max(56, Math.floor((gridW - leftW) / DIAS_NA_TELA)) : DAY_CELL_W;
+  const area       = Math.max(0, gridW - leftW);
+  const diasNaTela = winMobile ? 3
+    : !isDesktop ? (area && area / 5 < 96 ? 4 : DIAS_NA_TELA)
+    : window.innerWidth >= 1200 && area / 7 >= 128 ? 7 : DIAS_NA_TELA;
+  const cellW      = gridW > leftW ? Math.max(56, Math.floor(area / diasNaTela)) : DAY_CELL_W;
   const gridTotalW = leftW + VISIBLE_DAYS * cellW;
 
   const buscaItens = (
     <>
-              {searchResults.map((r) => {
-                const dias     = diffDays(r.dataInicio, r.dataFim);
-                const nPessoas = r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0));
-                return (
-                  <div key={r.id} className={styles.searchDropItem} onClick={() => navigateToReserva(r)}>
-                    <div className={styles.searchDropRoomCircle}>{fmtRoom(r.quarto)}</div>
-                    <div className={styles.searchDropInfo}>
-                      <div className={styles.searchDropName}>{r.titularNome}</div>
-                      <div className={styles.searchDropDates}>{fmtDateBR(r.dataInicio)} → {fmtDateBR(r.dataFim)}</div>
-                      <div className={styles.searchDropMeta}>{diariasTxt(dias)} · {nPessoas} {tr('pessoa')}{nPessoas !== 1 ? 's' : ''}</div>
-                    </div>
-                    <span className={[styles.statusBadgeSm, styles[`status_${r.status}`]].join(' ')}>{STATUS_LABEL[r.status]}</span>
-                  </div>
-                );
-              })}
-              {remoteSearchLoading && (
-                <Esqueleto linhas={2} />
-              )}
-              {!remoteSearchLoading && remoteSearchByMonth.map((group) => (
-                <div key={group.key}>
-                  <div className={styles.searchDropSeparator}>{group.label}</div>
-                  {group.items.map((r) => {
-                    const dias     = diffDays(r.dataInicio, r.dataFim);
-                    const nPessoas = r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0));
-                    return (
-                      <div key={r.id} className={styles.searchDropItem} onClick={() => navigateToReserva(r)}>
-                        <div className={styles.searchDropRoomCircle}>{fmtRoom(r.quarto)}</div>
-                        <div className={styles.searchDropInfo}>
-                          <div className={styles.searchDropName}>{r.titularNome}</div>
-                          <div className={styles.searchDropDates}>{fmtDateBR(r.dataInicio)} → {fmtDateBR(r.dataFim)}</div>
-                          <div className={styles.searchDropMeta}>{diariasTxt(dias)} · {nPessoas} {tr('pessoa')}{nPessoas !== 1 ? 's' : ''}</div>
-                        </div>
-                        <span className={[styles.statusBadgeSm, styles[`status_${r.status}`]].join(' ')}>{STATUS_LABEL[r.status]}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+      {searchResults.map((r) => <ResultadoBusca key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
+      {remoteSearchLoading && <Esqueleto linhas={2} />}
+      {!remoteSearchLoading && remoteSearchByMonth.map((group) => (
+        <div key={group.key}>
+          <div className={styles.searchDropSeparator}>{group.label}</div>
+          {group.items.map((r) => <ResultadoBusca key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
+        </div>
+      ))}
     </>
   );
   const buscaSecoes = [
     ...(searchResults.length > 0 ? [{ key: 'calendario', label: tr('No calendário'), items: searchResults }] : []),
     ...(remoteSearchLoading ? [] : remoteSearchByMonth),
   ];
-  const buscaItensLb = (
-    <>
-      {buscaSecoes.map((group) => (
-        <section key={group.key} className={styles.glSecao}>
-          <div className={[styles.glSecaoTit, styles.glSecaoAzul].join(' ')}>
-            <h3>{group.label}</h3>
-            <span>{group.items.length}</span>
-          </div>
-          <div className={styles.glGrupo}>
-            {group.items.map((r) => <LbLinhaDia key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
-          </div>
-        </section>
-      ))}
-      {remoteSearchLoading && <Esqueleto linhas={2} />}
-    </>
-  );
   const buscando = searchTerm.trim().length >= 2;
-  const abaLateral = showSolicitacoes ? 'sol' : showOrcamentos ? 'orc' : 'res';
-  const trocarAbaLateral = (k) => {
-    setDayModal(null); setRoomModal(null); setStatusModalFilter(null); setShowGrupos(false); setGrupoInicial(null);
-    setShowOrcamentos(k === 'orc');
-    setShowSolicitacoes(k === 'sol');
-  };
-
-  const novoRotulo = abaLateral === 'orc' ? tr('Novo orçamento') : abaLateral === 'sol' ? tr('Nova solicitação') : tr('Nova reserva');
   const abrirNova = () => {
-    setCreateInit({ room: null, start: null, end: null, available: null, kind: abaLateral === 'orc' ? 'orcamento' : abaLateral === 'sol' ? 'solicitacao' : 'reserva' });
-    setShowCreateModal(true);
+    abrirCriacao({ room: null, start: null, end: null, available: null, kind: 'reserva' });
   };
   const ativasVis = visao === 'linha' && (soLivres || soMovimento) ? filteredReservas.filter((r) => r.status !== 'cancelado' && r.dataInicio && r.dataFim) : [];
   const iniVis = daysStr[0], fimVis = daysStr[daysStr.length - 1];
@@ -385,6 +358,7 @@ export default function CalendarPage() {
   const movimentoHoje = new Set(ativasVis.filter((r) => r.dataInicio === todayStr || r.dataFim === todayStr).map((r) => String(r.quarto)));
   const categoriasVisiveis = categorias
     .filter((c) => !catFiltro || String(c.id) === catFiltro)
+    .map((c) => (situacaoFiltro ? { ...c, quartos: c.quartos.filter((q) => naSituacao(statusQuartos.mapa[String(q)], situacaoFiltro)) } : c))
     .map((c) => (visao === 'linha' && (soLivres || soMovimento)
       ? { ...c, quartos: c.quartos.filter((q) => (!soLivres || !ocupadosVis.has(String(q))) && (!soMovimento || movimentoHoje.has(String(q)))) }
       : c))
@@ -399,209 +373,285 @@ export default function CalendarPage() {
   const andar = (delta) => shiftMonth(delta);
   const escolherVisao = (v) => { if (v === 'mes' && multiSel) sairMulti(); setVisao(v); try { localStorage.setItem('calendario:visao', v); } catch { /* sem storage */ } };
 
+  const quartosVisiveis = categoriasVisiveis.flatMap((c) => (collapsedCats[c.id] ? [] : c.quartos));
+  const teclado = useGradeTeclado({
+    gridRef: gridScrollRef, quartos: quartosVisiveis, daysStr, diasNaTela, shiftDay,
+    onAtivar: (room, d) => { if (!erroCarga) handleCellClick(room, d); },
+    onFoco: (room, d) => { if (selRoom === room) setSelHover(d); },
+  });
+  const fecharBusca = () => { setSearchTerm(''); setShowSearchDropdown(false); setRemoteSearchResults([]); };
+  useGavetaFoco({
+    slots: [slotCamada, slotCentro, slotDir, slotLista],
+    onEscapeLivre: () => {
+      const foco = document.activeElement;
+      if (filtroAberto) {
+        if (foco?.closest(`.${styles.qFiltroPainel}`)) document.querySelector(`.${styles.qFiltro} > button, .${styles.qBaixo} [aria-expanded]`)?.focus();
+        setFiltroAberto(false);
+      }
+      else if (showMonthPicker) {
+        if (foco?.closest(`.${styles.monthPickerCard}`)) monthPickerRef.current?.querySelector(`.${styles.qPeriodo}`)?.focus();
+        setShowMonthPicker(false);
+      }
+      else if (selStart) limparSel();
+      else if (multiSel) sairMulti();
+      else if (searchTerm) {
+        if (foco?.closest(`.${styles.qResultados}`)) searchRef.current?.querySelector('input')?.focus();
+        fecharBusca();
+      }
+    },
+  });
+  useEffect(() => {
+    const atalho = (e) => {
+      const acao = acaoDoAtalho(e);
+      if (!acao || e.repeat || e.defaultPrevented || e.target.closest?.('input, textarea, select, [contenteditable="true"]') || !semGavetas || document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      if (acao === 'hoje') goToToday();
+      else if (acao === 'buscar') searchRef.current?.querySelector('input')?.focus();
+      else if (!novaDesabilitada) abrirTipo('reserva');
+    };
+    window.addEventListener('keydown', atalho);
+    return () => window.removeEventListener('keydown', atalho);
+  });
+
+  const nQuartos = categorias.filter((c) => !catFiltro || String(c.id) === catFiltro).flatMap((c) => c.quartos.map(String));
+  const livresEm = (d) => {
+    if (loading || erroCarga) return null;
+    const ocup = new Set(filteredReservas.filter((r) => r.status !== 'cancelado' && r.dataInicio <= d && d < r.dataFim).map((r) => String(r.quarto)));
+    return nQuartos.filter((q) => !ocup.has(q)).length;
+  };
+  const chips = [
+    catFiltro && [categorias.find((c) => String(c.id) === catFiltro)?.nome ?? tr('Categoria'), () => setCatFiltro('')],
+    situacaoFiltro && [rotuloSituacao(situacaoFiltro), () => setSituacaoFiltro('')],
+    visao === 'linha' && soLivres && [tr('Só quartos livres'), () => setSoLivres(false)],
+    visao === 'linha' && soMovimento && [tr('Entradas e saídas de hoje'), () => setSoMovimento(false)],
+  ].filter(Boolean);
+  const filtrarSituacao = (status) => {
+    const novo = status === situacaoFiltro ? '' : status;
+    transicao(() => {
+      setSituacaoFiltro(novo);
+      if (!novo) return;
+      setCollapsedCats({});
+      if (visao !== 'linha') escolherVisao('linha');
+    });
+  };
+  const limparFiltros = () => { setSituacaoFiltro(''); setCatFiltro(''); setSoLivres(false); setSoMovimento(false); };
+  const novaDesabilitada = categorias.length === 0;
+  const abrirTipo = (kind) => { menuNova?.focus(); setMenuNova(null); abrirCriacao({ room: null, start: null, end: null, available: null, kind }); };
+  const semGavetas = !selectedReserva && !showCreateModal && !showOrcamentos && !showSolicitacoes && !showGrupos && !dayModal && !showMonthPicker && !roomModal && !pagamentoModoAtivo;
+  const abrirGrupos = () => { setFiltroAberto(false); setGrupoInicial(null); setShowGrupos(true); };
+  const abrirStatus = (key, label) => { setFiltroAberto(false); setStatusModalFilter({ key, label }); };
+  const temResultados = searchResults.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading;
+
   const buscaEl = (
-        <div className={styles.searchWrap} ref={searchRef}>
-          <Search size={13} className={styles.searchIcon} />
-          <input className={styles.searchInput} value={searchTerm}
-            onChange={(e) => { setSearchTerm(e.target.value); setShowSearchDropdown(true); }}
-            onFocus={() => searchTerm.length >= 2 && setShowSearchDropdown(true)}
-            placeholder={tr('Buscar hóspede...')} />
-          {searchTerm && (
-            <CalendarButton variant="ghost" aria-label={tr('Limpar busca')} className={styles.clearSearch} onClick={() => { setSearchTerm(''); setShowSearchDropdown(false); setRemoteSearchResults([]); }}><X size={12} /></CalendarButton>
+    <div className={styles.qBusca} ref={searchRef}>
+      <Search size={16} aria-hidden="true" />
+      <input type="search" name="busca-hospede" autoComplete="off" spellCheck={false} value={searchTerm} aria-label={tr('Buscar hóspede...')} placeholder={tr('Buscar hóspede...')}
+        onChange={(e) => {
+          setSearchTerm(e.target.value); setShowSearchDropdown(true);
+          if (!e.target.value) setRemoteSearchResults([]);
+          else if (e.target.value.trim().length >= 2) { setDayModal(null); setRoomModal(null); }
+        }}
+        onFocus={() => searchTerm.length >= 2 && setShowSearchDropdown(true)} />
+      {searchTerm && (
+        <button type="button" className={[styles.qBtn, styles.qBtnTexto, styles.qLimpar].join(' ')} aria-label={tr('Limpar busca')} onClick={fecharBusca}><X size={16} aria-hidden="true" /></button>
+      )}
+      {showSearchDropdown && buscando && (
+        <div className={styles.qResultados}>
+          {temResultados ? buscaItens : <p className={styles.qVazio} role="status">{tr('Nenhum hóspede encontrado.')}</p>}
+        </div>
+      )}
+    </div>
+  );
+
+  const visaoEl = (
+    <div className={styles.qSeg} role="group" aria-label={tr('Visão')}>
+      <button type="button" className={styles.qBtn} aria-pressed={visao === 'linha'} onClick={() => transicao(() => escolherVisao('linha'))}>{tr('Linha')}</button>
+      <button type="button" className={styles.qBtn} aria-pressed={visao === 'mes'} onClick={() => transicao(() => escolherVisao('mes'))}>{tr('Mês')}</button>
+    </div>
+  );
+
+  const barraEl = (
+        <div className={styles.qTopo}>
+          <div className={styles.qGrupoEsq}>
+          <div className={styles.qNav} ref={monthPickerRef}>
+            <button type="button" className={[styles.qBtn, styles.qBtnTexto, styles.qBtnIco].join(' ')} onClick={() => transicao(() => andar(-1))} aria-label={tr('Anterior')}><ChevronLeft size={18} aria-hidden="true" /></button>
+            <h1 className={styles.qTitulo}><button type="button" className={styles.qPeriodo} aria-expanded={showMonthPicker} onClick={() => { setPickerYear(viewDate.getFullYear()); setShowMonthPicker((v) => !v); }}>
+              {monthLabel} <ChevronDown size={16} aria-hidden="true" />
+            </button></h1>
+            <button type="button" className={[styles.qBtn, styles.qBtnTexto, styles.qBtnIco].join(' ')} onClick={() => transicao(() => andar(1))} aria-label={tr('Próximo')}><ChevronRight size={18} aria-hidden="true" /></button>
+            {showMonthPicker && (
+              <div className={styles.monthPickerCard}>
+                <div className={styles.monthPickerYearRow}>
+                  <CalendarButton variant="ghost" aria-label={tr('Anterior')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y - 1)}><ChevronLeft size={13} aria-hidden="true" /></CalendarButton>
+                  <span className={styles.monthPickerYear}>{pickerYear}</span>
+                  <CalendarButton variant="ghost" aria-label={tr('Próximo')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y + 1)}><ChevronRight size={13} aria-hidden="true" /></CalendarButton>
+                </div>
+                <div className={styles.monthPickerGrid}>
+                  {[tr('Jan'),tr('Fev'),tr('Mar'),tr('Abr'),tr('Mai'),tr('Jun'),tr('Jul'),tr('Ago'),tr('Set'),tr('Out'),tr('Nov'),tr('Dez')].map((m, i) => {
+                    const isActive = pickerYear === viewDate.getFullYear() && i === viewDate.getMonth();
+                    return (
+                      <button type="button" aria-pressed={isActive} key={i}
+                        className={[styles.monthPickerCell, isActive ? styles.monthPickerCellActive : ''].join(' ')}
+                        onClick={() => { setViewDate(new Date(pickerYear, i, 1)); setShowMonthPicker(false); }}>
+                        {m}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className={styles.glDatas}>
+                  <IrParaData onEscolher={(dateStr) => { setDayModal({ dateStr }); setShowMonthPicker(false); }} />
+                </div>
+              </div>
+            )}
+          </div>
+          <button type="button" className={styles.qBtn} onClick={() => transicao(goToToday)} aria-keyshortcuts="t">{tr('Hoje')}</button>
+          {isDesktop && visaoEl}
+          </div>
+          {isDesktop && (
+            <>
+              <div className={styles.qNova}>
+                <button type="button" data-nova-btn="" aria-keyshortcuts="n" className={[styles.qBtn, styles.qBtnPrim].join(' ')} disabled={novaDesabilitada} onClick={abrirNova}><Plus size={16} aria-hidden="true" /> {tr('Nova reserva')}</button>
+                <button type="button" className={[styles.qBtn, styles.qBtnPrim].join(' ')} disabled={novaDesabilitada} aria-label={tr('Outros tipos')} aria-haspopup="dialog" aria-expanded={!!menuNova}
+                  onClick={(e) => { const el = e.currentTarget; setMenuNova((a) => (a ? null : el)); }}><ChevronDown size={16} aria-hidden="true" /></button>
+              </div>
+              {menuNova && (
+                <Balao anchor={menuNova} rotulo={tr('Outros tipos')} onClose={() => setMenuNova(null)}>
+                  <div className={styles.qMenu}>
+                    <button type="button" onClick={() => abrirTipo('reserva')}>{tr('Nova reserva')}</button>
+                    <button type="button" onClick={() => abrirTipo('orcamento')}>{tr('Novo orçamento')}</button>
+                    <button type="button" onClick={() => abrirTipo('solicitacao')}>{tr('Nova solicitação')}</button>
+                  </div>
+                </Balao>
+              )}
+            </>
           )}
-          {!isDesktop && showSearchDropdown && (searchResults.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading) && (
-            <div className={styles.searchDropdown}>{buscaItens}</div>
+          <div className={styles.qGrupoDir}>
+          {buscaEl}
+          <div className={styles.qFiltro}>
+            {isDesktop && (
+              <button type="button" className={styles.qBtn} aria-expanded={filtroAberto} aria-label={chips.length ? tr('Filtros ({{n}} ativos)', { n: chips.length }) : undefined} onClick={() => setFiltroAberto((v) => !v)}>
+                <SlidersHorizontal size={16} aria-hidden="true" /> {tr('Filtros')}
+                {chips.length > 0 && <i />}
+              </button>
+            )}
+            {filtroAberto && (
+              <div className={styles.qFiltroPainel} role="group" aria-label={tr('Filtros e visão')}>
+                <>
+                    {!isDesktop && visaoEl}
+                    <div className={styles.qFiltroLista}>
+                      {!isDesktop && visao === 'linha' && (
+                        <button type="button" className={[styles.qBtn, multiSel ? styles.qBtnLigado : ''].join(' ')} aria-pressed={multiSel} onClick={() => { setFiltroAberto(false); alternarMulti(); }}><CopyPlus size={16} aria-hidden="true" /> {tr('Seleção múltipla')}</button>
+                      )}
+                      {!isDesktop && <button type="button" className={styles.qBtn} title={tr('Grupos')} onClick={abrirGrupos}><Layers size={16} aria-hidden="true" /> {tr('Grupos')}</button>}
+                    </div>
+                    <span className={styles.qFiltroTit}>{tr('Por status')}</span>
+                    <div className={styles.qFiltroLista}>
+                      {STATUS_FILTER_OPTIONS.map(([key, label]) => (
+                        <button type="button" key={key} className={styles.qBtn} onClick={() => abrirStatus(key, label)}>{label}</button>
+                      ))}
+                    </div>
+                </>
+                <div className={styles.glDatas}>
+                  <label className={styles.nrRotulo}>
+                    <span>{tr('Categoria')}</span>
+                    <select name="categoria" value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
+                      <option value="">{tr('Todas')}</option>
+                      {categorias.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
+                    </select>
+                  </label>
+                  {visao === 'linha' ? (
+                    <>
+                      <label className={styles.nrRotulo}>
+                        <span>{tr('Só quartos livres')}<Dica texto={tr('Mostra apenas os quartos sem reserva nos dias visíveis da linha do tempo.')} /></span>
+                        <input type="checkbox" name="soLivres" checked={soLivres} onChange={(e) => setSoLivres(e.target.checked)} />
+                      </label>
+                      <label className={styles.nrRotulo}>
+                        <span>{tr('Entradas e saídas de hoje')}<Dica texto={tr('Mostra apenas os quartos com check-in ou check-out hoje.')} /></span>
+                        <input type="checkbox" name="soMovimento" checked={soMovimento} onChange={(e) => setSoMovimento(e.target.checked)} />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <label className={styles.nrRotulo}>
+                        <span>{tr('Ocupação')}<Dica texto={tr('Mostra a taxa de ocupação e os quartos livres de cada dia, com cor por faixa: verde abaixo de 50%, amarelo até 80% e vermelho acima.')} /></span>
+                        <input type="checkbox" name="verOcupacao" checked={verOcupacao} onChange={(e) => setVerOcupacao(e.target.checked)} />
+                      </label>
+                      <label className={styles.nrRotulo}>
+                        <span>{tr('Sazonalidades')}<Dica texto={tr('Marca os dias com sazonalidade ativa nos preços, como feriados e alta temporada.')} /></span>
+                        <input type="checkbox" name="verSazonalidade" checked={verSazonalidade} onChange={(e) => setVerSazonalidade(e.target.checked)} />
+                      </label>
+                    </>
+                  )}
+                  <div className={styles.nrRotulo}>
+                    <span>{tr('Ver no calendário')}<Dica texto={tr('Abre a linha do tempo a partir do dia escolhido.')} /></span>
+                    <div className={styles.dateCompact}>
+                      <DatePicker sobrio mode="single" value={visao === 'linha' ? viewDate : null} placeholder={tr('Escolher data')}
+                        onChange={(d) => { if (!d) return; setViewDate(d); if (visao !== 'linha') escolherVisao('linha'); }} />
+                    </div>
+                  </div>
+                  <IrParaData onEscolher={(dateStr) => { setDayModal({ dateStr }); setFiltroAberto(false); }} />
+                </div>
+              </div>
+            )}
+          </div>
+          {isDesktop && (
+            <>
+              <nav className={styles.qSeg} aria-label={tr('Listas')}>
+                <button type="button" className={styles.qBtn} title={tr('Orçamentos')} onClick={() => { setFiltroAberto(false); setShowOrcamentos(true); }}><FileText size={16} aria-hidden="true" /> {tr('Orçamentos')}</button>
+                <button type="button" className={styles.qBtn} title={tr('Solicitações')} onClick={() => { setFiltroAberto(false); setShowSolicitacoes(true); }}><Inbox size={16} aria-hidden="true" /> {tr('Solicitações')}{solicitadasCount > 0 && <SinoContagem n={solicitadasCount} />}</button>
+                <button type="button" className={styles.qBtn} onClick={abrirGrupos}><Layers size={16} aria-hidden="true" /> {tr('Grupos')}</button>
+              </nav>
+              {visao === 'linha' && (
+                <button type="button" className={[styles.qBtn, multiSel ? styles.qBtnLigado : ''].join(' ')} aria-pressed={multiSel} onClick={alternarMulti}
+                  title={tr('Selecione entrada e saída em vários apartamentos para criar uma reserva em grupo')}>
+                  <CopyPlus size={16} aria-hidden="true" /> {tr('Seleção múltipla')}
+                </button>
+              )}
+            </>
           )}
+          </div>
         </div>
   );
 
   return (
     <TemaCalendarioContext.Provider value={true}>
-    <JanelaSheetCtx.Provider value={isDesktop ? slotFolha : null}>
-    <JanelaDirCtx.Provider value={isDesktop ? slotDir : null}>
-    <JanelaCtx.Provider value={isDesktop ? slotDir : null}>
-    <div className={styles.page}>
+    <JanelaSheetCtx.Provider value={slotFolha}>
+    <JanelaDirCtx.Provider value={slotDir}>
+    <JanelaCtx.Provider value={slotDir}>
+    <ModalGavetaCtx.Provider value={slotCamada}>
+    <div className={[styles.page, styles.quadro].join(' ')}>
       <div ref={setSlotFolha} />
       <Notification notification={notif} />
       <div className={styles.split}>
-        {isDesktop && (
-          <Liquid bend={24}><aside className={[styles.sidePanel, styles.lb, 'lg-light'].join(' ')}>
-                <LbAbas aba={abaLateral} onAba={trocarAbaLateral}
-                  nRes={null} nOrc={orcCount} nSol={solicitadasCount} />
-                <Liquid interactive dark><CalendarButton variant="primary" type="button" className={[styles.lbNovo, 'action', 'glass-blue'].join(' ')} onClick={abrirNova}>
-                  <Plus size={16} strokeWidth={2.5} /> {novoRotulo}
-                </CalendarButton></Liquid>
-                {!showGrupos && !statusModalFilter && !dayModal && !roomModal && (
-                  <div className="busca-linha busca-cheia" data-texto={searchTerm ? '' : undefined}>
-                    <div className={styles.glBuscaCheia} data-busca="">
-                      <Search size={18} aria-hidden="true" />
-                      <input type="search" value={searchTerm} placeholder={abaLateral === 'orc' ? tr('Buscar orçamento') : abaLateral === 'sol' ? tr('Buscar solicitação') : tr('Buscar reserva')} aria-label={tr('Buscar reserva')}
-                        onChange={(e) => {
-                          setSearchTerm(e.target.value);
-                          if (!e.target.value) setRemoteSearchResults([]);
-                          else if (e.target.value.trim().length >= 2) { setDayModal(null); setRoomModal(null); }
-                        }} />
-                      <BuscaFechar onLimpar={() => { setSearchTerm(''); setRemoteSearchResults([]); }} />
-                    </div>
-                  </div>
-                )}
-                <div className={styles.sideGrupo}>
-                  <div ref={setSlotEsq} className={styles.slotEsq} />
-                  {abaLateral === 'res' && buscando && ((searchResults.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading) ? (
-                    <div className={[styles.sideResultados, styles.lbBuscaRes].join(' ')}>{buscaItensLb}</div>
-                  ) : (
-                    <p className={styles.sideVazio}>{tr('Nenhum hóspede encontrado.')}</p>
-                  ))}
-                  {abaLateral === 'res' && !buscando && (
-                  <div className={styles.lbHoje}>
-                    <HojeLateral dateStr={todayStr} lista={diaHoje.lista} loading={diaHoje.loading}
-                      onSelectReserva={(r) => setSelectedReserva(r)} categorias={categorias} grupoNomes={grupoNomes}
-                      onAbrirGrupo={(gid) => { setGrupoInicial(gid); setShowGrupos(true); }} />
-                  </div>
-                  )}
-                </div>
-                <div className={styles.glRodape}>
-                  <CalendarButton variant="outline" type="button" onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
-                    <Layers size={15} /> {tr('Grupos')}
-                  </CalendarButton>
-                  <CalendarButton variant="outline" type="button" onClick={() => { const [key, label] = STATUS_FILTER_OPTIONS[0]; setStatusModalFilter({ key, label }); }}>
-                    {tr('Por status')}
-                  </CalendarButton>
-                </div>
-          </aside></Liquid>
-        )}
       <div className={styles.direita}>
       <div className={styles.card}>
 
-        {/* Header */}
-        <div className={styles.tableHeader}>
-          <div className={styles.tableTools}>
-            <div className={styles.navGroup} style={{ position: 'relative' }} ref={monthPickerRef}>
-              <CalendarButton variant="ghost" className={styles.navBtn} onClick={() => andar(-1)} aria-label={tr('Anterior')}><ChevronLeft size={18} /></CalendarButton>
-              <button className={styles.monthLabel} onClick={() => { setPickerYear(viewDate.getFullYear()); setShowMonthPicker((v) => !v); }}>
-                {monthLabel}
-              </button>
-              <CalendarButton variant="ghost" className={styles.navBtn} onClick={() => andar(1)} aria-label={tr('Próximo')}><ChevronRight size={18} /></CalendarButton>
-              {showMonthPicker && (
-                <div className={styles.monthPickerCard}>
-                  <div className={styles.monthPickerYearRow}>
-                    <CalendarButton variant="ghost" aria-label={tr('Anterior')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y - 1)}><ChevronLeft size={13} /></CalendarButton>
-                    <span className={styles.monthPickerYear}>{pickerYear}</span>
-                    <CalendarButton variant="ghost" aria-label={tr('Próximo')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y + 1)}><ChevronRight size={13} /></CalendarButton>
-                  </div>
-                  <div className={styles.monthPickerGrid}>
-                    {[tr('Jan'),tr('Fev'),tr('Mar'),tr('Abr'),tr('Mai'),tr('Jun'),tr('Jul'),tr('Ago'),tr('Set'),tr('Out'),tr('Nov'),tr('Dez')].map((m, i) => {
-                      const isActive = pickerYear === viewDate.getFullYear() && i === viewDate.getMonth();
-                      return (
-                        <button aria-pressed={isActive} key={i}
-                          className={[styles.monthPickerCell, isActive ? styles.monthPickerCellActive : ''].join(' ')}
-                          onClick={() => {
-                            const d = new Date(pickerYear, i, 1);
-                            setViewDate(d);
-                            setShowMonthPicker(false);
-                          }}>
-                          {m}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className={styles.glDatas}>
-                    <div className={styles.nrRotulo}>
-                      <span>{tr('Ir para a data')}<Dica texto={tr('Abre a lista de reservas do dia escolhido.')} /></span>
-                      <div className={styles.dateCompact}>
-                        <DatePicker sobrio mode="single" value={null} placeholder={tr('Escolher data')}
-                          onChange={(d) => { if (!d) return; setDayModal({ dateStr: formatDate(d) }); setShowMonthPicker(false); }} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            <Liquid interactive><CalendarButton variant="secondary" className={[styles.todayBtn, 'action', 'lg-light'].join(' ')} onClick={goToToday}>{tr('Hoje')}</CalendarButton></Liquid>
-            {!isDesktop && (
-              <CalendarButton variant="outline" className={[styles.todayBtn, styles.groupsBtn].join(' ')} onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
-                <Users size={14} /> {tr('Grupos')}
-              </CalendarButton>
-            )}
+        {barraEl}
 
-            {!isDesktop && buscaEl}
-            {isDesktop && (
-              <div className={styles.hdrServicos}>
-                {[
-                  { k: 'multi', ic: <CopyPlus size={16} />, rot: tr('Seleção múltipla'), sub: tr('Selecione entrada e saída em vários apartamentos para criar uma reserva em grupo'), on: alternarMulti, ativo: multiSel },
-                ].filter((x) => visao === 'linha' || x.k !== 'multi').map((s) => (
-                  <Liquid key={s.k} interactive><button type="button" className={[styles.hdrServico, styles["hdrServico_" + s.k], s.ativo ? styles.hdrServicoOn : '', 'action', s.ativo ? 'glass-blue' : 'lg-light'].join(" ")} onClick={s.on} title={s.sub} aria-pressed={!!s.ativo}>
-                    {s.ic}
-                    <span>{s.rot}</span>
-                    {s.n > 0 && <SinoContagem n={s.n} />}
-                  </button></Liquid>
-                ))}
-                <div className={styles.glFiltro}>
-                  <Liquid interactive><CalendarButton variant="outline" type="button" className={[styles.glRedondo, 'action', 'lg-light'].join(' ')} onClick={() => setFiltroAberto((v) => !v)} aria-expanded={filtroAberto}
-                    title={tr('Filtros e visão')} aria-label={tr('Filtros e visão')}>
-                    <SlidersHorizontal size={18} />
-                    {(catFiltro || visao !== 'linha' || soLivres || soMovimento) && <i />}
-                  </CalendarButton></Liquid>
-                  {filtroAberto && (
-                    <div className={styles.glFiltroPop}>
-                      <div className={styles.nrSegmentos} role="group" aria-label={tr('Visão')}>
-                        <CalendarButton variant={visao === 'linha' ? 'secondary' : 'ghost'} type="button" aria-pressed={visao === 'linha'} onClick={() => escolherVisao('linha')}>{tr('Linha do tempo')}</CalendarButton>
-                        <CalendarButton variant={visao === 'mes' ? 'secondary' : 'ghost'} type="button" aria-pressed={visao === 'mes'} onClick={() => escolherVisao('mes')}>{tr('Mês')}</CalendarButton>
-                      </div>
-                      <div className={styles.glDatas}>
-                        <label className={styles.nrRotulo}>
-                          <span>{tr('Categoria')}</span>
-                          <select value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
-                            <option value="">{tr('Todas')}</option>
-                            {categorias.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
-                          </select>
-                        </label>
-                        {visao === 'linha' ? (
-                          <>
-                            <label className={styles.nrRotulo}>
-                              <span>{tr('Só quartos livres')}<Dica texto={tr('Mostra apenas os quartos sem reserva nos dias visíveis da linha do tempo.')} /></span>
-                              <input type="checkbox" checked={soLivres} onChange={(e) => setSoLivres(e.target.checked)} />
-                            </label>
-                            <label className={styles.nrRotulo}>
-                              <span>{tr('Entradas e saídas de hoje')}<Dica texto={tr('Mostra apenas os quartos com check-in ou check-out hoje.')} /></span>
-                              <input type="checkbox" checked={soMovimento} onChange={(e) => setSoMovimento(e.target.checked)} />
-                            </label>
-                          </>
-                        ) : (
-                          <>
-                            <label className={styles.nrRotulo}>
-                              <span>{tr('Ocupação')}<Dica texto={tr('Mostra a taxa de ocupação e os quartos livres de cada dia, com cor por faixa: verde abaixo de 50%, amarelo até 80% e vermelho acima.')} /></span>
-                              <input type="checkbox" checked={verOcupacao} onChange={(e) => setVerOcupacao(e.target.checked)} />
-                            </label>
-                            <label className={styles.nrRotulo}>
-                              <span>{tr('Sazonalidades')}<Dica texto={tr('Marca os dias com sazonalidade ativa nos preços, como feriados e alta temporada.')} /></span>
-                              <input type="checkbox" checked={verSazonalidade} onChange={(e) => setVerSazonalidade(e.target.checked)} />
-                            </label>
-                          </>
-                        )}
-                        <div className={styles.nrRotulo}>
-                          <span>{tr('Ver no calendário')}<Dica texto={tr('Abre a linha do tempo a partir do dia escolhido.')} /></span>
-                          <div className={styles.dateCompact}>
-                            <DatePicker sobrio mode="single" value={visao === 'linha' ? viewDate : null} placeholder={tr('Escolher data')}
-                              onChange={(d) => { if (!d) return; setViewDate(d); if (visao !== 'linha') escolherVisao('linha'); }} />
-                          </div>
-                        </div>
-                        <div className={styles.nrRotulo}>
-                          <span>{tr('Ir para a data')}<Dica texto={tr('Abre a lista de reservas do dia escolhido.')} /></span>
-                          <div className={styles.dateCompact}>
-                            <DatePicker sobrio mode="single" value={null} placeholder={tr('Escolher data')}
-                              onChange={(d) => { if (!d) return; setDayModal({ dateStr: formatDate(d) }); setFiltroAberto(false); }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
+        {chips.length > 0 && (
+          <div className={styles.qChips}>
+            {chips.map(([rot, limpar]) => (
+              <button type="button" key={rot} className={styles.qBtn} aria-label={tr('Remover filtro {{f}}', { f: rot })} onClick={limpar}>{rot} <X size={14} aria-hidden="true" /></button>
+            ))}
+            <button type="button" className={[styles.qBtn, styles.qBtnTexto].join(' ')} onClick={limparFiltros}>{tr('Limpar filtros')}</button>
           </div>
+        )}
+        <div className={styles.qLegenda}>
+          <ul aria-label={tr('Legenda de status')}>
+            {['confirmada', 'hospedado', 'solicitada', 'finalizado', ...['orcamento', 'ausente', 'cancelado'].filter((st) => filteredReservas.some((r) => r.status === st))].map((st) => (
+              <li key={st}><i className={[styles.qSwatch, styles[`bar_${st}`]].join(' ')} aria-hidden="true" />{STATUS_LABEL[st]}</li>
+            ))}
+          </ul>
+          <ResumoStatus ativo={situacaoFiltro} onFiltrar={filtrarSituacao} mapa={statusQuartos.mapa} erro={statusQuartos.erro} onRecarregar={statusQuartos.carregar} />
         </div>
+        {erroCarga && (
+          <div className={styles.qAlerta} role="alert">
+            <span>{tr('Não foi possível carregar as reservas.')}</span>
+            <button type="button" className={styles.qBtn} onClick={() => loadReservas({ esqueleto: true })}>{tr('Tentar novamente')}</button>
+          </div>
+        )}
+
+        <span className={styles.qLeitor} role="status">{selStart ? `${tr('Apartamento')} ${fmtRoom(selRoom)}, ${tr('a partir de')} ${fmtDateBR(selStart)}. ${tr('Clique na data de saída, ou de novo nesta data para 1 diária.')}` : ''}</span>
 
         {/* Selection hint */}
         {selStart && !showCreateModal && !selectedReserva && (
@@ -612,18 +662,27 @@ export default function CalendarPage() {
             </p>
           </BalaoCelula>
         )}
+        {arrasteNovo.arraste?.solto && (
+          <ConfirmarArraste anchor={arrasteAncora} quarto={arrasteNovo.arraste.quarto} periodo={arrasteNovo.arraste.periodo} onCancelar={arrasteNovo.cancelar}
+            onConfirmar={() => {
+              const { quarto, periodo } = arrasteNovo.arraste;
+              arrasteNovo.cancelar();
+              abrirCriacao({ room: quarto, start: periodo.start, end: periodo.end, available: null });
+            }} />
+        )}
         {(multiSel || selStart) && !showCreateModal && !selectedReserva && <VeuSelecao alvos={[multiSel ? veuHint : null, veuGrade]} rolagem={gridScrollRef} />}
         {multiSel && (
           <div ref={setVeuHint} className={styles.selHintWrap}>
-            <Liquid><div className={[styles.selHint, styles.selHintMulti, 'lg-light'].join(' ')}>
+            <div className={[styles.selHint, styles.selHintMulti].join(' ')}>
               <CopyPlus size={15} className={styles.selHintIco} aria-hidden="true" />
               <span><strong>{tr('Seleção múltipla')}</strong> <span className={styles.selHintSub}>{tr('Clique na entrada e na saída de cada apartamento')}</span></span>
-              <Liquid interactive><CalendarButton variant="outline" type="button" className={[styles.selHintCancelar, 'action', 'lg-light'].join(' ')} title={tr('Sair da seleção múltipla')} onClick={sairMulti}>{tr('Cancelar')}</CalendarButton></Liquid>
-            </div></Liquid>
+              {selecoes.length > 0 && <span role="status">{selecoes.length === 1 ? tr('1 apartamento selecionado') : tr('{{n}} apartamentos selecionados', { n: selecoes.length })}</span>}
+              <button type="button" className={styles.qBtn} title={tr('Sair da seleção múltipla')} onClick={sairMulti}>{tr('Cancelar')}</button>
+            </div>
           </div>
         )}
         {multiSel && selecoes.length > 0 && !selStart && !showCreateModal && !selectedReserva && (
-          <BalaoCelula anchor={multiAncora} interativo>
+          <BalaoCelula anchor={multiAncora} interativo rotulo={tr('Seleção múltipla')}>
             <p className={styles.balaoMsg}>
               <b>{tr('Seleção múltipla')}</b> · {selecoes.length === 1 ? tr('1 apartamento selecionado') : tr('{{n}} apartamentos selecionados', { n: selecoes.length })}
               {selecoes.length < 2 && <><br />{tr('Selecione pelo menos mais um.')}</>}
@@ -654,102 +713,110 @@ export default function CalendarPage() {
           <CalendarioMes base={days[1]} reservas={filteredReservas} todayStr={todayStr} diaSel={dayModal?.dateStr} onDia={(ds) => setDayModal({ dateStr: ds })}
             quartosVis={quartosMes} verOcupacao={verOcupacao} sazonalidades={verSazonalidade ? sazonalidadesCal : null} />
         ) : (
-        <div ref={setVeuGrade} className={[styles.gridScrollWrap, multiSel ? styles.gridTravada : ''].join(' ')} style={{ '--left-w': `${leftW}px` }}>
-          {!loading && (
+        <div ref={setVeuGrade} className={[styles.qGradeWrap, multiSel ? styles.qTravada : '', erroCarga ? styles.qSemClique : ''].join(' ')} style={{ '--left-w': `${leftW}px` }}>
+          {!loading && categorias.length > 0 && (
             <>
-              <Liquid interactive><CalendarButton variant="ghost" type="button"
-                className={`${styles.dayNavBtn} ${styles.dayNavBtnLeft} action lg-light`}
-                onClick={() => shiftDay(-1)}
-                title={tr('Dia anterior')}
-              >
-                <ChevronLeft size={16} />
-              </CalendarButton></Liquid>
-              <Liquid interactive><CalendarButton variant="ghost" type="button"
-                className={`${styles.dayNavBtn} ${styles.dayNavBtnRight} action lg-light`}
-                onClick={() => shiftDay(1)}
-                title={tr('Próximo dia')}
-              >
-                <ChevronRight size={16} />
-              </CalendarButton></Liquid>
+              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaEsq].join(' ')} onClick={() => shiftDay(-1)} title={tr('Dia anterior')} aria-label={tr('Dia anterior')}><ChevronLeft size={16} aria-hidden="true" /></button>
+              <button type="button" className={[styles.qBtn, styles.qSeta, styles.qSetaDir].join(' ')} onClick={() => shiftDay(1)} title={tr('Próximo dia')} aria-label={tr('Próximo dia')}><ChevronRight size={16} aria-hidden="true" /></button>
             </>
           )}
-        <div className={styles.gridScroll} ref={gridScrollRef}>
+        <div className={styles.qGrade} data-troca={Number(daysStr[1].slice(5, 7)) % 2} ref={gridScrollRef} role={!loading && categorias.length ? 'grid' : undefined} aria-label={!loading && categorias.length ? tr('Quadro de apartamentos') : undefined} onKeyDown={teclado.onKeyDown}>
           {loading ? (
-            <EsqueletoGrade leftW={leftW} />
+            <EsqueletoGrade leftW={leftW} dias={diasNaTela} />
+          ) : categorias.length === 0 ? (
+            <p className={styles.qVazio} role="status">{tr('Nenhum apartamento cadastrado.')}</p>
           ) : (
             <>
-              <div className={styles.dayHeaderRow} style={{ width: gridTotalW }}>
-                <div className={styles.cornerCell} style={{ width: leftW, height: HDR_H }} />
+              <div className={styles.qCabLinha} style={{ width: gridTotalW }} role="row">
+                <div className={styles.qCanto} style={{ width: leftW }} role="columnheader">{tr('Apartamento')}</div>
                 {days.map((day, idx) => {
                   const dStr      = daysStr[idx];
                   const isWeekend = day.getDay() === 0 || day.getDay() === 6;
                   const isToday   = dStr === todayStr;
-                  const weekday   = day.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
+                  const rotulo    = rotuloDia(day, locale());
+                  const [numDia, mesDia] = rotulo.dia.split(' ');
+                  const livres    = livresEm(dStr);
+                  const marcado   = dayModal ? dayModal.dateStr === dStr : dStr === selStart;
                   return (
-                    <div key={idx}
-                      className={[styles.dayHeader, isWeekend ? styles.dayHeaderWeekend : '', isToday ? styles.dayHeaderToday : '', dStr === (dayModal?.dateStr ?? todayStr) ? styles.dayHeaderSel : ''].join(' ')}
-                      style={{ width: cellW, height: HDR_H }}
-                      onClick={multiSel ? undefined : () => setDayModal({ dateStr: dStr })}
-                      title={tr('Ver reservas — {{v0}}', { v0: fmtDateBR(dStr) })}
+                    <div key={idx} role="columnheader" className={styles.qContents}>
+                    <button type="button" disabled={multiSel}
+                      className={[styles.qDia, isWeekend ? styles.qFds : '', isToday ? styles.qHoje : '', marcado ? styles.qMarcado : ''].join(' ')}
+                      style={{ width: cellW }}
+                      data-lotado={livres === 0 ? '' : undefined}
+                      aria-current={isToday ? 'date' : undefined}
+                      aria-label={tr('{{data}}, {{n}} quartos livres. Ver reservas', { data: day.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }), n: livres ?? '—' })}
+                      onClick={() => setDayModal({ dateStr: dStr })}
                     >
-                      <span className={[styles.dayWeekday, isToday ? styles.dayWeekdayToday : ''].join(' ')}>
-                        {weekday.charAt(0).toUpperCase() + weekday.slice(1)}
-                      </span>
-                      <span className={[styles.dayNum, isToday ? styles.dayNumToday : ''].join(' ')}>
-                        {day.getDate()}
-                      </span>
+                      <span>{isToday ? tr('Hoje') : rotulo.semana}</span>
+                      <span className={styles.qDiaData}><b>{numDia}</b> <i>{mesDia}</i></span>
+                      <small>{livres ?? '—'} {tr('livres')}</small>
+                    </button>
                     </div>
                   );
                 })}
               </div>
 
+              {categoriasVisiveis.length === 0 && (
+                <div role="row" className={styles.qContents}><div role="gridcell" className={styles.qVazio}>
+                  <p role="status">{situacaoFiltro ? tr('Nenhum quarto nesta situação.') : soMovimento ? tr('Nenhuma entrada ou saída hoje.') : tr('Nenhum quarto livre neste período.')}</p>
+                  <button type="button" className={styles.qBtn} onClick={limparFiltros}>{tr('Limpar filtros')}</button>
+                </div></div>
+              )}
               {categoriasVisiveis.map((cat) => {
                 const isCollapsed = !!collapsedCats[cat.id];
+                const max = Math.max(0, ...cat.quartos.map((q) => roomPaxMap[q] ?? 0));
+                const premium = CATEGORIA_PREMIUM.test(cat.nome);
                 return (
-                  <div key={cat.id}>
-                    <div className={styles.catRow} style={{ width: gridTotalW, height: CAT_H }}
-                      onClick={multiSel ? undefined : () => setCollapsedCats((p) => ({ ...p, [cat.id]: !p[cat.id] }))}>
-                      <div className={styles.catLabel} style={{ width: leftW }}>
-                        <ChevronDown size={11} className={`${styles.chevronIcon}${isCollapsed ? ' ' + styles.collapsed : ''}`} />
-                        {cat.nome}{(() => { const max = Math.max(0, ...cat.quartos.map((q) => roomPaxMap[q] ?? 0)); return max ? `, ${tr('até {{n}} pessoas', { n: max })}` : ''; })()}
-                      </div>
-                      {days.map((_, i) => <div key={i} className={styles.catCell} style={{ width: cellW }} />)}
-                    </div>
+                  <div key={cat.id} data-premium={premium ? '' : undefined} role="rowgroup" style={{ '--quartos': isCollapsed ? 0 : cat.quartos.length, '--cat': CORES_CATEGORIA[Math.max(0, categorias.findIndex((c) => c.id === cat.id)) % CORES_CATEGORIA.length] }}>
+                    <div role="row" className={styles.qContents}><div role="gridcell" className={styles.qContents}>
+                    <button type="button" className={styles.qCat} style={{ width: gridTotalW }} disabled={multiSel} aria-expanded={!isCollapsed}
+                      data-categoria={cat.id} onClick={() => transicao(() => setCollapsedCats((p) => ({ ...p, [cat.id]: !p[cat.id] })))}>
+                      <span><ChevronDown size={14} aria-hidden="true" />{cat.nome}{premium && <em>★ {tr('Premium')}</em>}{max ? <small>{tr('até {{n}} pessoas', { n: max })}</small> : null}</span>
+                    </button>
+                    </div></div>
 
                     {!isCollapsed && cat.quartos.map((room) => (
-                      <div key={room} data-room={room} className={styles.roomRow} style={{ width: gridTotalW, height: ROOM_H }}>
-                        <button className={styles.roomLabel} style={{ width: leftW, height: ROOM_H }}
-                          onClick={multiSel ? undefined : () => setRoomModal({ room })}
+                      <div key={room} data-room={room} role="row" className={styles.qLinha} style={{ width: gridTotalW, height: ROOM_H }}>
+                        <div role="rowheader" className={styles.qQuartoCel} style={{ width: leftW }}><button type="button" data-quarto="" className={styles.qQuarto} disabled={multiSel}
+                          onClick={() => setRoomModal({ room })}
+                          aria-label={tr('Histórico quarto {{v0}}{{v1}}', { v0: fmtRoom(room), v1: roomDescMap[room] ? ` – ${roomDescMap[room]}` : '' })}
                           title={tr('Histórico quarto {{v0}}{{v1}}', { v0: fmtRoom(room), v1: roomDescMap[room] ? ` – ${roomDescMap[room]}` : '' })}>
-                          <span className={styles.roomNum}>{fmtRoom(room)}</span>
+                          <b>{tr('Apto')} {fmtRoom(room)}</b>
+                          <small>{roomDescMap[room] || cat.nome}</small>
                         </button>
-                        <div className={styles.roomCells} onMouseMove={(e) => handleRoomMouseMove(e, room)}>
+                          <StatusQuarto quarto={statusQuartos.mapa[String(room)]} />
+                        </div>
+                        <div className={styles.qCelulas} onMouseMove={(e) => handleRoomMouseMove(e, room)}>
                           {days.map((day, idx) => {
                             const dStr      = daysStr[idx];
                             const isWeekend = day.getDay() === 0 || day.getDay() === 6;
-                            const isToday   = dStr === todayStr;
-                            const isSel     = isCellSelected(room, dStr);
+                            const isSel     = isCellSelected(room, dStr) || arrasteNovo.marcada(room, dStr);
                             const selIni    = selRoom === room && selStart === dStr;
                             const multiIdx  = multiSel ? selecoes.findIndex((x) => x.room === room && x.start === dStr) : -1;
                             return (
-                              <div key={idx}
-                                className={[styles.cell, isWeekend ? styles.cellWeekend : '', isToday ? styles.cellToday : '', isSel ? styles.cellSelected : '', (selIni || multiIdx >= 0) ? styles.cellSelIni : '', dStr < todayStr ? styles.cellPassado : styles.cellClickable].join(' ')}
-                                style={{ width: cellW, height: ROOM_H, flexShrink: 0 }}
+                              <div key={idx} role="gridcell" {...teclado.celProps(room, idx)}
+                                className={[styles.qCel, isWeekend ? styles.qFds : '', dStr === todayStr ? styles.qHoje : '', (isSel || selIni || multiIdx >= 0) ? styles.qSel : ''].join(' ')}
+                                style={{ width: cellW }}
+                                aria-disabled={dStr < todayStr || undefined}
+                                aria-selected={isSel || undefined}
+                                aria-label={`${tr('Apartamento')} ${fmtRoom(room)}, ${fmtDateBR(dStr)}`}
+                                onMouseDown={(e) => arrasteNovo.iniciar(e, room, dStr)}
                                 onClick={() => handleCellClick(room, dStr)}
                               >
+                                {arrasteNovo.arraste?.solto && arrasteNovo.arraste.quarto === room && arrasteNovo.arraste.periodo.end === dStr && <span ref={setArrasteAncora} className={styles.selAncora} aria-hidden="true" />}
                                 {selIni && <span ref={setSelAncora} className={styles.selAncora} aria-hidden="true" />}
                                 {multiSel && selecoes.length > 0 && selecoes[selecoes.length - 1].room === room && selecoes[selecoes.length - 1].end === dStr && <span ref={setMultiAncora} className={styles.selAncora} aria-hidden="true" />}
                                 {(selIni || multiIdx >= 0) && (
-                                  <CalendarButton variant="outline" type="button" className={styles.cellCancelar}
+                                  <button type="button" className={[styles.qBtn, styles.qCancelar].join(' ')}
                                     title={tr('Cancelar seleção')} aria-label={tr('Cancelar seleção')}
                                     onClick={(e) => { e.stopPropagation(); if (selIni) limparSel(); else setSelecoes((p) => p.filter((_, i) => i !== multiIdx)); }}>
                                     {tr('Cancelar')}
-                                  </CalendarButton>
+                                  </button>
                                 )}
                               </div>
                             );
                           })}
-                          <div className={styles.barsLayer}>{renderBars(room)}</div>
+                          <div className={styles.qBarras} role="gridcell">{renderBars(room)}</div>
                         </div>
                       </div>
                     ))}
@@ -766,18 +833,22 @@ export default function CalendarPage() {
 
       </div>
       <div ref={setSlotDir} className={[styles.slotDireita, styles.slotFechaFora].join(" ")} onMouseDown={fecharGavetaPorFora} />
-      <div className={styles.listaFundo} onMouseDown={(e) => { if (e.target !== e.currentTarget) return; setDayModal(null); setRoomModal(null); setShowGrupos(false); setGrupoInicial(null); setStatusModalFilter(null); }}>
+      <div className={styles.listaFundo} onMouseDown={(e) => { if (e.target !== e.currentTarget) return; fecharListas(); }}>
         <div ref={setSlotLista} className={[styles.slotLista, statusModalFilter ? '' : styles.slotListaEstreita].join(' ')} />
       </div>
       </div>
       {/* Modals */}
-      {selectedReserva && isDesktop && <ReservaModal inline saindo={fechandoReserva} key={selectedReserva.id} reserva={selectedReserva} onVoltar={reservaDoGrupo && (showGrupos || showOrcamentos) ? true : null} onClose={() => { setFechandoReserva(true); setTimeout(() => { setSelectedReserva(null); setReservaDoGrupo(false); setDragEditValues(null); setFechandoReserva(false); }, 200); }} onCancel={handleCancelReserva} onActivate={handleActivateReserva} onMoverPernoite={handleMoverPernoite} onUpdate={handleUpdateReserva} onSync={handleSyncReserva} carregarDetalhes onAprovarSolicitacao={abrirAprovacao} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} dragValues={dragEditValues} onApprove={handleApproveSolicitacao} onReject={handleRejectSolicitacao} onAusente={handleMarcarAusente} reservas={allReservas} />}
+      <JanelaCtx.Provider value={slotCentro}>
+      <JanelaDirCtx.Provider value={slotCentro}>
+        {selectedReserva && <ReservaModal inline dialogo saindo={fechandoReserva} key={selectedReserva.id} reserva={selectedReserva} onVoltar={reservaDoGrupo && (showGrupos || showOrcamentos) ? true : null} onClose={() => { setFechandoReserva(true); desfazer.desarmar(); setTimeout(() => { fecharReserva(); setDragEditValues(null); }, 200); }} onCancel={handleCancelReserva} onActivate={handleActivateReserva} onMoverPernoite={handleMoverPernoite} onUpdate={handleUpdateReserva} onSync={handleSyncReserva} carregarDetalhes onAprovarSolicitacao={abrirAprovacao} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} dragValues={dragEditValues} onApprove={handleApproveSolicitacao} onReject={handleRejectSolicitacao} onAusente={handleMarcarAusente} reservas={allReservas} />}
+      </JanelaDirCtx.Provider>
+      </JanelaCtx.Provider>
       {showCreateModal && (
         <CreateModal key={createInit.kind ?? 'reserva'}
           forceOrcamento={createInit.kind === 'orcamento'} forceSolicitacao={createInit.kind === 'solicitacao'} forcePernoite={createInit.kind === 'pernoite'}
           onKind={(kind) => setCreateInit((p) => ({ ...p, kind }))}
           initialRoom={createInit.room} initialStart={createInit.start} initialEnd={createInit.end} initialAvailable={createInit.available}
-          reservas={allReservas} onClose={() => setShowCreateModal(false)} onSave={async (r) => { await handleSaveNew(r); setListaKey((k) => k + 1); }} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap}
+          reservas={allReservas} onClose={() => transicao(() => setShowCreateModal(false))} onSave={async (r) => { await handleSaveNew(r); setListaKey((k) => k + 1); }} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap}
           initialGrupo={createInit.grupo ?? null} initialSelecoes={createInit.selecoes ?? null} />
       )}
       {confirmarSol && (
@@ -793,43 +864,35 @@ export default function CalendarPage() {
           }}
           onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} />
       )}
-      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
+      <JanelaCtx.Provider value={slotLista}>
       {dayModal && (
-        <DayModal dateStr={dayModal.dateStr} lista={diaSel.lista} loading={diaSel.loading} onClose={() => setDayModal(null)} categorias={categorias} grupoNomes={grupoNomes} onAbrirGrupo={(gid) => { setGrupoInicial(gid); setShowGrupos(true); }}
+        <DayModal dateStr={dayModal.dateStr} lista={diaSel.lista} loading={diaSel.loading} erro={diaSel.erro} onRecarregar={diaSel.recarregar} onClose={() => transicao(() => setDayModal(null))} categorias={categorias} grupoNomes={grupoNomes} onAbrirGrupo={abrirGrupo}
           onSelectReserva={(r) => setSelectedReserva(r)} />
       )}
-      </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
-        {roomModal && <RoomModal room={roomModal.room} onClose={() => setRoomModal(null)} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
-      </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
+        {roomModal && <RoomModal room={roomModal.room} onClose={() => transicao(() => setRoomModal(null))} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
       {showGrupos && (
         <GruposModal
           key={grupoInicial ?? 'lista'}
           grupoInicial={grupoInicial}
           refreshKey={gruposRefreshKey}
           tiposPagamento={tiposPagamento}
-          onClose={() => { setShowGrupos(false); setGrupoInicial(null); }}
+          onClose={fecharGrupo}
           onNotify={notify}
           onAprovarGrupo={abrirAprovacao}
           onPeriodoAlterado={loadReservas}
-          onSelectReserva={(r) => { setSelectedReserva(r); setReservaDoGrupo(true); }}
+          onSelectReserva={abrirReservaDaLista}
           onNovaReservaGrupo={(grupoId, periodo) => {
-            setShowGrupos(false);
-            setGrupoInicial(null);
-            setCreateInit({
+            fecharGrupo();
+            abrirCriacao({
               room: null,
               start: periodo?.dataInicio ?? null,
               end:   periodo?.dataFim    ?? null,
               available: null,
               grupo: grupoId,
             });
-            setShowCreateModal(true);
           }}
         />
       )}
-      </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotLista : null}>
       {statusModalFilter && (
         <StatusFilterModal
           status={statusModalFilter.key}
@@ -840,32 +903,30 @@ export default function CalendarPage() {
         />
       )}
       </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={slotLista}>
       {showOrcamentos && (
         <OrcamentosModal key={listaKey}
-          onClose={() => setShowOrcamentos(false)}
+          onClose={() => transicao(() => setShowOrcamentos(false))}
           categorias={categorias}
           tiposPagamento={tiposPagamento}
           reservas={allReservas}
           roomDescMap={roomDescMap}
           onSave={handleSaveNew}
-          onSelectReserva={(r) => { setSelectedReserva(r); setReservaDoGrupo(true); }}
+          onSelectReserva={abrirReservaDaLista}
           onNotify={notify}
           onAlterado={loadReservas}
-          naAba={isDesktop}
+          naAba={false}
           onCount={setOrcCount} buscaExterna={searchTerm}
         />
       )}
       </JanelaCtx.Provider>
-      <JanelaCtx.Provider value={isDesktop ? slotEsq : null}>
+      <JanelaCtx.Provider value={slotLista}>
       {showSolicitacoes && (
-        <SolicitacoesModal key={listaKey} onClose={() => setShowSolicitacoes(false)}
+        <SolicitacoesModal key={listaKey} onClose={() => transicao(() => setShowSolicitacoes(false))}
           onSelectReserva={(r) => setSelectedReserva(r)}
-          onAprovar={abrirAprovacao} naAba={isDesktop} buscaExterna={searchTerm} />
+          onAprovar={abrirAprovacao} naAba={false} buscaExterna={searchTerm} />
       )}
       </JanelaCtx.Provider>
-      {selectedReserva && !isDesktop && <ReservaModal key={selectedReserva.id} reserva={selectedReserva} onClose={() => { setSelectedReserva(null); setDragEditValues(null); }} onCancel={handleCancelReserva} onActivate={handleActivateReserva} onMoverPernoite={handleMoverPernoite} onUpdate={handleUpdateReserva} onSync={handleSyncReserva} carregarDetalhes onAprovarSolicitacao={abrirAprovacao} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} dragValues={dragEditValues} onApprove={handleApproveSolicitacao} onReject={handleRejectSolicitacao} onAusente={handleMarcarAusente} reservas={allReservas} />}
-
       {/* ── Multi-payment selection panel ── */}
       {pagamentoModoAtivo && (
         <div className={styles.selectionPanel}>
@@ -880,26 +941,20 @@ export default function CalendarPage() {
             disabled={reservasSelecionadas.size === 0 || pagMultiploSaving}
             onClick={() => setShowPagMultiploModal(true)}
           >
-            <DollarSign size={13} />
+            <DollarSign size={13} aria-hidden="true" />
             {tr('Adicionar Pagamento')}
           </CalendarButton>
           <CalendarButton variant="outline" className={styles.selectionBtnCancel} onClick={exitSelectionMode}>
-            <X size={13} />
+            <X size={13} aria-hidden="true" />
             {tr('Cancelar')}
           </CalendarButton>
         </div>
       )}
 
       {/* Por quarto: seleção do quarto + pagamento lado a lado */}
-      {showPagQuartoPicker && (() => {
-        const ladoALado = pagQuartoAlvo != null && showPagMultiploModal;
-        return (
+      {showPagQuartoPicker && (
         <Modal open onClose={exitSelectionMode} size="sm"
-          title={<><DollarSign size={15} /> {tr('Selecione o quarto')}</>}
-          containerStyle={ladoALado && winWide
-            ? { transform: 'translateX(calc(-50% - 10px))', transition: 'transform 0.25s cubic-bezier(0.2,0.8,0.2,1)' }
-            : (ladoALado ? { marginTop: 'clamp(8px, 3vh, 24px)' } : undefined)}
-          backdropStyle={ladoALado && !winWide ? { alignItems: 'flex-start' } : undefined}  /* lista de quartos em cima */
+          title={<><DollarSign size={15} aria-hidden="true" /> {tr('Selecione o quarto')}</>}
           footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={exitSelectionMode}>{tr('Fechar')}</CalendarButton></div>}
         >
           <div className={styles.dayRoomList}>
@@ -908,6 +963,9 @@ export default function CalendarPage() {
               const alvo = pagQuartoAlvo?.id === r.id;
               return (
                 <div key={r.id}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.currentTarget.click(); }}
                   className={styles.dayRoomRow}
                   style={alvo ? { outline: '2px solid var(--violet)', outlineOffset: '-1px' } : undefined}
                   onClick={() => { setPagQuartoAlvo(r); setShowPagMultiploModal(true); }}>
@@ -922,8 +980,7 @@ export default function CalendarPage() {
             })}
           </div>
         </Modal>
-        );
-      })()}
+      )}
 
       <PaymentModal
         key={pagQuartoAlvo?.id ?? 'multi'}
@@ -941,16 +998,6 @@ export default function CalendarPage() {
           : pagMultiploLastPayer}
         valorTotal={pagQuartoAlvo ? (pagQuartoAlvo.valorTotal ?? 0) : pagMultiploValorTotal}
         valorPago={pagQuartoAlvo ? (pagQuartoAlvo.totalPago ?? 0) : pagMultiploValorPago}
-        containerStyle={pagQuartoAlvo
-          ? (winWide
-              ? { transform: 'translateX(calc(50% + 10px))', animation: 'none', pointerEvents: 'auto' }
-              : { marginBottom: 'clamp(8px, 3vh, 24px)', pointerEvents: 'auto' })
-          : undefined}
-        backdropStyle={pagQuartoAlvo
-          ? (winWide
-              ? { background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none', pointerEvents: 'none' }
-              : { background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none', pointerEvents: 'none', alignItems: 'flex-end' })  /* pagamento embaixo */
-          : undefined}
       />
 
       {escolhaGrupo && (
@@ -962,81 +1009,50 @@ export default function CalendarPage() {
             <CalendarButton variant="outline" type="button" className={styles.balaoBtn}
               onClick={() => {
                 const gid = escolhaGrupo.reserva.grupo_id;
+                escolhaGrupo.anchor.focus();
                 setEscolhaGrupo(null);
                 setSelectedReserva(null);
-                setGrupoInicial(gid);
-                setShowGrupos(true);
+                abrirGrupo(gid);
               }}>
               {tr('Ver grupo')}
             </CalendarButton>
             <CalendarButton variant="primary" type="button" className={[styles.balaoBtn, styles.balaoBtnOk].join(' ')}
-              onClick={() => { const r = escolhaGrupo.reserva; setEscolhaGrupo(null); setSelectedReserva(r); }}>
+              onClick={() => { const r = escolhaGrupo.reserva; escolhaGrupo.anchor.focus(); setEscolhaGrupo(null); setSelectedReserva(r); }}>
               {tr('Ver reserva')}
             </CalendarButton>
           </div>
         </Balao>
       )}
 
-      {/* ── Floating action panel ── */}
-      {!isDesktop && !selectedReserva && !showCreateModal && !showOrcamentos && !showSolicitacoes && !showGrupos && !dayModal && !showMonthPicker && !roomModal && !pagamentoModoAtivo && <div className={styles.floatPanel}>
-        <CalendarButton variant="primary" className={[styles.floatBtn, styles.floatBtnPrimary].join(' ')} onClick={() => { setCreateInit({ room: null, start: null, end: null, available: null }); setShowCreateModal(true); }}>
-          <Plus size={15} />
-          <span>{tr('Nova Reserva')}</span>
-        </CalendarButton>
-
-        {/* Mobile-only toggle */}
-        <CalendarButton variant="ghost"
-          className={[styles.floatBtn, styles.floatToggleMobile, floatExpanded ? styles.floatBtnActive : ''].join(' ')}
-          onClick={() => setFloatExpanded((v) => !v)}
-        >
-          {floatExpanded ? <X size={14} /> : <SlidersHorizontal size={14} />}
-          <span>{floatExpanded ? tr('Fechar') : tr('Mais opções')}</span>
-        </CalendarButton>
-
-        {/* Secondary buttons — always visible on desktop, toggled on mobile */}
-        <div className={[styles.floatSecondary, floatExpanded ? styles.floatSecondaryOpen : ''].join(' ')}>
-          <div className={styles.floatDivider} />
-
-          <div className={styles.floatBtnWrap} ref={statusFilterRef}>
-            <CalendarButton variant="outline"
-              className={[styles.floatBtn, showStatusFilter ? styles.floatBtnActive : ''].join(' ')}
-              onClick={() => setShowStatusFilter((v) => !v)}
-            >
-              <SlidersHorizontal size={15} />
-              <span>{tr('Filtrar Status')}</span>
-            </CalendarButton>
-            {showStatusFilter && (
-              <div className={styles.floatFilterDrop}>
-                {STATUS_FILTER_OPTIONS.map(([key, label]) => (
-                  <CalendarButton variant="ghost" key={key} className={styles.floatFilterRow}
-                    onClick={() => { setStatusModalFilter({ key, label }); setShowStatusFilter(false); }}>
-                    <span className={[styles.statusDot, styles[`status_${key}`]].join(' ')} />
-                    {label}
-                  </CalendarButton>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.floatDivider} />
-
-          <div className={styles.floatBtnWrap}>
-            <CalendarButton variant="outline" className={styles.floatBtn} onClick={() => setShowOrcamentos(true)}>
-              <FileText size={15} />
-              <span>{tr('Orçamentos')}</span>
-            </CalendarButton>
-          </div>
-
-          <div className={styles.floatBtnWrap}>
-            <CalendarButton variant="outline" className={styles.floatBtn} onClick={() => setShowSolicitacoes(true)}>
-              <Inbox size={15} />
-              <span>{tr('Solicitações')}</span>
-              {solicitadasCount > 0 && <SinoContagem n={solicitadasCount} />}
-            </CalendarButton>
-          </div>
-        </div>
-      </div>}
+      {!isDesktop && semGavetas && (
+        <>
+          {!filtroAberto && <button type="button" data-nova-btn="" className={[styles.qBtn, styles.qBtnPrim, styles.qFab].join(' ')} disabled={novaDesabilitada} aria-label={tr('Nova reserva')} title={tr('Nova reserva')}
+            onClick={() => abrirTipo(undefined)}><Plus size={24} aria-hidden="true" /></button>}
+          <nav className={styles.qBaixo} aria-label={tr('Listas')}>
+            <button type="button" aria-current="page" onClick={() => { setFiltroAberto(false); escolherVisao('linha'); }}><CalendarRange size={18} aria-hidden="true" />{tr('Grade')}</button>
+            <button type="button" onClick={() => { setFiltroAberto(false); setShowOrcamentos(true); }}><FileText size={18} aria-hidden="true" />{tr('Orçamentos')}</button>
+            <button type="button" onClick={() => { setFiltroAberto(false); setShowSolicitacoes(true); }}><Inbox size={18} aria-hidden="true" />{tr('Solicitações')}{solicitadasCount > 0 && <SinoContagem n={solicitadasCount} />}</button>
+            {!winMobile && <button type="button" onClick={abrirGrupos}><Users size={18} aria-hidden="true" />{tr('Grupos')}</button>}
+            <button type="button" aria-expanded={filtroAberto} onClick={() => setFiltroAberto((v) => !v)}><Menu size={18} aria-hidden="true" />{tr('Mais')}</button>
+          </nav>
+        </>
+      )}
+      <PreviaReserva previa={previa} onEntrar={manterPrevia} onSair={soltarPrevia} />
+      <AvisoDesfazer aviso={desfazer.aviso} onFechar={desfazer.fechar} onPausar={desfazer.pausar}
+        onDesfazer={() => desfazer.desfazer(
+          categorias.find((c) => c.quartos.includes(desfazer.aviso.antes.quarto))?.checkout,
+          (atual) => { handleSyncReserva(atual); setDragEditValues(null); },
+        )} />
+      <div ref={setSlotCentro} className={styles.qDialogo}
+        onMouseDown={(e) => { e.currentTarget.dataset.fora = e.target === e.currentTarget ? '1' : ''; }}
+        onClick={(e) => {
+          if (e.target !== e.currentTarget || !e.currentTarget.dataset.fora) return;
+          e.currentTarget.lastElementChild?.querySelector(`[data-fechar], .${styles.janelaVoltar}, .${styles.rcCloseBtn}, .${styles.dlVoltar}`)?.click();
+        }} />
+      <div ref={setSlotCamada} className={[styles.qCamada, selectedReserva ? styles.qCamadaCentro : ''].join(' ')}
+        onMouseDown={(e) => { if (e.target === e.currentTarget) e.currentTarget.lastElementChild?.querySelector('header button')?.click(); }} />
     </div>
+    </ModalGavetaCtx.Provider>
     </JanelaCtx.Provider>
     </JanelaDirCtx.Provider>
     </JanelaSheetCtx.Provider>

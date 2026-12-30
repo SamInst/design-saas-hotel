@@ -50,3 +50,5 @@
 .default { --tom: #b6c2c6; }
 
 
+
+.leitor { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -177,7 +177,7 @@ export default function NovoServicoModal({
                     </span>
                   </div>
                   <span className={styles.nhPagItemValor}>{fmtBRL(p.valor)}</span>
-                  <button className={styles.removeBtn} onClick={() => setNhPagamentos((prev) => prev.filter((_, j) => j !== i))}>
+                  <button aria-label={tr('Remover')} className={styles.removeBtn} onClick={() => setNhPagamentos((prev) => prev.filter((_, j) => j !== i))}>
                     <Trash2 size={13} />
                   </button>
                 </div>
@@ -283,7 +283,7 @@ export default function NovoServicoModal({
                   {nduForm.hospedes.map((h, i) => (
                     <span key={h.id} className={[styles.hospedeChip, i === 0 ? styles.hospedeChipTitular : ''].join(' ')}>
                       {h.nome}
-                      <button className={styles.chipRemove} onClick={() => remNduHospede(h.id)}><XCircle size={12} /></button>
+                      <button aria-label={tr('Remover')} className={styles.chipRemove} onClick={() => remNduHospede(h.id)}><XCircle size={12} /></button>
                     </span>
                   ))}
                 </div>

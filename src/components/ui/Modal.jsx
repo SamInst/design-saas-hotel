@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
@@ -9,14 +9,15 @@ export const ModalGavetaCtx = createContext(null);
 
 export function Modal({ open, onClose, title, children, footer, size = 'md', bodyStyle, hideHeader, containerStyle, backdropStyle, closeOnBackdrop }) {
   const slot = useContext(ModalGavetaCtx);
+  const idTit = useId();
   if (!open) return null;
 
   if (slot) {
     return createPortal(
-      <section className={[styles.gaveta, styles[`gaveta_${size}`]].join(' ')} style={containerStyle} role="dialog" aria-modal="false">
+      <section className={[styles.gaveta, styles[`gaveta_${size}`]].join(' ')} style={containerStyle} role="dialog" aria-labelledby={hideHeader ? undefined : idTit}>
         {!hideHeader && (
           <header className={styles.gavetaHead}>
-            <div className={styles.gavetaTit}>{title}</div>
+            <div id={idTit} className={styles.gavetaTit}>{title}</div>
             <button className={styles.gavetaFechar} onClick={onClose} type="button" aria-label={tr('Fechar')}>
               <X size={17} />
             </button>
@@ -36,10 +37,10 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', bod
 
   return (
     <div className={styles.backdrop} style={backdropStyle} onMouseDown={handleBackdrop}>
-      <div className={[styles.modal, styles[size]].join(' ')} style={containerStyle}>
+      <div className={[styles.modal, styles[size]].join(' ')} style={containerStyle} role="dialog" aria-modal="true" aria-labelledby={hideHeader ? undefined : idTit}>
         {!hideHeader && (
           <div className={styles.header}>
-            <div className={styles.title}>{title}</div>
+            <div id={idTit} className={styles.title}>{title}</div>
             <button className={styles.close} onClick={onClose} type="button" aria-label={tr('Fechar')}>
               <X size={18} />
             </button>

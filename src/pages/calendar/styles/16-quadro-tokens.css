@@ -1,0 +1,60 @@
+:global(#root) .page.quadro,
+:global(body[data-quadro]) {
+  --q-fundo: #f4f6f8; --q-folha: #ffffff; --q-folha-2: #ebeef8; --q-fds: #f8f9fc; --q-linha: #e6e9f2; --q-divisor: #a9b1cc; --q-borda: #747e9e;
+  --q-tinta: #172033; --q-tinta-2: #545c7a; --q-acao: #1f2a44; --q-acao-tx: #ffffff; --q-acao-suave: #e9edf4;
+  --q-perigo: #b3261e; --q-alerta: #8a5700; --q-ok: #0e6e5c; --q-sombra: 0 16px 40px rgb(22 27 51 / 0.16);
+  --st-confirmada-f: #d7e5ff; --st-confirmada-tx: #12306b; --st-confirmada-b: #12306b;
+  --st-hospedado-f: #1d6b50; --st-hospedado-tx: #ffffff; --st-hospedado-b: #ffffff;
+  --st-solicitada-f: #ffe0a3; --st-solicitada-tx: #543400; --st-solicitada-b: #8a5700;
+  --st-orcamento-f: #ffffff; --st-orcamento-tx: #5b3f96; --st-orcamento-b: #5b3f96;
+  --st-finalizado-f: #e6e9ed; --st-finalizado-tx: #47505e; --st-finalizado-b: #47505e;
+  --st-cancelado-f: #ffffff; --st-cancelado-tx: #b3261e; --st-cancelado-b: #b3261e;
+  --st-ausente-f: #ffffff; --st-ausente-tx: #8c3b5e; --st-ausente-b: #8c3b5e;
+}
+:global(#root) .page.quadro,
+:global(body[data-quadro] > :not(#root)) {
+  --paper: 255 255 255; --ink: #172033; --soft: #545c7a; --line: #e6e9f2; --cell: #f8f9fc; --wash: #e9edf4;
+  --tint: 255 255 255; --blue: 31 42 68;
+  --thumb: var(--q-folha); --sel-fundo: var(--q-acao-suave); --hover-fundo: var(--q-folha-2);
+  --vidro-bg: #ffffff; --vidro-blur: none; --vidro-aro: var(--q-sombra);
+}
+:global([data-theme='dark'] #root) .page.quadro,
+:global([data-theme='dark'] body[data-quadro]) {
+  --q-fundo: #0d1020; --q-folha: #151a2e; --q-folha-2: #1d2340; --q-fds: #181e34; --q-linha: #262d4a; --q-divisor: #4e587f; --q-borda: #6a749c;
+  --q-tinta: #eceef8; --q-tinta-2: #a6aecb; --q-acao: #b9c6ec; --q-acao-tx: #101628; --q-acao-suave: #232c47;
+  --q-perigo: #ff8a80; --q-alerta: #f0b855; --q-ok: #5ccdb0; --q-sombra: 0 16px 40px rgb(0 0 0 / 0.55);
+  --st-confirmada-f: #223a6e; --st-confirmada-tx: #e3ecff; --st-confirmada-b: #e3ecff;
+  --st-hospedado-f: #5cc9a0; --st-hospedado-tx: #06231a; --st-hospedado-b: #06231a;
+  --st-solicitada-f: #463410; --st-solicitada-tx: #ffe7b3; --st-solicitada-b: #f0b855;
+  --st-orcamento-f: #151a2e; --st-orcamento-tx: #c6b2f2; --st-orcamento-b: #9d86d4;
+  --st-finalizado-f: #232942; --st-finalizado-tx: #b9c0da; --st-finalizado-b: #b9c0da;
+  --st-cancelado-f: #151a2e; --st-cancelado-tx: #ff8a80; --st-cancelado-b: #ff8a80;
+  --st-ausente-f: #151a2e; --st-ausente-tx: #e49bbb; --st-ausente-b: #e49bbb;
+}
+:global([data-theme='dark'] #root) .page.quadro,
+:global([data-theme='dark'] body[data-quadro] > :not(#root)) {
+  --paper: 21 26 46; --ink: #eceef8; --soft: #a6aecb; --line: #262d4a; --cell: #181e34; --wash: #222956;
+  --tint: 166 174 203; --blue: 77 92 205;
+  --vidro-bg: #151a2e;
+}
+
+:global(#root) .page.quadro,
+:global(#root) .page.quadro :is(.rvGaveta.rvGaveta, .rvGavetaCriar.rvGavetaCriar, .slotDireita .janela.janela, .slotLista .janela.janela, .bkFolha.bkFolha, .sidePanel.lb) {
+  --l-card: var(--q-folha); --surface: var(--q-folha); --l-bg: var(--q-fundo); --l-fg: var(--q-tinta);
+  --l-muted-fg: var(--q-tinta-2); --l-border: var(--q-linha); --border: var(--q-linha);
+  --l-primary: var(--q-acao); --violet: var(--q-acao); --l-primary-fg: var(--q-acao-tx);
+  --l-secondary: var(--q-folha-2); --surface-2: var(--q-folha-2); --l-accent: var(--q-folha-2);
+  --l-hero: var(--q-folha-2); --l-hero-cat: var(--q-folha-2); --l-hero-fg: var(--q-tinta);
+  --l-hero-mut: var(--q-tinta-2); --l-hero-ln: var(--q-linha); --text: var(--q-tinta); --text-2: var(--q-tinta-2);
+  --l-r-md: 10px; --l-r-lg: 10px; --l-r-xl: 0px;
+}
+
+:global(#root) .page.quadro {
+  background: var(--q-fundo); color: var(--q-tinta); padding: 0 20px 20px; gap: 0;
+  font-family: 'Geist Variable', system-ui, sans-serif; font-size: 14px; line-height: 20px;
+}
+.quadro :is(.qDia, .qQuarto, .qPeriodo, .qBar, .qStat, .qTopo) { font-variant-numeric: tabular-nums; }
+.quadro :is(button, input, select, [role='button'], [role='gridcell'], [role='tab']):focus-visible {
+  outline: 2px solid var(--q-acao); outline-offset: 2px;
+}
+.quadro :is(.qCel, .qQuarto, .qCat, .qDia):focus-visible { outline-offset: -2px; }

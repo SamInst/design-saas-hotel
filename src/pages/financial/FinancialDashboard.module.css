@@ -1100,3 +1100,9 @@ b.fxNavMeio { cursor: default; }
 .fxStats { margin-left: auto; flex-shrink: 0; min-width: 480px; }
 .fxStats:has([class*="_par_"] > :only-child) { min-width: 0; }
 .fxStats [class*="_linha_"] { padding-left: 24px !important; padding-right: 24px !important; }
+
+.lancGaveta.lancGaveta, .lancGaveta.lancGaveta.lancGavetaNovo, .fxGaveta.fxGaveta {
+  position: fixed; inset: 0; z-index: 96; width: min(480px, calc(100% - 32px)); height: fit-content; max-height: calc(100dvh - 32px); margin: auto;
+  border-radius: 16px; overflow: auto; box-shadow: 0 0 0 100vmax rgb(13 16 32 / 0.55) !important; animation: central 0.2s ease-out;
+}
+@keyframes central { from { translate: 0 8px; } }

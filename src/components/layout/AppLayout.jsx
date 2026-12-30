@@ -27,7 +27,7 @@ export default function AppLayout({ children, currentPage, onNavigate, ...topBar
       <TopBar currentPage={currentPage} onNavigate={onNavigate} {...topBarProps} />
 
       {/* key: refaz a animação a cada troca de tela */}
-      <main key={currentPage} className={styles.main}>
+      <main key={currentPage} className={[styles.main, currentPage === 'bookings' ? styles.cheia : ''].join(' ')}>
         {children}
 
         {navigating && (

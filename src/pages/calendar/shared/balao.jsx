@@ -1,20 +1,22 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+
+const FOCAVEIS = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 import { createPortal } from 'react-dom';
 import styles from '../BookingCalendar.module.css';
 import { tr } from '../../../i18n';
 import { CalendarButton } from '../../../components/ui/CalendarButton';
 
-export function Balao({ anchor, onClose, children }) {
+export function Balao({ anchor, onClose, children, rotulo }) {
   const [pos, setPos] = useState(null);
   const balaoRef = useRef(null);
 
   useEffect(() => {
     const place = () => {
       const r = anchor.getBoundingClientRect();
-      const right = Math.max(8, window.innerWidth - r.right);
+      const lado = r.right < 320 ? { left: Math.max(8, r.left) } : { right: Math.max(8, window.innerWidth - r.right) };
       setPos(r.top < 220
-        ? { right, top: r.bottom + 8, abaixo: true }
-        : { right, bottom: window.innerHeight - r.top + 8, abaixo: false });
+        ? { ...lado, top: r.bottom + 8, abaixo: true }
+        : { ...lado, bottom: window.innerHeight - r.top + 8, abaixo: false });
     };
     const fora = (e) => {
       if (anchor.contains(e.target) || balaoRef.current?.contains(e.target)) return;
@@ -34,10 +36,33 @@ export function Balao({ anchor, onClose, children }) {
     };
   }, [anchor, onClose]);
 
+  const visivel = !!pos;
+  useEffect(() => {
+    const el = balaoRef.current;
+    if (!visivel || !el) return undefined;
+    const msg = el.querySelector('p');
+    if (msg) el.setAttribute('aria-label', msg.textContent);
+    if (!el.contains(document.activeElement)) el.querySelector(FOCAVEIS)?.focus();
+    const prender = (e) => {
+      if (e.key !== 'Tab') return;
+      const itens = [...el.querySelectorAll(FOCAVEIS)];
+      if (!itens.length) return;
+      const i = itens.indexOf(e.target);
+      e.preventDefault();
+      e.stopPropagation();
+      itens[(i + (e.shiftKey ? -1 : 1) + itens.length) % itens.length].focus();
+    };
+    el.addEventListener('keydown', prender);
+    return () => {
+      el.removeEventListener('keydown', prender);
+      requestAnimationFrame(() => { if (document.activeElement === document.body && anchor.isConnected) anchor.focus(); });
+    };
+  }, [visivel, anchor]);
+
   if (!pos) return null;
   return createPortal(
-    <div ref={balaoRef} role="dialog" className={[styles.balao, pos.abaixo ? styles.balaoAbaixo : ''].join(' ')}
-      style={{ right: pos.right, top: pos.top, bottom: pos.bottom }}>
+    <div ref={balaoRef} role="dialog" aria-modal="true" aria-label={rotulo} className={[styles.balao, pos.abaixo ? styles.balaoAbaixo : ''].join(' ')}
+      style={{ left: pos.left, right: pos.right, top: pos.top, bottom: pos.bottom }}>
       {children}
     </div>,
     document.body,
@@ -82,7 +107,7 @@ export function VeuSelecao({ alvos, rolagem }) {
   );
 }
 
-export function BalaoCelula({ anchor, children, interativo = false }) {
+export function BalaoCelula({ anchor, children, interativo = false, rotulo }) {
   const [pos, setPos] = useState(null);
   useEffect(() => {
     if (!anchor) return undefined;
@@ -98,7 +123,7 @@ export function BalaoCelula({ anchor, children, interativo = false }) {
   }, [anchor]);
   if (!anchor || !pos) return null;
   return createPortal(
-    <div role={interativo ? 'dialog' : 'status'} className={[styles.balao, styles.balaoCelula, interativo ? styles.balaoCelulaAcao : '', pos.abaixo ? styles.balaoAbaixo : ''].join(' ')}
+    <div role={interativo ? 'dialog' : 'status'} aria-label={rotulo} className={[styles.balao, styles.balaoCelula, interativo ? styles.balaoCelulaAcao : '', pos.abaixo ? styles.balaoAbaixo : ''].join(' ')}
       style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}>
       {children}
     </div>,
@@ -120,12 +145,12 @@ export function BalaoAcoes({ onCancelar, confirmar, perigo = false, disabled = f
 }
 
 // Botão de decisão com confirmação num balão logo acima dele — sem modal.
-export function BalaoConfirma({ label, mensagem, confirmar, perigo = false, className, onConfirm }) {
+export function BalaoConfirma({ label, rotulo, mensagem, confirmar, perigo = false, className, onConfirm }) {
   const [anchor, setAnchor] = useState(null);
   const fechar = useCallback(() => setAnchor(null), []);
   return (
     <>
-      <button type="button" className={className} aria-expanded={!!anchor}
+      <button type="button" className={className} aria-label={rotulo} title={rotulo} aria-expanded={!!anchor}
         onClick={(e) => { const el = e.currentTarget; setAnchor((a) => (a ? null : el)); }}>
         {label}
       </button>

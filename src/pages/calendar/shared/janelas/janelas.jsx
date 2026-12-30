@@ -173,7 +173,7 @@ export function RodapeOpcoes({ itens }) {
         {aberto && (
           <>
             <div className={styles.rvAcoesBackdrop} onClick={() => setAberto(false)} />
-            <div className={styles.rvRodapeMenu} role="menu">
+            <div className={styles.rvRodapeMenu}>
               {lista.map((a, i) => (
                 <Fragment key={i}>
                   {a.divider && <div className={styles.rvAcoesDiv} />}
@@ -188,7 +188,7 @@ export function RodapeOpcoes({ itens }) {
           </>
         )}
         <CalendarButton variant="ghost" ref={btnRef} type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}
-          aria-haspopup="menu" aria-expanded={aberto}>
+          data-menu="" aria-expanded={aberto}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
         </CalendarButton>
       </div>

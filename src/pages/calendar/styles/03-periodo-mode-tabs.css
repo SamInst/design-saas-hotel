@@ -1,6 +1,6 @@
 /* ── Período mode tabs ─────────────────────────────────────────────────────── */
 .periodoTabs { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-.periodoTab { flex: 1; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border: none; cursor: pointer; transition: all 0.13s; border-right: 1px solid var(--border); opacity: 0.45; }
+.periodoTab { flex: 1; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border: none; cursor: pointer; transition: color 0.13s, background-color 0.13s, border-color 0.13s, box-shadow 0.13s, opacity 0.13s, transform 0.13s; border-right: 1px solid var(--border); opacity: 0.45; }
 .periodoTab:last-child { border-right: none; }
 .periodoTab:hover { opacity: 0.7; }
 .periodoTabActive { background: var(--violet); color: #fff; opacity: 1; }
@@ -137,7 +137,7 @@
 
 /* ── Room buttons ──────────────────────────────────────────────────────────── */
 .roomBtnRow { display: flex; flex-wrap: wrap; gap: 5px; }
-.roomBtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; min-width: 46px; transition: all 0.13s; }
+.roomBtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; min-width: 46px; transition: color 0.13s, background-color 0.13s, border-color 0.13s, box-shadow 0.13s, opacity 0.13s, transform 0.13s; }
 .roomBtn:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
 .roomBtnSel    { background: var(--violet); border-color: var(--violet); color: #fff; }
 .roomBtnSel:hover { background: var(--violet); }
@@ -277,7 +277,7 @@
 .pagModoCheckBox {
   width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border);
   flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  transition: all .15s;
+  transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, opacity .15s, transform .15s;
 }
 .pagModoCheckBoxOn { background: #f97316; border-color: #f97316; color: #fff; }
 

@@ -276,3 +276,5 @@
 .pop .smActive { background: rgb(var(--blue) / 0.92) !important; border-radius: 16px; }
 .pop .rS, .pop .rE, .pop .inR { background-color: rgb(var(--blue) / 0.16) !important; color: var(--ink) !important; }
 .pop .hint { color: var(--soft); }
+
+:root[data-theme='dark'] .pop .tod.tod.tod:not(.sel) { color: #9db0ff !important; }

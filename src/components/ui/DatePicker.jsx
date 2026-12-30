@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './DatePicker.module.css';
-import { tr } from '../../i18n';
+import { tr, locale } from '../../i18n';
+import { useEscFecha } from './useEscFecha';
 
 const MONTHS       = [tr('Janeiro'),tr('Fevereiro'),tr('Março'),tr('Abril'),tr('Maio'),tr('Junho'),tr('Julho'),tr('Agosto'),tr('Setembro'),tr('Outubro'),tr('Novembro'),tr('Dezembro')];
 const MONTHS_SHORT = [tr('Jan'),tr('Fev'),tr('Mar'),tr('Abr'),tr('Mai'),tr('Jun'),tr('Jul'),tr('Ago'),tr('Set'),tr('Out'),tr('Nov'),tr('Dez')];
@@ -76,6 +77,13 @@ export function DatePicker({
   const [popStyle,     setPopStyle]     = useState({});
   const ref    = useRef(null);
   const popRef = useRef(null);
+  const entrar = useRef(false);
+  const focarGatilho = () => ref.current?.querySelector('input, [role="button"]')?.focus();
+  const focarPopup = () => {
+    const pop = popRef.current;
+    const alvo = pop?.querySelector('[aria-pressed="true"]:not(:disabled), [aria-current="date"]:not(:disabled)') ?? pop?.querySelector('button:not(:disabled)');
+    alvo?.focus({ preventScroll: true });
+  };
 
   // Calculate popup position relative to viewport (for portal/fixed positioning)
   const updatePopPos = useCallback(() => {
@@ -96,6 +104,34 @@ export function DatePicker({
       top: openAbove ? rect.top - POP_HEIGHT - 6 : rect.bottom + 6,
     });
   }, [align, placement]);
+
+  useEscFecha(open && !inline, () => {
+    if (popRef.current?.contains(document.activeElement)) focarGatilho();
+    setOpen(false);
+    setViewMode('days');
+  });
+
+  useEffect(() => {
+    if (!open || !entrar.current) return undefined;
+    const id = requestAnimationFrame(() => { entrar.current = false; focarPopup(); });
+    return () => cancelAnimationFrame(id);
+  }, [open, popStyle]);
+
+  const teclasPopup = (e) => {
+    if (e.key !== 'Tab') return;
+    const itens = [...popRef.current.querySelectorAll('button:not(:disabled)')];
+    const i = itens.indexOf(e.target);
+    e.preventDefault();
+    itens[(i + (e.shiftKey ? -1 : 1) + itens.length) % itens.length]?.focus();
+  };
+
+  const cliquePorTeclado = (e) => {
+    if (e.detail !== 0) return;
+    requestAnimationFrame(() => {
+      if (!popRef.current) { focarGatilho(); setOpen(false); }
+      else if (!popRef.current.contains(document.activeElement)) focarPopup();
+    });
+  };
 
   // Close on outside click (covers both wrap and portal popup) — skipped when inline
   useEffect(() => {
@@ -355,7 +391,7 @@ export function DatePicker({
   const calendarInner = (
     <>
       <div className={styles.head}>
-        {!lockMonth && <button type="button" className={styles.nav} onClick={prevNav}><ChevronLeft size={14}/></button>}
+        {!lockMonth && <button aria-label={tr('Anterior')} type="button" className={styles.nav} onClick={prevNav}><ChevronLeft size={14}/></button>}
         <button
           type="button"
           className={styles.headBtn}
@@ -365,7 +401,7 @@ export function DatePicker({
         >
           {headLabel}
         </button>
-        {!lockMonth && <button type="button" className={styles.nav} onClick={nextNav}><ChevronRight size={14}/></button>}
+        {!lockMonth && <button aria-label={tr('Próximo')} type="button" className={styles.nav} onClick={nextNav}><ChevronRight size={14}/></button>}
       </div>
 
       {viewMode === 'days' && (
@@ -410,7 +446,10 @@ export function DatePicker({
                 cellDisabled = (!startDate || endDate) ? oob || blk : oob || (blk && !endCandidate);
               }
               return (
-                <button key={d.toISOString()} type="button" disabled={cellDisabled || readOnly} tabIndex={readOnly ? -1 : undefined}
+                <button key={d.toISOString()} type="button"
+                  aria-label={d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}
+                  aria-current={tod ? 'date' : undefined} aria-pressed={readOnly ? undefined : !!(sel || iS || iE)}
+                  disabled={cellDisabled || readOnly} tabIndex={readOnly ? -1 : undefined}
                   className={[styles.day, pst&&!sel&&!inR?styles.past:'', tod?styles.tod:'', sel?styles.sel:'', iS?styles.rS:'', iE?styles.rE:'', inR?styles.inR:'', hovE?styles.hovE:'', oob?styles.dis:'', blk?styles.blk:'', halfAM?styles.hAM:'', halfPM?styles.hPM:'', mkd?styles.mkd:''].join(' ')}
                   onClick={readOnly ? undefined : () => handleDayClick(sod(d))}
                   onMouseEnter={() => { if (!readOnly && mode==='range' && startDate && !endDate) setHoverDate(sod(d)); }}>
@@ -460,7 +499,7 @@ export function DatePicker({
   }
 
   const popup = open && (
-    <div ref={popRef} data-datepicker-pop="" className={[styles.pop, sobrio ? styles.sobrio : ''].join(' ')} style={popStyle}>
+    <div ref={popRef} data-datepicker-pop="" role="dialog" aria-label={label || placeholder} onKeyDown={teclasPopup} onClick={cliquePorTeclado} className={[styles.pop, sobrio ? styles.sobrio : ''].join(' ')} style={popStyle}>
       {calendarInner}
     </div>
   );
@@ -473,8 +512,19 @@ export function DatePicker({
         className={triggerCls}
         aria-disabled={disabled || undefined}
         onClick={() => { if (!disabled && !open) { setOpen(true); setViewMode('days'); } }}
+        onKeyDown={(e) => {
+          if (disabled || e.target.closest('button')) return;
+          if (e.key !== 'ArrowDown' && e.key !== 'Enter' && !(e.key === ' ' && mode !== 'single')) return;
+          e.preventDefault();
+          if (mode !== 'single' || e.key === 'ArrowDown') {
+            if (open) focarPopup();
+            else entrar.current = true;
+          }
+          setOpen(true);
+          setViewMode('days');
+        }}
       >
-        <svg className={styles.ico} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg aria-hidden="true" className={styles.ico} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="3" y="4" width="18" height="18" rx="2"/>
           <line x1="16" y1="2" x2="16" y2="6"/>
           <line x1="8"  y1="2" x2="8"  y2="6"/>
@@ -490,14 +540,20 @@ export function DatePicker({
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}
             placeholder={placeholder}
+            aria-label={label || placeholder}
+            autoComplete="off"
+            inputMode="numeric"
             disabled={disabled}
           />
         ) : (
-          <span className={display ? styles.val : styles.ph}>{display || placeholder}</span>
+          <span className={display ? styles.val : styles.ph} role="button" tabIndex={disabled ? undefined : 0}
+            aria-haspopup="dialog" aria-expanded={open} aria-label={label ? `${label}: ${display || placeholder}` : undefined}>
+            {display || placeholder}
+          </span>
         )}
 
         {!disabled && (mode === 'single' ? value : startDate) && (
-          <button type="button" className={styles.clear}
+          <button type="button" aria-label={tr('Limpar data')} className={styles.clear}
             onClick={e => {
               e.stopPropagation();
               if (mode === 'single') { onChange?.(null); setInputText(''); }
