@@ -194,3 +194,11 @@
 .quadro .qCel[data-cursor] { position: relative; }
 .quadro .qCel[data-cursor]::after { content: '+'; position: absolute; inset: 14px 14px; display: grid; place-items: center; border-radius: 7px; background: var(--q-acao); box-shadow: 0 10px 22px -8px rgb(20 28 50 / 0.55); color: var(--q-acao-tx); font-size: 22px; font-weight: 300; transform: skewX(20deg); pointer-events: none; animation: qPeriodoEntra 0.18s cubic-bezier(0.2, 0, 0, 1); }
 @media (prefers-reduced-motion: reduce) { .quadro .qCel[data-cursor]::after { animation: none; } }
+
+.quadro .qBar .qFaixa { top: 0; bottom: 0; left: 0; right: auto; width: 6px; height: auto; border-radius: 6px 0 0 6px; transform: skewX(20deg); }
+.quadro .qBar[data-antes] .qFaixa { left: -12px; }
+.quadro .qBar:has(.qFaixa) .qTexto { padding-left: 16px; }
+
+.quadro .qLinhas { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
+.quadro .qLinhas > .qNome { overflow: hidden; line-height: 18px; text-overflow: ellipsis; }
+.quadro .qLinhas > .qExtra { flex: 0 0 auto; line-height: 15px; opacity: 0.8; }

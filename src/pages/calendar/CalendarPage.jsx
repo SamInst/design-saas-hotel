@@ -19,7 +19,7 @@ import { PreviaReserva, PREVIA_ID, textoSaldo } from './components/grade/PreviaR
 import { saldoReserva } from './utils/saldo';
 import { AvisoDesfazer } from './components/topo/AvisoDesfazer';
 import { fmtBRL, fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor } from './utils/formatters';
-import { normalizeReserva, corTipo, tiposDaCategoria, realcaGrupo } from './utils/reservaUtils';
+import { normalizeReserva, tiposDaCategoria, realcaGrupo } from './utils/reservaUtils';
 import { DAY_CELL_W, ROOM_H, LEFT_W, LEFT_W_NARROW, LEFT_W_MOBILE, BAR_INSET, VISIBLE_DAYS, DIAS_NA_TELA, CATEGORIA_PREMIUM, CORES_CATEGORIA, STATUS_LABEL, STATUS_FILTER_OPTIONS } from './constants/calendarConstants';
 import { useCalendarPage } from './hooks/useCalendarPage';
 import { useGradeTeclado } from './hooks/useGradeTeclado';
@@ -283,7 +283,6 @@ export default function CalendarPage() {
     const tipo = ['hospedado', 'finalizado'].includes(orig.status)
       ? rotuloHospedagemTipo(orig.tipoHospedagem, totalPeople)
       : rotuloReservaTipo(orig.tipoHospedagem, totalPeople);
-    const extra = [orig.empresaNome, grupoCor ? `${tr('Grupo')} ${orig.grupo_id}` : null, !orig.empresaNome ? tipo : null].filter(Boolean).join(' · ');
     const Icone = orig.status === 'hospedado' ? Check : orig.status === 'finalizado' ? CheckCheck : orig.status === 'ausente' ? UserX : null;
     const rotulo = [
       orig.titularNome,
@@ -327,11 +326,12 @@ export default function CalendarPage() {
         )}
         <span className={[styles.qTexto, Icone ? styles.qTemIcone : ''].join(' ')}>
           {Icone && <Icone size={14} aria-hidden="true" />}
-          {!isGhost && ['confirmada', 'hospedado'].includes(orig.status) && <i className={styles.qTipo} style={{ background: corTipo(orig.tipoHospedagem, totalPeople) }} aria-hidden="true" />}
-          <span className={styles.qNome} translate="no">{grupoCor ? grupoNomes[orig.grupo_id] || `${tr('Grupo')} ${orig.grupo_id}` : orig.titularNome}</span>
-          {isGhost
-            ? <span className={styles.qExtra}>{fmtDateBR(display.dataInicio)} → {fmtDateBR(display.dataFim)} · {diariasTxt(diffDays(display.dataInicio, display.dataFim))}</span>
-            : !grupoCor && extra && <span className={styles.qExtra}>{orig.empresaNome && <Building2 size={12} aria-hidden="true" />}{extra}</span>}
+          <span className={styles.qLinhas}>
+            <span className={styles.qNome} translate="no">{grupoCor ? grupoNomes[orig.grupo_id] || `${tr('Grupo')} ${orig.grupo_id}` : orig.titularNome}</span>
+            {isGhost
+              ? <span className={styles.qExtra}>{fmtDateBR(display.dataInicio)} → {fmtDateBR(display.dataFim)} · {diariasTxt(diffDays(display.dataInicio, display.dataFim))}</span>
+              : <span className={styles.qExtra}>{!grupoCor && orig.empresaNome && <Building2 size={12} aria-hidden="true" />}{[grupoCor ? null : orig.empresaNome, tipo].filter(Boolean).join(' · ')}</span>}
+          </span>
         </span>
         {endInView && !isGhost && !pagamentoModoAtivo && (
           <span className={[styles.qAlca, styles.qAlcaFim].join(' ')} aria-hidden="true" onMouseDown={(e) => handleResizeMouseDown(e, orig, 'resize-r')} />
