@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef, useContext } from 'react';
 import { ChevronRight, Plus, Pencil, Trash2, ChevronDown, Loader2, X, XCircle, FileDown, FileText, MoreVertical } from 'lucide-react';
 import { Button } from '../../../../components/ui/Button';
 import { gerarVoucherReserva } from '../../shared/gerarVoucherReserva';
+import { DatePicker } from '../../../../components/ui/DatePicker';
 import { userStorage, orcamentoApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
 import { comoBotao } from '../../utils/acessivel';
@@ -657,8 +658,8 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
               </select>
             </label>
             <div className={styles.glPar}>
-              <label className={styles.nrRotulo}><span>{tr('Check-in')}</span><input type="date" className={styles.edData} value={h.ini} onChange={(e) => setHosp(h.key, { ini: e.target.value })} /></label>
-              <label className={styles.nrRotulo}><span>{tr('Check-out')}</span><input type="date" className={styles.edData} value={h.fim} min={h.ini} onChange={(e) => setHosp(h.key, { fim: e.target.value })} /></label>
+              <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><div className={styles.dateCompact}><DatePicker sobrio mode="single" value={h.ini ? new Date(`${h.ini}T00:00:00`) : null} placeholder={tr('Escolher data')} onChange={(d) => setHosp(h.key, { ini: d ? formatDate(d) : '' })} /></div></div>
+              <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><div className={styles.dateCompact}><DatePicker sobrio mode="single" value={h.fim ? new Date(`${h.fim}T00:00:00`) : null} minDate={h.ini ? new Date(`${h.ini}T00:00:00`) : undefined} placeholder={tr('Escolher data')} onChange={(d) => setHosp(h.key, { fim: d ? formatDate(d) : '' })} /></div></div>
             </div>
             <label className={styles.nrRotulo}>
               <span>{tr('Observação')}</span>
@@ -670,7 +671,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
             {h.pessoas.map((p) => (
               <div key={p.key} className={styles.edPessoa}>
                 <input className={styles.edNome} value={p.nome} aria-label={tr('Nome')} placeholder={tr('Nome')} onChange={(e) => setPessoa(h.key, p.key, { nome: e.target.value })} />
-                <input type="date" className={styles.edData} value={p.nasc} max={formatDate(new Date())} aria-label={tr('Data de nascimento')} onChange={(e) => setPessoa(h.key, p.key, { nasc: e.target.value })} />
+                <DatePicker sobrio mode="single" value={p.nasc ? new Date(`${p.nasc}T00:00:00`) : null} maxDate={new Date()} placeholder={tr('Data de nascimento')} onChange={(d) => setPessoa(h.key, p.key, { nasc: d ? formatDate(d) : '' })} />
                 {h.pessoas.length > 1 && (
                   <CalendarButton variant="ghost" type="button" className={styles.edRemover} onClick={() => setHosp(h.key, { pessoas: h.pessoas.filter((x) => x.key !== p.key) })} aria-label={tr('Remover')}><X size={14} /></CalendarButton>
                 )}

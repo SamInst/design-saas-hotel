@@ -193,7 +193,7 @@
 .glSecaoTit h3 { font-size: 13px; font-weight: 600; }
 .glSecaoTit span { margin-left: auto; font-size: 13px; color: var(--soft); }
 .glGrupo { overflow: hidden; border-radius: 18px; background: rgb(var(--paper) / 0.78); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.6), 0 8px 18px -14px rgb(20 50 55 / 0.45); }
-:global([data-theme='dark']) .glGrupo { background: rgb(150 188 170 / 0.14); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.12); }
+:global([data-theme='dark']) .glGrupo { background: var(--q-folha-2); box-shadow: none; }
 .glLinha { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 60px; padding: 8px 10px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .glLinha + .glLinha { border-top: 1px solid var(--line); }
 .glLinha:hover { background: rgb(0 0 0 / 0.04); }
@@ -627,15 +627,11 @@ button.opcoesTxt.opcoesTxt.opcoesTxt:active:not(:disabled) { scale: 0.97; }
 @media (prefers-reduced-motion: reduce) { button.opcoesTxt.opcoesTxt.opcoesTxt { transition: none; } }
 
 .glDatas { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px; background: rgb(var(--paper) / 0.78); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.6), 0 8px 18px -14px rgb(20 50 55 / 0.45); }
-:global([data-theme='dark']) .glDatas { background: rgb(150 188 170 / 0.14); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.12); }
+:global([data-theme='dark']) .glDatas { background: var(--q-folha-2); box-shadow: none; }
 .glDatas > .nrRotulo { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 0 16px; }
 .glDatas > .nrRotulo + .nrRotulo { border-top: 1px solid var(--line); }
 .glDatas > .nrRotulo > span { font-size: 15px; color: var(--ink); }
 .glDatas > .nrRotulo > .dateCompact { flex: 0 1 190px; min-width: 0; }
-:global(#root) .glDatas .dateCompact > div > div { height: 40px; padding: 0; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; justify-content: flex-end; }
-:global(#root) .glDatas .dateCompact svg { order: 2; margin-left: 8px; color: var(--ink); }
-:global(#root) .glDatas .dateCompact input { flex: 0 1 auto; width: 100%; min-width: 0; height: auto; min-height: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--ink); font-size: 15px; text-align: right; }
-:global(#root) .glDatas .dateCompact button { display: none; }
 
 .glQuatro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
 @media (max-width: 640px) { .glQuatro { grid-template-columns: minmax(0, 1fr); } }
@@ -655,7 +651,6 @@ button.opcoesTxt.opcoesTxt.opcoesTxt:active:not(:disabled) { scale: 0.97; }
 
 label.nrRotulo { cursor: pointer; }
 .glDatas > .nrRotulo > .glHora { flex: 0 1 130px; min-width: 0; }
-:global(#root) .glDatas .glHora input, :global(#root) .glDatas .glHora > div { border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: right; color: var(--ink); font-size: 15px; }
 
 .glTitDica { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .glTitDica .nrDica { margin: 0; font-weight: 400; text-transform: none; letter-spacing: 0; text-align: right; }
@@ -752,7 +747,7 @@ button.nrEstrela:active { scale: 0.94; }
   background: rgb(var(--paper) / 0.78);
   box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.6), 0 8px 18px -14px rgb(20 50 55 / 0.45);
 }
-:global([data-theme='dark']) .nrResumo > :is(.nrRsPeriodo, .nrRsGrade, .nrRsHosp, .nrBloco), :global([data-theme='dark']) .nrBloco.nrBloco { background: rgb(150 188 170 / 0.14); box-shadow: inset 0 0 0 0.75px rgb(255 255 255 / 0.12); }
+:global([data-theme='dark']) .nrResumo > :is(.nrRsPeriodo, .nrRsGrade, .nrRsHosp, .nrBloco), :global([data-theme='dark']) .nrBloco.nrBloco { background: var(--q-folha-2); box-shadow: none; }
 .nrResumo > .nrRsGrade { gap: 14px 16px; border-top: 0; }
 .nrResumo .nrRsPeriodo > div > span, .nrResumo .nrRsGrade span, .nrResumo .nrRsHosp > span { color: var(--soft); }
 .nrResumo .nrRsHosp { gap: 8px; }

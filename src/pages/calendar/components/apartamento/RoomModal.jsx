@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BedDouble, BedSingle, Layers, Waves, Sparkles, Wrench, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { BedDouble, BedSingle, Layers, Waves, Sparkles, Wrench, ChevronLeft, ChevronRight, X, Loader2, History } from 'lucide-react';
 import { hospedagemApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
@@ -11,6 +11,8 @@ import { Janela } from '../../shared/janelas/janelas';
 import { LbLinhaDia, Paginacao } from '../listas/listas';
 import { StatusQuarto } from '../grade/StatusQuarto';
 import { AbaItens } from './AbaItens';
+import { Historico } from './Historico';
+import { periodoTexto } from '../../utils/manutencao';
 import { recepcaoApi } from '../../../../services/api';
 
 const CAMAS = [
@@ -20,8 +22,10 @@ const CAMAS = [
   ['rede', tr('Rede'), Waves],
 ];
 
-export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, erro, onMudou, onNotify, pessoas, onAcao }) {
+export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, erro, onMudou, onNotify, pessoas, onAcao, manutencoes = [] }) {
   const [aba, setAba] = useState('dados');
+  const [ocupado, setOcupado] = useState(null);
+  const [historico, setHistorico] = useState(null);
   const _hoje = new Date();
   const [modo, setModo]   = useState('mes'); // 'mes' | 'anteriores' | 'proximas'
   const [mes,  setMes]    = useState(_hoje.getMonth() + 1);
@@ -54,15 +58,21 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
   const FILTROS = [['mes', tr('Por mês')], ['anteriores', tr('Anteriores')], ['proximas', tr('Próximas')]];
   const ABAS = [['dados', tr('Dados')], ['itens', tr('Itens')], ['hospedagens', tr('Hospedagens')]];
   const sv = quarto?.servico;
-  const encerrar = async (acao, msg) => {
+  const atual = quarto?.manutencao ? manutencoes.find((m) => m.id === quarto.manutencao.id) : null;
+  const outras = manutencoes.filter((m) => m !== atual);
+  const encerrar = async (chave, acao, msg) => {
+    setOcupado(chave);
     try {
       await acao();
       await onMudou();
       onNotify(msg);
     } catch (e) {
       onNotify(e.message, 'error');
+    } finally {
+      setOcupado(null);
     }
   };
+  const girando = (chave) => ocupado === chave && <Loader2 size={15} className={styles.spin} aria-hidden="true" />;
   const semQuarto = erro
     ? <p className={styles.qAptoVazio} role="alert">{tr('Não foi possível carregar os dados do quarto.')} {erro}</p>
     : <Esqueleto linhas={6} />;
@@ -101,21 +111,39 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
                     <b>{tr('Limpeza')}</b>
                     <span>{quarto.limpeza ? [tr('Em andamento'), quarto.limpeza.responsavel].filter(Boolean).join(' · ') : tr('Não solicitada')}</span>
                   </div>
+                  <button type="button" className={styles.qAptoHist} onClick={() => setHistorico('limpeza')} aria-label={tr('Histórico de limpeza')} title={tr('Histórico de limpeza')}><History size={18} aria-hidden="true" /></button>
                   {onAcao && (quarto.limpeza
-                    ? <button type="button" className={styles.qBtn} onClick={() => encerrar(() => recepcaoApi.finalizarLimpeza(quarto.limpeza.id), tr('Limpeza finalizada.'))}>{tr('Finalizar limpeza')}</button>
-                    : <button type="button" className={styles.qBtn} onClick={() => onAcao('limpeza')}>{tr('Acionar limpeza')}</button>)}
+                    ? <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => encerrar('limpeza', () => recepcaoApi.finalizarLimpeza(quarto.limpeza.id), tr('Limpeza finalizada.'))}>{girando('limpeza')}{tr('Finalizar limpeza')}</button>
+                    : <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => onAcao('limpeza')}>{tr('Acionar limpeza')}</button>)}
                 </section>
                 <section data-tema="manutencao" data-ativa={!!quarto.manutencao || undefined}>
                   <i aria-hidden="true"><Wrench size={20} /></i>
                   <div>
-                    <b>{tr('Manutenção')}</b>
-                    <span>{quarto.manutencao ? quarto.manutencao.descricao || tr('Em andamento') : tr('Nenhuma aberta')}</span>
+                    <b>{quarto.manutencao ? tr('Manutenção em andamento') : tr('Manutenção')}</b>
+                    <span>{quarto.manutencao ? quarto.manutencao.descricao || tr('Em andamento') : tr('Nenhuma em andamento')}</span>
+                    {atual && <span>{periodoTexto(atual)} · {atual.bloqueia === false ? tr('não bloqueia') : tr('bloqueia o quarto')}</span>}
                   </div>
-                  {onAcao && (quarto.manutencao
-                    ? <button type="button" className={styles.qBtn} onClick={() => encerrar(() => recepcaoApi.finalizarManutencao(quarto.manutencao.id), tr('Manutenção finalizada.'))}>{tr('Finalizar manutenção')}</button>
-                    : <button type="button" className={styles.qBtn} onClick={() => onAcao('manutencao')}>{tr('Abrir manutenção')}</button>)}
+                  <button type="button" className={styles.qAptoHist} onClick={() => setHistorico('manutencao')} aria-label={tr('Histórico de manutenção')} title={tr('Histórico de manutenção')}><History size={18} aria-hidden="true" /></button>
+                  {onAcao && quarto.manutencao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => encerrar('atual', () => recepcaoApi.finalizarManutencao(quarto.manutencao.id), tr('Manutenção encerrada.'))}>{girando('atual')}{tr('Encerrar')}</button>}
+                  {onAcao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => onAcao('manutencao')}>{quarto.manutencao ? tr('Agendar nova') : tr('Agendar manutenção')}</button>}
                 </section>
               </div>
+              {outras.length > 0 && (
+                <>
+                <h3>{tr('Outras manutenções')}</h3>
+                <ul className={styles.qAptoAgenda}>
+                  {outras.map((m) => (
+                    <li key={m.id}>
+                      <span>
+                        <b>{m.descricao}</b>
+                        <small>{periodoTexto(m)} · {m.bloqueia === false ? tr('não bloqueia') : tr('bloqueia o quarto')}</small>
+                      </span>
+                      {onAcao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => encerrar(m.id, () => recepcaoApi.finalizarManutencao(m.id), tr('Manutenção encerrada.'))}>{girando(m.id)}{tr('Encerrar')}</button>}
+                    </li>
+                  ))}
+                </ul>
+                </>
+              )}
               <h3>{tr('Configuração de Camas')}</h3>
               <ul className={styles.qAptoCamas}>
                 {CAMAS.map(([chave, rotulo, Icone]) => (
@@ -160,6 +188,7 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
             </>
           )}
         </div>
+        {historico && <Historico tipo={historico} numero={room} quartoId={quarto.id} onClose={() => setHistorico(null)} />}
       </div>
     </Janela>
   );

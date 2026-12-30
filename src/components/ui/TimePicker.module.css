@@ -89,3 +89,15 @@
 .passo.passo:active { scale: 0.94; }
 .timeOk { border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .passo.passo { transition: none; } }
+
+/* Mesmo padrão de campo do DatePicker. */
+.timeWrap .timeInput.timeInput { width: 100%; padding: 0 14px 0 44px !important; min-height: 48px !important; border: 1px solid var(--q-linha, var(--border)) !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; font-size: 15px; text-align: left !important; }
+.timeWrap input.timeInput.timeInput:is(:focus, :focus-visible):not(#_) { outline: 0 !important; border-color: color-mix(in srgb, var(--q-acao, var(--violet)) 35%, var(--q-linha, var(--border))) !important; background: transparent !important; box-shadow: none !important; }
+.timeWrap .timeInput:disabled { cursor: not-allowed; opacity: 0.55; }
+.ico { position: absolute; top: 14px; left: 14px; width: 20px; height: 20px; color: var(--q-tinta-2, var(--text-2)); pointer-events: none; }
+
+/* Reservas: popup e setas planos, sem o vidro do tema antigo. */
+:global(body[data-quadro]) .timeDrop { border: 1px solid var(--q-linha) !important; border-radius: 12px; background: var(--q-folha) !important; box-shadow: var(--q-sombra) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:global(body[data-quadro]) .passo.passo:not(#_) { height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--q-tinta-2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; translate: none; scale: 1; filter: none; }
+:global(body[data-quadro]) .passo.passo:hover:not(#_) { background: var(--q-folha-2); color: var(--q-tinta); translate: none; scale: 1; filter: none; }
+:global(body[data-quadro]) .timeOk.timeOk:not(#_) { min-height: 36px; border: 0; border-radius: 6px; background: var(--q-acao); color: var(--q-acao-tx); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; translate: none; filter: none; }

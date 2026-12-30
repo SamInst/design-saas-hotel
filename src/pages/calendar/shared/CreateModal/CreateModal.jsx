@@ -13,13 +13,14 @@ import { toBrDate, diaSemana, diaSemanaLonga, formatDate, diffDays, fmtDateBR, c
 import { fmtBRL, fmtRoom, fmtCpf, diariasTxt, rotuloTipo } from '../../utils/formatters';
 import { isPagamentoPendente, criancasSemCadastro, meiaPorUltimo, groupDiarias, sazTexto, diariaSubs, adicionalMenor, somaAdicional, temMenor, somaMin, caretNoFim, tiposDoQuarto, sugerirTipo, opcoesTipo } from '../../utils/reservaUtils';
 import { useCreateModal } from './useCreateModal';
+import { cruzaEstadia, periodoTexto } from '../../utils/manutencao';
 import { TabelaPagamentosCriar, HospedesResumo, SazAntes, linhasMenores, LinhasDiariasGl, TipoHospedagemSelect, Dica } from '../comum';
 import { GavetaLado, JanelaGaveta } from '../janelas/janelas';
 import { AptosMulti, SemCadastroHospedesPicker, RoomHospedesPicker } from '../pickers/pickers';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Create Reservation Modal ─────────────────────────────────────────────────
-export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvailable, reservas, onClose, onSave, onNotify, categorias, tiposPagamento, roomDescMap = {}, forceOrcamento = false, forceSolicitacao = false, forcePernoite = false, initialGrupo = null, confirmar = null, initialSelecoes = null, onKind = null }) {
+export function CreateModal({ manutencoes = [], initialRoom, initialStart, initialEnd, initialAvailable, reservas, onClose, onSave, onNotify, categorias, tiposPagamento, roomDescMap = {}, forceOrcamento = false, forceSolicitacao = false, forcePernoite = false, initialGrupo = null, confirmar = null, initialSelecoes = null, onKind = null }) {
   const {
     hospEmpresa, empresaHosp, setEmpresaHosp, empresaBusca, setEmpresaBusca, empresaRes, empresaLoad,
     empresaSel, escolherEmpresa, alternarEmpresa, vincEmpresa, isSolicitacao, step, setStep, conf,
@@ -645,6 +646,8 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
   const resumoGrupo = tipo === 'grupo' && !isSolicitacao && !isOrcamento;
   const qtdPessoasQuarto = (q) => (quartoHospedes[q]?.length || 0) + (quartoHospedesOrc[q]?.length || 0);
   const aptosFaltando = quartos.filter((q) => !qtdPessoasQuarto(q) || !quartosTipo[q]).length;
+  const periodosEscolhidos = [[checkinStr, checkoutStr], ...periodos.map((p) => (p.checkin && p.checkout ? [formatDate(p.checkin), formatDate(p.checkout)] : []))].filter(([a, b]) => a && b);
+  const emManutencao = manutencoes.filter((x) => x.bloqueia !== false && periodosEscolhidos.some(([a, b]) => cruzaEstadia(x, a, b)));
   const quartoFixoOcupado = quartoFixo && !!(checkinStr && checkoutStr) && !availLoading && !availableRooms.some((r) => String(r) === String(initialRoom));
   const podeAvancar = curId === 'tipo' ? tipo != null && !(forceOrcamento && !isSolicitacao && !nomeSolicitante.trim())
     : curId === 'periodo' ? !!(checkinStr && checkoutStr && dias > 0) && quartos.length > 0 && !quartoFixoOcupado && (tipo === 'grupo' || quartos.every((q) => quartosTipo[q])) && (tipo !== 'grupo' || isOrcamento || isSolicitacao || grupoVinculado != null || !!grupoResponsavel.trim())
@@ -660,7 +663,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
     !checkinStr && tr('Defina o check-in'),
     !checkoutStr && tr('Defina o check-out'),
     checkinStr && checkoutStr && quartos.length === 0 && tr('Escolha o apartamento'),
-    quartoFixoOcupado && tr('Apartamento ocupado neste período'),
+    quartoFixoOcupado && (emManutencao.some((x) => String(x.quarto.id) === String(initialRoom)) ? tr('Apartamento em manutenção neste período') : tr('Apartamento ocupado neste período')),
     tipo !== 'grupo' && quartos.length > 0 && !quartos.every((q) => quartosTipo[q]) && tr('Escolha o tipo de hospedagem'),
   ] : curId === 'mpPeriodos' ? [
     !isOrcSemCadastro && grupoVinculado == null && !grupoResponsavel.trim() && tr('Informe o nome do grupo'),
@@ -728,6 +731,12 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           <span>{tr('Etapa {{a}} de {{b}}', { a: step, b: STEPS.length })}</span>
         </div>
       </div>
+      {emManutencao.length > 0 && (
+        <div className={styles.qAvisoManut} role="alert">
+          <b>{tr('Em manutenção neste período')}</b>
+          {emManutencao.map((x) => <span key={x.id}>{tr('Apartamento')} {fmtRoom(x.quarto.id)}: {periodoTexto(x)}</span>)}
+        </div>
+      )}
 
       {/* ── Step content (scrollable) ── */}
       <div className={styles.nrCorpo}>

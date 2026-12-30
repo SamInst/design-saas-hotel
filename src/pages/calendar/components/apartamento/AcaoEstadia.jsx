@@ -1,18 +1,35 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Minus, Plus } from 'lucide-react';
+import { X, Minus, Plus, Loader2 } from 'lucide-react';
+import { DatePicker } from '../../../../components/ui/DatePicker';
+import { TimePicker } from '../../../../components/ui/TimePicker';
 import { funcionarioApi, hospedagemApi, itemApi, recepcaoApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
 import { fmtBRL, fmtRoom } from '../../utils/formatters';
 import { fmtDateBR, formatDate } from '../../utils/dateUtils';
+import { paraBr } from '../../utils/manutencao';
+
+const comoData = (iso) => (iso.slice(0, 10) ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null);
+
+function DataHora({ rotulo, valor, onChange, minimo }) {
+  const [data = '', hora = ''] = valor.split('T');
+  return (
+    <fieldset className={styles.qAcaoDataHora}>
+      <legend>{rotulo}</legend>
+      <DatePicker sobrio mode="single" value={comoData(valor)} minDate={minimo ? comoData(minimo) : undefined} placeholder={tr('Data')}
+        onChange={(d) => onChange(d ? `${formatDate(d)}T${hora || '12:00'}` : '')} />
+      <TimePicker value={hora} onChange={(h) => data && onChange(`${data}T${h}`)} disabled={!data} label={`${rotulo}: ${tr('Hora')}`} />
+    </fieldset>
+  );
+}
 
 const TITULOS = {
   consumo: tr('Adicionar consumo'),
   finalizar: tr('Finalizar hospedagem'),
   cancelar: tr('Cancelar hospedagem'),
   limpeza: tr('Acionar limpeza'),
-  manutencao: tr('Abrir manutenção'),
+  manutencao: tr('Agendar manutenção'),
 };
 
 export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = [], onClose, onFeito, onNotify }) {
@@ -21,6 +38,10 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
   const [funcId, setFuncId] = useState('');
   const [texto, setTexto] = useState('');
   const [responsavel, setResponsavel] = useState('');
+  const [inicio, setInicio] = useState(() => `${formatDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`);
+  const [fim, setFim] = useState('');
+  const [bloqueia, setBloqueia] = useState(true);
+  const [falha, setFalha] = useState('');
   const [estoque, setEstoque] = useState([]);
   const [origem, setOrigem] = useState('quarto');
   const [categoria, setCategoria] = useState('');
@@ -39,10 +60,10 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
   }, [tipo]);
 
   useEffect(() => {
-    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('[data-datepicker-pop]')) { e.stopPropagation(); if (!salvando) onClose(); } };
     window.addEventListener('keydown', esc, true);
     return () => window.removeEventListener('keydown', esc, true);
-  }, [onClose]);
+  }, [onClose, salvando]);
 
   const sv = quarto?.servico;
   const servico = sv && reserva && String(sv.id) === String(reserva.id) ? sv : null;
@@ -64,13 +85,15 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
     return novo;
   });
 
-  const invalido = (tipo === 'cancelar' && !texto.trim())
+  const invalido = ((tipo === 'cancelar' || tipo === 'manutencao') && !texto.trim())
+    || (tipo === 'manutencao' && (!inicio || !fim || fim <= inicio))
     || (tipo === 'consumo' && (!itens.length || !diaria?.id || (pag.modo === 'pago' && (!pag.tipo || !pag.nome.trim()))));
 
   const confirmar = async (e) => {
     e.preventDefault();
     const limpeza = { funcionario: funcId ? { id: Number(funcId) } : undefined };
     setSalvando(true);
+    setFalha('');
     try {
       let msg;
       if (tipo === 'consumo') {
@@ -96,26 +119,26 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
         await recepcaoApi.acionarLimpeza(Number(numero), limpeza);
         msg = tr('Limpeza acionada.');
       } else {
-        await recepcaoApi.criarManutencao({ quarto: { id: Number(numero) }, nome_responsavel: responsavel.trim() || undefined, descricao: texto.trim() || undefined });
-        msg = tr('Manutenção aberta.');
+        await recepcaoApi.criarManutencao({ quarto: { id: Number(numero) }, nome_responsavel: responsavel.trim() || undefined, descricao: texto.trim(), data_hora_inicio: paraBr(inicio), data_hora_fim: paraBr(fim), bloqueia });
+        msg = tr('Manutenção agendada.');
       }
       onNotify(msg);
       await onFeito(tipo);
     } catch (erro) {
-      onNotify(erro.message, 'error');
+      setFalha(erro.message);
       setSalvando(false);
     }
   };
 
   return createPortal(
     <div className={styles.quadro}>
-      <div className={styles.qAcaoVeu} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-        <form className={styles.qAcao} data-tema={tipo} role="dialog" aria-modal="true" aria-label={TITULOS[tipo]} onSubmit={confirmar}>
+      <div className={styles.qAcaoVeu} onMouseDown={(e) => { if (e.target === e.currentTarget && !salvando) onClose(); }}>
+        <form className={styles.qAcao} data-tema={tipo} role="dialog" aria-modal="true" aria-label={TITULOS[tipo]} onSubmit={confirmar} aria-busy={salvando}>
           <header className={styles.qAptoCab}>
             <div><h2>{TITULOS[tipo]}</h2><span>{tr('Apartamento')} {fmtRoom(Number(numero))}{reserva?.titularNome ? ` · ${reserva.titularNome}` : ''}</span></div>
-            <button type="button" autoFocus onClick={onClose} aria-label={tr('Fechar')}><X size={18} aria-hidden="true" /></button>
+            <button type="button" autoFocus disabled={salvando} onClick={onClose} aria-label={tr('Fechar')}><X size={18} aria-hidden="true" /></button>
           </header>
-          <div className={styles.qAptoCorpo}>
+          <fieldset className={[styles.qAptoCorpo, styles.qAcaoCampos].join(' ')} disabled={salvando} inert={salvando ? '' : undefined}>
             {tipo === 'finalizar' && (
               <>
                 {antecipado && <p className={styles.qAptoAviso}>{tr('Saída antecipada: a saída prevista é {{data}}.', { data: fmtDateBR(reserva.dataFim) })}</p>}
@@ -135,8 +158,19 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
                 <input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
               </label>
             )}
+            {tipo === 'manutencao' && (
+              <>
+                <DataHora rotulo={tr('Início')} valor={inicio} onChange={setInicio} />
+                <DataHora rotulo={tr('Término')} valor={fim} onChange={setFim} minimo={inicio} />
+                {fim && fim <= inicio && <p className={styles.qAptoAviso} role="alert">{tr('O término deve ser depois do início.')}</p>}
+                <label className={styles.qAcaoMarca}>
+                  <input type="checkbox" checked={bloqueia} onChange={(e) => setBloqueia(e.target.checked)} />
+                  <span><b>{tr('Bloqueia o quarto para uso')}</b><small>{bloqueia ? tr('Não será possível reservar no período.') : tr('O quarto continua disponível para reservas.')}</small></span>
+                </label>
+              </>
+            )}
             {(tipo === 'manutencao' || tipo === 'cancelar') && (
-              <label className={styles.qAcaoCampo}>{tipo === 'cancelar' ? tr('Motivo do cancelamento') : tr('Descrição do problema (opcional)')}
+              <label className={styles.qAcaoCampo}>{tipo === 'cancelar' ? tr('Motivo do cancelamento') : tr('Descrição do problema')}
                 <textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} />
               </label>
             )}
@@ -195,10 +229,12 @@ export function AcaoEstadia({ tipo, numero, reserva, quarto, tiposPagamento = []
                 )}
               </>
             ))}
-          </div>
+            {falha && <p className={styles.qAptoAviso} role="alert">{falha}</p>}
+          </fieldset>
           <footer className={styles.qAptoRodape}>
             <span>{tipo === 'consumo' ? `${tr('Total')}: ${fmtBRL(total)}` : ''}</span>
             <button type="submit" className={[styles.qBtn, styles.qBtnPrim, tipo === 'cancelar' ? styles.qAcaoPerigo : ''].join(' ')} disabled={salvando || invalido}>
+              {salvando && <Loader2 size={15} className={styles.spin} aria-hidden="true" />}
               {salvando ? tr('Salvando…') : tipo === 'finalizar' && pendente > 0 ? tr('Finalizar com pagamento pendente') : TITULOS[tipo]}
             </button>
           </footer>

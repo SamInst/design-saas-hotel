@@ -3,6 +3,7 @@ import { CheckCircle2, BedDouble, CalendarClock, Sun, Sparkles, Wrench, Ban, X }
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
 import { overviewApi, ROOM_STATUS } from '../../../recepcao/shared/overviewApi';
+import { recepcaoApi } from '../../../../services/api';
 
 const SITUACOES = {
   [ROOM_STATUS.DISPONIVEL]: { chave: 'livre', rotulo: 'Livre', Icone: CheckCircle2 },
@@ -16,13 +17,15 @@ const SITUACOES = {
 
 const situacaoDe = (q) => (q.status === ROOM_STATUS.OCUPADO && q.servico?.tipo === 'dayuse' ? 'Day Use' : q.status);
 
-// Quarto ocupado ou reservado com limpeza acionada também conta como "Limpeza", como na Recepção.
-export const naSituacao = (q, status) => !!q && (q.status === status || (status === ROOM_STATUS.LIMPEZA && !!q.limpeza));
+// Quarto ocupado ou reservado com limpeza ou manutenção abertas também conta nesses filtros, como na Recepção.
+export const naSituacao = (q, status) => !!q && (q.status === status || (status === ROOM_STATUS.LIMPEZA && !!q.limpeza) || (status === ROOM_STATUS.MANUTENCAO && !!q.manutencao));
 
 export function useStatusQuartos(gatilho) {
   const [mapa, setMapa] = useState({});
   const [erro, setErro] = useState('');
-  const carregar = useCallback(() => overviewApi.listar()
+  const [manutencoes, setManutencoes] = useState([]);
+  const carregar = useCallback(() => Promise.all([overviewApi.listar(), recepcaoApi.listarManutencoes().catch(() => [])])
+    .then(([quartos, lista]) => { setManutencoes(Array.isArray(lista) ? lista : []); return quartos; })
     .then((quartos) => { setMapa(Object.fromEntries(quartos.map((q) => [String(q.id), { ...q, status: situacaoDe(q) }]))); setErro(''); })
     .catch((e) => setErro(e.message)), []);
   useEffect(() => { carregar(); }, [carregar, gatilho]);
@@ -30,7 +33,7 @@ export function useStatusQuartos(gatilho) {
     window.addEventListener('focus', carregar);
     return () => window.removeEventListener('focus', carregar);
   }, [carregar]);
-  return { mapa, erro, carregar };
+  return { mapa, erro, carregar, manutencoes };
 }
 
 export function ResumoStatus({ mapa, erro, onRecarregar, ativo, onFiltrar }) {
@@ -68,6 +71,9 @@ export function StatusQuarto({ quarto }) {
       </span>
       {quarto.limpeza && chave !== 'limpeza' && (
         <span className={styles.qStatusExtra} role="img" aria-label={tr('Limpeza')}><Sparkles size={14} aria-hidden="true" /></span>
+      )}
+      {quarto.manutencao && chave !== 'manutencao' && (
+        <span className={styles.qStatusExtra} data-tema="manutencao" role="img" aria-label={tr('Manutenção')}><Wrench size={14} aria-hidden="true" /></span>
       )}
     </span>
   );

@@ -1,5 +1,7 @@
 import './shared';
 import { usePermissions } from '../../hooks/usePermissions';
+import { cobreDia, periodoTexto } from './utils/manutencao';
+import { FiltroAcomodacao, acomodacoesDe } from './components/grade/FiltroAcomodacao';
 import { AcaoEstadia } from './components/apartamento/AcaoEstadia';
 import { transicao } from './utils/transicao';
 import { StatusQuarto, ResumoStatus, useStatusQuartos, naSituacao } from './components/grade/StatusQuarto';
@@ -89,7 +91,6 @@ export default function CalendarPage() {
   const { hasTela } = usePermissions();
   const [acaoEstadia, setAcaoEstadia] = useState(null);
   const concluirAcao = async (tipo) => {
-    setAcaoEstadia(null);
     if (tipo === 'finalizar' || tipo === 'cancelar') fecharReserva();
     if (tipo === 'consumo' && selectedReserva) {
       await hospedagemApi.buscarPorId(selectedReserva.id)
@@ -97,6 +98,7 @@ export default function CalendarPage() {
         .catch((e) => notify(e.message, 'error'));
     }
     await Promise.all([statusQuartos.carregar(), loadReservas()]);
+    setAcaoEstadia(null);
   };
   const [rolado, setRolado] = useState(0);
   const [cursorDia, setCursorDia] = useState(null);
@@ -106,6 +108,7 @@ export default function CalendarPage() {
     gridScrollRef.current?.querySelector('[data-cursor]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [cursorQuarto, cursorDia]);
   const [situacaoFiltro, setSituacaoFiltro] = useState('');
+  const [acomodacoes, setAcomodacoes] = useState([]);
   const [slotCentro, setSlotCentro] = useState(null);
   const arrasteNovo = useArrasteCriacao({ reservas: allReservas, hoje: todayStr, ativo: !multiSel && !selStart && !pagamentoModoAtivo && !erroCarga });
   const [arrasteAncora, setArrasteAncora] = useState(null);
@@ -394,6 +397,7 @@ export default function CalendarPage() {
   const categoriasVisiveis = categorias
     .filter((c) => !catFiltro || String(c.id) === catFiltro)
     .map((c) => (situacaoFiltro ? { ...c, quartos: c.quartos.filter((q) => naSituacao(statusQuartos.mapa[String(q)], situacaoFiltro)) } : c))
+    .map((c) => (acomodacoes.length ? { ...c, quartos: c.quartos.filter((q) => acomodacoesDe(roomDescMap[q]).some((t) => acomodacoes.includes(t))) } : c))
     .map((c) => (visao === 'linha' && (soLivres || soMovimento)
       ? { ...c, quartos: c.quartos.filter((q) => (!soLivres || !ocupadosVis.has(String(q))) && (!soMovimento || movimentoHoje.has(String(q)))) }
       : c))
@@ -739,7 +743,10 @@ export default function CalendarPage() {
               <li key={st}><i className={[styles.qSwatch, styles[`bar_${st}`]].join(' ')} aria-hidden="true" />{STATUS_LABEL[st]}</li>
             ))}
           </ul>
-          <ResumoStatus ativo={situacaoFiltro} onFiltrar={filtrarSituacao} mapa={statusQuartos.mapa} erro={statusQuartos.erro} onRecarregar={statusQuartos.carregar} />
+          <div className={styles.qFiltrosQuarto}>
+            <ResumoStatus ativo={situacaoFiltro} onFiltrar={filtrarSituacao} mapa={statusQuartos.mapa} erro={statusQuartos.erro} onRecarregar={statusQuartos.carregar} />
+            <FiltroAcomodacao descricoes={roomDescMap} selecionadas={acomodacoes} onChange={setAcomodacoes} />
+          </div>
         </div>
         {erroCarga && (
           <div className={styles.qAlerta} role="alert">
@@ -860,7 +867,7 @@ export default function CalendarPage() {
 
               {categoriasVisiveis.length === 0 && (
                 <div role="row" className={styles.qContents}><div role="gridcell" className={styles.qVazio}>
-                  <p role="status">{situacaoFiltro ? tr('Nenhum quarto nesta situação.') : soMovimento ? tr('Nenhuma entrada ou saída hoje.') : tr('Nenhum quarto livre neste período.')}</p>
+                  <p role="status">{acomodacoes.length ? tr('Nenhum quarto com essa acomodação nos filtros atuais.') : situacaoFiltro ? tr('Nenhum quarto nesta situação.') : soMovimento ? tr('Nenhuma entrada ou saída hoje.') : tr('Nenhum quarto livre neste período.')}</p>
                   <button type="button" className={styles.qBtn} onClick={limparFiltros}>{tr('Limpar filtros')}</button>
                 </div></div>
               )}
@@ -895,14 +902,17 @@ export default function CalendarPage() {
                             const isSel     = isCellSelected(room, dStr) || arrasteNovo.marcada(room, dStr);
                             const selIni    = selRoom === room && selStart === dStr;
                             const multiIdx  = multiSel ? selecoes.findIndex((x) => x.room === room && x.start === dStr) : -1;
+                            const manut     = statusQuartos.manutencoes.find((m) => String(m.quarto?.id) === String(room) && cobreDia(m, dStr));
                             return (
                               <div key={idx} role="gridcell" {...teclado.celProps(room, idx)}
                                 className={[styles.qCel, isWeekend ? styles.qFds : '', dStr === (cursorDia ?? todayStr) ? styles.qHoje : '', (isSel || selIni || multiIdx >= 0) ? styles.qSel : ''].join(' ')}
+                                data-manutencao={manut ? (manut.bloqueia === false ? 'livre' : 'bloqueia') : undefined}
+                                title={manut ? `${tr('Manutenção')}: ${manut.descricao} (${periodoTexto(manut)})` : undefined}
                                 style={{ width: cellW }}
                                 data-cursor={cursorQuarto === room && dStr === diaCursor && !reservaEm(room) ? '' : undefined}
                                 aria-disabled={dStr < todayStr || undefined}
                                 aria-selected={isSel || undefined}
-                                aria-label={`${tr('Apartamento')} ${fmtRoom(room)}, ${fmtDateBR(dStr)}`}
+                                aria-label={`${tr('Apartamento')} ${fmtRoom(room)}, ${fmtDateBR(dStr)}${manut ? `, ${tr('Manutenção')}` : ''}`}
                                 onMouseDown={(e) => arrasteNovo.iniciar(e, room, dStr)}
                                 onClick={() => handleCellClick(room, dStr)}
                               >
@@ -948,7 +958,7 @@ export default function CalendarPage() {
       </JanelaDirCtx.Provider>
       </JanelaCtx.Provider>
       {showCreateModal && (
-        <CreateModal key={createInit.kind ?? 'reserva'}
+        <CreateModal manutencoes={statusQuartos.manutencoes} key={createInit.kind ?? 'reserva'}
           forceOrcamento={createInit.kind === 'orcamento'} forceSolicitacao={createInit.kind === 'solicitacao'} forcePernoite={createInit.kind === 'pernoite'}
           onKind={(kind) => setCreateInit((p) => ({ ...p, kind }))}
           initialRoom={createInit.room} initialStart={createInit.start} initialEnd={createInit.end} initialAvailable={createInit.available}
@@ -956,7 +966,7 @@ export default function CalendarPage() {
           initialGrupo={createInit.grupo ?? null} initialSelecoes={createInit.selecoes ?? null} />
       )}
       {confirmarSol && (
-        <CreateModal confirmar={confirmarSol}
+        <CreateModal manutencoes={statusQuartos.manutencoes} confirmar={confirmarSol}
           reservas={allReservas.filter((r) => !confirmarSol.reservas.some((c) => c.id === r.id))}
           onClose={() => setConfirmarSol(null)}
           onSave={async () => {
@@ -977,7 +987,7 @@ export default function CalendarPage() {
         <DayModal dateStr={dayModal.dateStr} lista={diaSel.lista} loading={diaSel.loading} erro={diaSel.erro} onRecarregar={diaSel.recarregar} onClose={() => transicao(() => setDayModal(null))} categorias={categorias} grupoNomes={grupoNomes} onAbrirGrupo={abrirGrupo}
           onSelectReserva={(r) => setSelectedReserva(r)} />
       )}
-        {roomModal && <RoomModal onAcao={hasTela('DASHBOARD') ? (tipo) => setAcaoEstadia({ tipo, numero: roomModal.room }) : undefined} quarto={statusQuartos.mapa[String(roomModal.room)]} erro={statusQuartos.erro} onMudou={statusQuartos.carregar} onNotify={notify} pessoas={roomPaxMap[roomModal.room]} room={roomModal.room} onClose={() => transicao(() => setRoomModal(null))} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
+        {roomModal && <RoomModal onAcao={hasTela('DASHBOARD') ? (tipo) => setAcaoEstadia({ tipo, numero: roomModal.room }) : undefined} manutencoes={statusQuartos.manutencoes.filter((m) => String(m.quarto?.id) === String(roomModal.room))} quarto={statusQuartos.mapa[String(roomModal.room)]} erro={statusQuartos.erro} onMudou={statusQuartos.carregar} onNotify={notify} pessoas={roomPaxMap[roomModal.room]} room={roomModal.room} onClose={() => transicao(() => setRoomModal(null))} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
       {showGrupos && (
         <GruposModal
           key={grupoInicial ?? 'lista'}

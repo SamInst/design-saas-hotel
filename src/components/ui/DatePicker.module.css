@@ -278,3 +278,13 @@
 .pop .hint { color: var(--soft); }
 
 :root[data-theme='dark'] .pop .tod.tod.tod:not(.sel) { color: #9db0ff !important; }
+
+/* Padrão de campo de formulário (data e hora): 48px, raio 12px, ícone à esquerda e anel de foco. */
+.wrap .label { font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text); }
+.wrap .trigger.trigger { gap: 10px; padding: 0 14px !important; min-height: 48px !important; border: 1px solid var(--q-linha, var(--border)) !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; }
+.wrap .trigger.trigger:focus-within { border-color: color-mix(in srgb, var(--q-acao, var(--violet)) 35%, var(--q-linha, var(--border))) !important; }
+.wrap .trigger.triggerError { border-color: #dc2626 !important; }
+.wrap .trigger .ico { order: 0; width: 20px; height: 20px; margin: 0; color: var(--q-tinta-2, var(--text-2)); }
+.wrap .trigger .textInput, .wrap .trigger .val, .wrap .trigger .ph { min-height: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0; text-align: left; font-size: 15px; }
+/* O tema global pinta o input em foco; aqui quem mostra o foco é a borda da caixa. */
+.wrap .trigger.trigger input.textInput.textInput:is(:focus, :focus-visible):not(#_) { outline: 0 !important; background: transparent !important; box-shadow: none !important; }

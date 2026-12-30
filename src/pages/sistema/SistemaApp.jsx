@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { sistemaApi } from '../../services/api';
 import { DatePicker } from '../../components/ui/DatePicker';
+import { TimePicker } from '../../components/ui/TimePicker';
 import { useTheme } from '../../hooks/useTheme';
 import styles from './SistemaApp.module.css';
 
@@ -348,7 +349,7 @@ function HotelForm({ form, setForm, novo, redes, planos }) {
         <Campo label="Natureza jurídica" largura={2}><input value={form.naturezaJuridica} onChange={set('naturezaJuridica')} /></Campo>
         <Campo label="Porte" largura={2}><input value={form.porte} onChange={set('porte')} /></Campo>
         <Campo label="Atividade (CNAE)" largura={2}><input value={form.cnae} onChange={set('cnae')} /></Campo>
-        <Campo label="Abertura"><input type="date" value={form.dataAbertura ?? ''} onChange={set('dataAbertura')} /></Campo>
+        <Campo label="Abertura" bloco><DatePicker mode="single" value={isoParaData(form.dataAbertura)} placeholder="dd/mm/aaaa" onChange={(d) => setForm((f) => ({ ...f, dataAbertura: dataParaIso(d) }))} /></Campo>
         <Campo label="Situação"><input value={form.situacaoCadastral} onChange={set('situacaoCadastral')} /></Campo>
         <Campo label="Inscrição estadual" largura={2}><input value={form.inscricaoEstadual} onChange={set('inscricaoEstadual')} /></Campo>
         <Campo label="Inscrição municipal" largura={2}><input value={form.inscricaoMunicipal} onChange={set('inscricaoMunicipal')} /></Campo>
@@ -383,8 +384,8 @@ function HotelForm({ form, setForm, novo, redes, planos }) {
         <Campo label="Cidade" largura={2}><input value={form.municipio} onChange={set('municipio')} /></Campo>
         <Campo label="UF"><input value={form.estado} maxLength={2} onChange={set('estado')} /></Campo>
         <Campo label="País"><input value={form.pais} onChange={set('pais')} /></Campo>
-        <Campo label="Check-in padrão" largura={2}><input type="time" value={form.checkinPadrao} onChange={set('checkinPadrao')} /></Campo>
-        <Campo label="Check-out padrão" largura={2}><input type="time" value={form.checkoutPadrao} onChange={set('checkoutPadrao')} /></Campo>
+        <Campo label="Check-in padrão" largura={2} bloco><TimePicker value={form.checkinPadrao} label="Check-in padrão" onChange={(v) => setForm((f) => ({ ...f, checkinPadrao: v }))} /></Campo>
+        <Campo label="Check-out padrão" largura={2} bloco><TimePicker value={form.checkoutPadrao} label="Check-out padrão" onChange={(v) => setForm((f) => ({ ...f, checkoutPadrao: v }))} /></Campo>
       </div>
 
       {novo && (

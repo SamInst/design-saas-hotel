@@ -277,6 +277,7 @@ function _normalizeHospedagem(item, cat) {
   const mn = q.quarto_manutencao;
   const manutencao = mn ? {
     id: mn.id,
+    bloqueia: mn.bloqueia !== false,
     responsavel: mn.nome_responsavel ?? mn.responsavel ?? mn.funcionario?.nome ?? '',
     descricao: mn.descricao ?? '',
     previsaoFim: mn.data_hora_fim ?? mn.previsao_fim ?? '',
@@ -303,7 +304,7 @@ function _normalizeHospedagem(item, cat) {
       if (servico?.tipo === 'pernoite' || servico?.tipo === 'dayuse') return ROOM_STATUS.OCUPADO;
       if (servico?.tipo === 'reserva')                                return ROOM_STATUS.RESERVADO;
       if (q.quarto_limpeza)                                           return ROOM_STATUS.LIMPEZA;
-      if (q.quarto_manutencao)                                        return ROOM_STATUS.MANUTENCAO;
+      if (q.quarto_manutencao && q.quarto_manutencao.bloqueia !== false) return ROOM_STATUS.MANUTENCAO;
       return _STATUS_MAP[q.status] ?? ROOM_STATUS.DISPONIVEL;
     })(),
     servico,

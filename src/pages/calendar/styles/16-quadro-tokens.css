@@ -12,7 +12,9 @@
   --st-ausente-f: #ffffff; --st-ausente-tx: #8c3b5e; --st-ausente-b: #8c3b5e;
 }
 :global(#root) .page.quadro,
+:global(body[data-quadro]),
 :global(body[data-quadro] > :not(#root)) {
+  --foco-fundo: var(--q-folha); --foco-aro: inset 0 0 0 1px var(--q-linha);
   --paper: 255 255 255; --ink: #172033; --soft: #545c7a; --line: #e6e9f2; --cell: #f8f9fc; --wash: #e9edf4;
   --tint: 255 255 255; --blue: 31 42 68;
   --thumb: var(--q-folha); --sel-fundo: var(--q-acao-suave); --hover-fundo: var(--q-folha-2);
@@ -32,6 +34,7 @@
   --st-ausente-f: #151a2e; --st-ausente-tx: #e49bbb; --st-ausente-b: #e49bbb;
 }
 :global([data-theme='dark'] #root) .page.quadro,
+:global([data-theme='dark'] body[data-quadro]),
 :global([data-theme='dark'] body[data-quadro] > :not(#root)) {
   --paper: 21 26 46; --ink: #eceef8; --soft: #a6aecb; --line: #262d4a; --cell: #181e34; --wash: #222956;
   --tint: 166 174 203; --blue: 77 92 205;

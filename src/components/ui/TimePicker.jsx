@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscFecha } from './useEscFecha';
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { ChevronUp, ChevronDown, Clock } from 'lucide-react';
 import styles from './TimePicker.module.css';
 import { tr } from '../../i18n';
 
@@ -156,6 +156,7 @@ export function TimePicker({ value, onChange, disabled = false, min = null, max 
 
   return (
     <div className={styles.timeWrap}>
+      <Clock className={styles.ico} aria-hidden="true" />
       <input
         ref={inputRef}
         aria-label={label}
