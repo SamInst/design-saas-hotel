@@ -9,7 +9,7 @@ export function rodapeView(c) {
   const { pernoite, pagamentoDeGrupo, setAcoesOpen, setAbaView, setEditActiveTab, setEditing,
     setShowPayModal, acoesOpen, voucherLoading, handleVoucherClick, setaRef, openGerenciarPreco, temOpcoes,
     reserva, setBalao, quitado, folha, setPagInline, abrirEdicaoReserva, setCancelMotivRes, canCheckin,
-    soVoucher, pagamentoDeGrupo: deGrupo } = c;
+    soVoucher, pagamentoDeGrupo: deGrupo, estadia } = c;
   const acao = acaoPrincipal({ status: reserva.status, podeCheckin: canCheckin, devendo: !quitado && !deGrupo, podeReceberHospedado: folha });
   const receber = () => { setAcoesOpen(false); setAbaView('pagamentos'); if (folha) { setPagInline(true); return; } setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); };
   const rodapeEl = pernoite ? (
@@ -131,6 +131,43 @@ export function rodapeView(c) {
           {canCheckin ? tr('Check-in') : tr('Check-in em {{data}}', { data: fmtDateBR(reserva.dataInicio) })}
         </CalendarButton>
       )}
+    </div>
+  ) : soVoucher && estadia ? (
+    <div className={[styles.rvRodape, styles.bkRodape].join(' ')}>
+      <div className={[styles.rvRodapeMais, styles.bkOpcoes].join(' ')}>
+        {acoesOpen && (
+          <>
+            <div className={styles.rvAcoesBackdrop} onClick={() => setAcoesOpen(false)} />
+            <div className={styles.rvRodapeMenu}>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); estadia.consumo(); }}>
+                <Plus size={15}/> {tr('Adicionar consumo')}
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} disabled={pagamentoDeGrupo || quitado} onClick={() => { setAcoesOpen(false); receber(); }}>
+                <DollarSign size={15}/> {tr('Receber pagamento')}
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); abrirEdicaoReserva(); }}>
+                <Pencil size={15}/> {tr('Editar reserva')}
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); estadia.limpeza(); }}>
+                <Sparkles size={15}/> {tr('Acionar limpeza')}
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); handleVoucherClick(setaRef.current); }}>
+                <FileDown size={15}/> {tr('Voucher')}
+              </CalendarButton>
+              <div className={styles.rvAcoesDiv} />
+              <CalendarButton variant="destructive" className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')} onClick={() => { setAcoesOpen(false); estadia.cancelar(); }}>
+                <Trash2 size={14}/> {tr('Cancelar hospedagem')}
+              </CalendarButton>
+            </div>
+          </>
+        )}
+        <CalendarButton variant="ghost" ref={setaRef} type="button" className={styles.opcoesTxt} onClick={() => setAcoesOpen((v) => !v)} data-menu="" aria-expanded={acoesOpen}>
+          {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
+        </CalendarButton>
+      </div>
+      <CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => { setAcoesOpen(false); estadia.finalizar(); }}>
+        {tr('Finalizar')}
+      </CalendarButton>
     </div>
   ) : soVoucher ? (
     <div className={styles.rvRodape}>

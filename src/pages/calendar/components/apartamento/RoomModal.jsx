@@ -1,5 +1,5 @@
-import { useState, useEffect, useContext } from 'react';
-import { BedDouble, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BedDouble, BedSingle, Layers, Waves, Sparkles, Wrench, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { hospedagemApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
@@ -7,11 +7,21 @@ import { fmtRoom } from '../../utils/formatters';
 import { normalizeReserva } from '../../utils/reservaUtils';
 import { ROOM_MES_NOMES } from '../../constants/calendarConstants';
 import { Esqueleto } from '../../shared/comum';
-import { JanelaCtx, LinhaReserva, Janela } from '../../shared/janelas/janelas';
-import { LbTopo, LbLinhaDia, Paginacao, TopoDiscreto } from '../listas/listas';
-import { CalendarButton } from '../../../../components/ui/CalendarButton';
+import { Janela } from '../../shared/janelas/janelas';
+import { LbLinhaDia, Paginacao } from '../listas/listas';
+import { StatusQuarto } from '../grade/StatusQuarto';
+import { AbaItens } from './AbaItens';
+import { recepcaoApi } from '../../../../services/api';
 
-export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
+const CAMAS = [
+  ['casal', tr('Cama Casal'), BedDouble],
+  ['solteiro', tr('Cama Solteiro'), BedSingle],
+  ['beliche', tr('Beliches'), Layers],
+  ['rede', tr('Rede'), Waves],
+];
+
+export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, erro, onMudou, onNotify, pessoas, onAcao }) {
+  const [aba, setAba] = useState('dados');
   const _hoje = new Date();
   const [modo, setModo]   = useState('mes'); // 'mes' | 'anteriores' | 'proximas'
   const [mes,  setMes]    = useState(_hoje.getMonth() + 1);
@@ -42,94 +52,115 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
   };
 
   const FILTROS = [['mes', tr('Por mês')], ['anteriores', tr('Anteriores')], ['proximas', tr('Próximas')]];
-
-  const naEsquerda = !!useContext(JanelaCtx);
-
-  if (naEsquerda) {
-    const quando = modo === 'mes' ? tr('em {{mes}}', { mes: ROOM_MES_NOMES[mes - 1] }) : modo === 'anteriores' ? tr('anteriores') : tr('próximas');
-    const qtd = `${res.totalElements} ${res.totalElements === 1 ? tr('reserva') : tr('reservas')} ${quando}`;
-    return (
-      <Janela open onClose={onClose} hideHeader>
-        <LbTopo titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>}
-          sub={[cat?.nome, loading ? '…' : qtd].filter(Boolean).join(' · ')} onClose={onClose} />
-        <div className={styles.nrSegmentos} role="group" aria-label={tr('Período')}>
-          {FILTROS.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={modo === id} onClick={() => changeModo(id)}>{label}</button>
-          ))}
-        </div>
-        {modo === 'mes' && (
-          <div className={styles.glMes}>
-            <CalendarButton variant="ghost" type="button" onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={18} /></CalendarButton>
-            <b>{ROOM_MES_NOMES[mes - 1]} {ano}</b>
-            <CalendarButton variant="ghost" type="button" onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={18} /></CalendarButton>
-          </div>
-        )}
-        <div className={styles.glRola}>
-          {loading ? <Esqueleto linhas={6} /> : res.content.length === 0 ? (
-            <p className={styles.sideVazio}>
-              {modo === 'mes' ? tr('Nenhuma reserva neste mês.') : modo === 'anteriores' ? tr('Nenhuma reserva anterior.') : tr('Nenhuma reserva futura.')}
-            </p>
-          ) : (
-            <div className={styles.glGrupo}>
-              {res.content.map((r) => <LbLinhaDia key={r.id} r={r} semQuarto onClick={() => onSelectReserva(r)} />)}
-            </div>
-          )}
-          {res.totalPages > 1 && <Paginacao pagina={page} total={res.totalPages} onIr={setPage} />}
-        </div>
-      </Janela>
-    );
-  }
+  const ABAS = [['dados', tr('Dados')], ['itens', tr('Itens')], ['hospedagens', tr('Hospedagens')]];
+  const sv = quarto?.servico;
+  const encerrar = async (acao, msg) => {
+    try {
+      await acao();
+      await onMudou();
+      onNotify(msg);
+    } catch (e) {
+      onNotify(e.message, 'error');
+    }
+  };
+  const semQuarto = erro
+    ? <p className={styles.qAptoVazio} role="alert">{tr('Não foi possível carregar os dados do quarto.')} {erro}</p>
+    : <Esqueleto linhas={6} />;
 
   return (
-    <Janela open onClose={onClose} size="md" hideHeader={naEsquerda}
-      title={naEsquerda ? null : <><BedDouble size={15} /> {tr('Apartamento')} {fmtRoom(room)}{cat?.nome && <span className={styles.janelaChip}>{cat.nome}</span>}</>}
-      footer={null}
-    >
-      {naEsquerda && <TopoDiscreto titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>} sub={cat?.nome} onClose={onClose} />}
-      <div className={styles.lstSeg} role="group">
-        {FILTROS.map(([id, label]) => (
-          <CalendarButton variant={modo === id ? 'secondary' : 'ghost'} aria-pressed={modo === id} key={id} type="button"
-            className={[styles.lstSegBtn, modo === id ? styles.lstSegBtnOn : ''].join(' ')}
-            onClick={() => changeModo(id)}>
-            {label}
-          </CalendarButton>
-        ))}
-      </div>
-
-      {modo === 'mes' && (
-        <div className={styles.lstMes}>
-          <CalendarButton variant="ghost" type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={15} /></CalendarButton>
-          <span className={styles.lstMesNome}>{ROOM_MES_NOMES[mes - 1]} {ano}</span>
-          <CalendarButton variant="ghost" type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={15} /></CalendarButton>
+    <Janela open onClose={onClose} hideHeader>
+      <div className={styles.qApto}>
+        <header className={styles.qAptoCab}>
+          <b aria-hidden="true">{fmtRoom(room)}</b>
+          <div>
+            <h2>{tr('Apartamento')} {fmtRoom(room)}</h2>
+            <span>{[cat?.nome, quarto?.tipoOcupacao].filter(Boolean).join(' · ')}</span>
+          </div>
+          <StatusQuarto quarto={quarto} />
+          <button type="button" data-fechar="" onClick={onClose} aria-label={tr('Fechar')}><X size={18} aria-hidden="true" /></button>
+        </header>
+        <div className={styles.qAptoAbas} role="tablist">
+          {ABAS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}>{label}</button>
+          ))}
         </div>
-      )}
-
-      {loading ? (
-        <Esqueleto />
-      ) : (
-        <>
-          <p className={styles.lstResumo}>
-            <b>{res.totalElements}</b> {res.totalElements === 1 ? tr('reserva') : tr('reservas')}{' '}
-            {modo === 'mes' ? tr('em {{mes}}', { mes: ROOM_MES_NOMES[mes - 1] }) : modo === 'anteriores' ? tr('anteriores') : tr('próximas')}
-          </p>
-          {res.content.length === 0 ? (
-            <p className={styles.sideVazio}>
-              {modo === 'mes' ? tr('Nenhuma reserva neste mês.') : modo === 'anteriores' ? tr('Nenhuma reserva anterior.') : tr('Nenhuma reserva futura.')}
-            </p>
-          ) : (
-            <div className={[styles.lstLinha, styles.lstLinhaSoItens].join(' ')}>
-              <div className={[styles.lstSecao, styles.lstTomFica].join(' ')}>
-                {res.content.map((r) => (
-                  <div key={r.id} className={styles.lstItem}>
-                    <LinhaReserva r={r} mostrarQuarto={false} onClick={() => onSelectReserva(r)} />
+        <div className={styles.qAptoCorpo} key={aba} role="tabpanel">
+          {aba === 'dados' && (!quarto ? semQuarto : (
+            <>
+              {sv && (
+                <section className={styles.qAptoAgora}>
+                  <span>{tr('Agora no quarto')}</span>
+                  <b>{sv.titularNome || '—'}</b>
+                  <small>{sv.periodo}{sv.hospedes?.length ? ` · ${sv.hospedes.length} ${sv.hospedes.length === 1 ? tr('pessoa') : tr('pessoas')}` : ''}</small>
+                </section>
+              )}
+              <div className={styles.qAptoServicos}>
+                <section data-tema="limpeza" data-ativa={!!quarto.limpeza || undefined}>
+                  <i aria-hidden="true"><Sparkles size={20} /></i>
+                  <div>
+                    <b>{tr('Limpeza')}</b>
+                    <span>{quarto.limpeza ? [tr('Em andamento'), quarto.limpeza.responsavel].filter(Boolean).join(' · ') : tr('Não solicitada')}</span>
                   </div>
+                  {onAcao && (quarto.limpeza
+                    ? <button type="button" className={styles.qBtn} onClick={() => encerrar(() => recepcaoApi.finalizarLimpeza(quarto.limpeza.id), tr('Limpeza finalizada.'))}>{tr('Finalizar limpeza')}</button>
+                    : <button type="button" className={styles.qBtn} onClick={() => onAcao('limpeza')}>{tr('Acionar limpeza')}</button>)}
+                </section>
+                <section data-tema="manutencao" data-ativa={!!quarto.manutencao || undefined}>
+                  <i aria-hidden="true"><Wrench size={20} /></i>
+                  <div>
+                    <b>{tr('Manutenção')}</b>
+                    <span>{quarto.manutencao ? quarto.manutencao.descricao || tr('Em andamento') : tr('Nenhuma aberta')}</span>
+                  </div>
+                  {onAcao && (quarto.manutencao
+                    ? <button type="button" className={styles.qBtn} onClick={() => encerrar(() => recepcaoApi.finalizarManutencao(quarto.manutencao.id), tr('Manutenção finalizada.'))}>{tr('Finalizar manutenção')}</button>
+                    : <button type="button" className={styles.qBtn} onClick={() => onAcao('manutencao')}>{tr('Abrir manutenção')}</button>)}
+                </section>
+              </div>
+              <h3>{tr('Configuração de Camas')}</h3>
+              <ul className={styles.qAptoCamas}>
+                {CAMAS.map(([chave, rotulo, Icone]) => (
+                  <li key={chave} data-zero={!quarto.camas?.[chave] || undefined}>
+                    <Icone size={22} aria-hidden="true" /><b>{quarto.camas?.[chave] || 0}</b><span>{rotulo}</span>
+                  </li>
+                ))}
+              </ul>
+              <dl className={styles.qAptoInfo}>
+                <div><dt>{tr('Categoria')}</dt><dd>{quarto.categoria || '—'}</dd></div>
+                <div><dt>{tr('Tipo de Ocupação')}</dt><dd>{quarto.tipoOcupacao || '—'}</dd></div>
+                {pessoas > 0 && <div><dt>{tr('Capacidade')}</dt><dd>{pessoas} {pessoas === 1 ? tr('pessoa') : tr('pessoas')}</dd></div>}
+                {(quarto.categoriaCheckin || quarto.categoriaCheckout) && <div><dt>{tr('Check-in / Check-out')}</dt><dd>{quarto.categoriaCheckin?.slice(0, 5) || '—'} / {quarto.categoriaCheckout?.slice(0, 5) || '—'}</dd></div>}
+              </dl>
+            </>
+          ))}
+          {aba === 'itens' && (!quarto ? semQuarto : <AbaItens quarto={quarto} onMudou={onMudou} onNotify={onNotify} />)}
+          {aba === 'hospedagens' && (
+            <>
+              <div className={styles.qAptoFiltros} role="group" aria-label={tr('Período')}>
+                {FILTROS.map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={modo === id} onClick={() => changeModo(id)}>{label}</button>
                 ))}
               </div>
-            </div>
+              {modo === 'mes' && (
+                <div className={styles.qAptoMes}>
+                  <button type="button" onClick={() => shiftMonth(-1)} aria-label={tr('Mês anterior')}><ChevronLeft size={18} aria-hidden="true" /></button>
+                  <b>{ROOM_MES_NOMES[mes - 1]} {ano}</b>
+                  <button type="button" onClick={() => shiftMonth(1)} aria-label={tr('Próximo mês')}><ChevronRight size={18} aria-hidden="true" /></button>
+                </div>
+              )}
+              {loading ? <Esqueleto linhas={6} /> : res.content.length === 0 ? (
+                <p className={styles.qAptoVazio}>
+                  {modo === 'mes' ? tr('Nenhuma reserva neste mês.') : modo === 'anteriores' ? tr('Nenhuma reserva anterior.') : tr('Nenhuma reserva futura.')}
+                </p>
+              ) : (
+                <div className={styles.glGrupo}>
+                  {res.content.map((r) => <LbLinhaDia key={r.id} r={r} semQuarto onClick={() => onSelectReserva(r)} />)}
+                </div>
+              )}
+              {res.totalPages > 1 && <Paginacao pagina={page} total={res.totalPages} onIr={setPage} />}
+            </>
           )}
-          {res.totalPages > 1 && <Paginacao pagina={page} total={res.totalPages} onIr={setPage} />}
-        </>
-      )}
+        </div>
+      </div>
     </Janela>
   );
 }

@@ -21,7 +21,7 @@ import { janelaPagamento, janelaDetalhePagamento } from './JanelasPagamento';
 import { janelaDescarte } from './JanelaDescarte';
 import { janelaPreco } from './JanelaPreco';
 
-export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPernoite, onUpdate, onSync, onNotify, categorias, tiposPagamento, roomDescMap = {}, dragValues = null, onApprove, onReject, onAusente, reservas = [], overnight = null, limpeza = null, allowHospedarAnytime = false, groupInfo = null, onVoucherGrupo = null, inline = false, saindo = false, onVoltar = null, carregarDetalhes = false, onAprovarSolicitacao = null, pernoite = null, dialogo = false }) {
+export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onActivate, onMoverPernoite, onUpdate, onSync, onNotify, categorias, tiposPagamento, roomDescMap = {}, dragValues = null, onApprove, onReject, onAusente, reservas = [], overnight = null, limpeza = null, allowHospedarAnytime = false, groupInfo = null, onVoucherGrupo = null, inline = false, saindo = false, onVoltar = null, carregarDetalhes = false, onAprovarSolicitacao = null, pernoite = null, dialogo = false }) {
   const {
     isOvernight, limpezaBtnInfo, editing, setEditing, editQuarto, setEditQuarto, editCheckin,
     editCheckout, setEditCheckout, pendingOps, setPendingOps, editTipo, editActiveTab, setEditActiveTab,
@@ -280,7 +280,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
 
   Object.assign(c, { canCheckin, catNome, checkinTime, checkoutTime, effectiveDetalhes, priceAdj, baseTotal,
     isDiariaAdj, cardTotal, guestList, headChip, diariaAdjValor, pagamentoDeGrupo, pagoIntegral, quitado,
-    temOpcoes, soVoucher, carregandoView });
+    temOpcoes, soVoucher, carregandoView, estadia });
   const resumoFinEl = resumoFinanceiro(c);
 
   const rotuloTitular = reserva.status === 'solicitacao' ? tr('Solicitante') : tr('Titular');

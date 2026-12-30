@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, BedDouble, CalendarClock, Sun, Sparkles, Wrench, Ban } from 'lucide-react';
+import { CheckCircle2, BedDouble, CalendarClock, Sun, Sparkles, Wrench, Ban, X } from 'lucide-react';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
 import { overviewApi, ROOM_STATUS } from '../../../recepcao/shared/overviewApi';
@@ -13,8 +13,6 @@ const SITUACOES = {
   [ROOM_STATUS.MANUTENCAO]: { chave: 'manutencao', rotulo: 'Manutenção', Icone: Wrench },
   [ROOM_STATUS.FORA_DE_SERVICO]: { chave: 'fora', rotulo: 'Fora de serviço', Icone: Ban },
 };
-
-export const rotuloSituacao = (status) => tr(SITUACOES[status]?.rotulo ?? status);
 
 const situacaoDe = (q) => (q.status === ROOM_STATUS.OCUPADO && q.servico?.tipo === 'dayuse' ? 'Day Use' : q.status);
 
@@ -51,6 +49,7 @@ export function ResumoStatus({ mapa, erro, onRecarregar, ativo, onFiltrar }) {
         return (n > 0 || ativo === status) && (
           <button key={chave} type="button" data-situacao={chave} aria-pressed={ativo === status} onClick={() => onFiltrar(status)}>
             <Icone size={14} aria-hidden="true" /><b>{n}</b> {tr(rotulo)}
+            {ativo === status && <X size={14} aria-hidden="true" />}
           </button>
         );
       })}
@@ -63,9 +62,13 @@ export function StatusQuarto({ quarto }) {
   if (!situacao) return null;
   const { chave, rotulo, Icone } = situacao;
   return (
-    <span className={styles.qStatusChip} data-situacao={chave}>
-      <Icone size={13} aria-hidden="true" />{tr(rotulo)}
-      {quarto.limpeza && chave !== 'limpeza' && <Sparkles size={13} role="img" aria-label={tr('Limpeza')} />}
+    <span className={styles.qStatusPar}>
+      <span className={styles.qStatusChip} data-situacao={chave}>
+        <Icone size={13} aria-hidden="true" />{tr(rotulo)}
+      </span>
+      {quarto.limpeza && chave !== 'limpeza' && (
+        <span className={styles.qStatusExtra} role="img" aria-label={tr('Limpeza')}><Sparkles size={14} aria-hidden="true" /></span>
+      )}
     </span>
   );
 }
