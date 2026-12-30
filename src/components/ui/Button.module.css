@@ -99,3 +99,23 @@
 
 .btn { transition: translate 0.35s cubic-bezier(0.3, 1.7, 0.4, 1), scale 0.35s cubic-bezier(0.3, 1.7, 0.4, 1), filter 0.2s; }
 @media (hover: hover) { .btn:hover:not(:disabled) { translate: 0 -2px; scale: 1.045; filter: brightness(1.08) saturate(1.2); } }
+
+:root:not([data-theme="dark"]) .tom:focus-visible { outline: 2px solid var(--btn-ring) !important; outline-offset: 2px !important; }
+:root:not([data-theme="dark"]) .tom:disabled { opacity: 0.5 !important; cursor: not-allowed !important; }
+
+:root:not([data-theme="dark"]) .tomPrimary.tomPrimary.tomPrimary { background: var(--btn-sheen), var(--btn-primary) !important; border-color: transparent !important; color: var(--btn-primary-foreground) !important; }
+:root:not([data-theme="dark"]) .tomPrimary.tomPrimary.tomPrimary:hover:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-primary) 90%, var(--btn-foreground)) !important; }
+:root:not([data-theme="dark"]) .tomPrimary.tomPrimary.tomPrimary:active:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-primary) 80%, var(--btn-foreground)) !important; }
+
+:root:not([data-theme="dark"]) .tomSecondary.tomSecondary.tomSecondary { background: var(--btn-sheen), var(--btn-secondary) !important; border-color: transparent !important; color: var(--btn-secondary-foreground) !important; }
+:root:not([data-theme="dark"]) .tomSecondary.tomSecondary.tomSecondary:hover:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-secondary) 90%, var(--btn-foreground)) !important; }
+:root:not([data-theme="dark"]) .tomSecondary.tomSecondary.tomSecondary:active:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-secondary) 85%, var(--btn-foreground)) !important; }
+
+:root:not([data-theme="dark"]) .tomOutline.tomOutline.tomOutline { background: var(--btn-sheen), var(--btn-background) !important; border: 1px solid var(--btn-border) !important; color: var(--btn-foreground) !important; }
+:root:not([data-theme="dark"]) .tomGhost.tomGhost.tomGhost { color: var(--btn-foreground) !important; }
+:root:not([data-theme="dark"]) .tomOutline.tomOutline.tomOutline:hover:not(:disabled),
+:root:not([data-theme="dark"]) .tomGhost.tomGhost.tomGhost:hover:not(:disabled) { background: var(--btn-sheen), var(--btn-accent) !important; color: var(--btn-accent-foreground) !important; }
+
+:root:not([data-theme="dark"]) .tomDestructive.tomDestructive.tomDestructive { background: var(--btn-sheen), var(--btn-destructive) !important; border-color: transparent !important; color: var(--btn-destructive-foreground) !important; }
+:root:not([data-theme="dark"]) .tomDestructive.tomDestructive.tomDestructive:hover:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-destructive) 90%, var(--btn-foreground)) !important; }
+:root:not([data-theme="dark"]) .tomDestructive.tomDestructive.tomDestructive:active:not(:disabled) { background: var(--btn-sheen), color-mix(in srgb, var(--btn-destructive) 80%, var(--btn-foreground)) !important; }

@@ -1,0 +1,15 @@
+:root {
+  --btn-background: rgb(244 249 247 / 0.72);
+  --btn-foreground: #101414;
+  --btn-primary: #0066d6;
+  --btn-primary-foreground: #ffffff;
+  --btn-secondary: rgb(31 111 92 / 0.16);
+  --btn-secondary-foreground: #14493c;
+  --btn-accent: rgb(0 122 255 / 0.14);
+  --btn-accent-foreground: #101414;
+  --btn-destructive: #a32c2c;
+  --btn-destructive-foreground: #ffffff;
+  --btn-border: rgb(40 60 66 / 0.16);
+  --btn-ring: #007aff;
+  --btn-sheen: linear-gradient(145deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.04) 40%, rgb(255 255 255 / 0) 66%, rgb(255 255 255 / 0.18));
+}
