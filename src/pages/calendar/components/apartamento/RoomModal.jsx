@@ -9,6 +9,7 @@ import { ROOM_MES_NOMES } from '../../constants/calendarConstants';
 import { Esqueleto } from '../../shared/comum';
 import { JanelaCtx, LinhaReserva, Janela } from '../../shared/janelas/janelas';
 import { LbTopo, LbLinhaDia, Paginacao, TopoDiscreto } from '../listas/listas';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
   const _hoje = new Date();
@@ -58,9 +59,9 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
         </div>
         {modo === 'mes' && (
           <div className={styles.glMes}>
-            <button type="button" onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={18} /></button>
+            <CalendarButton variant="ghost" type="button" onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={18} /></CalendarButton>
             <b>{ROOM_MES_NOMES[mes - 1]} {ano}</b>
-            <button type="button" onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={18} /></button>
+            <CalendarButton variant="ghost" type="button" onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={18} /></CalendarButton>
           </div>
         )}
         <div className={styles.glRola}>
@@ -87,19 +88,19 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva }) {
       {naEsquerda && <TopoDiscreto titulo={<>{tr('Apartamento')} {fmtRoom(room)}</>} sub={cat?.nome} onClose={onClose} />}
       <div className={styles.lstSeg} role="tablist">
         {FILTROS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={modo === id}
+          <CalendarButton variant={modo === id ? 'secondary' : 'ghost'} aria-pressed={modo === id} key={id} type="button" role="tab" aria-selected={modo === id}
             className={[styles.lstSegBtn, modo === id ? styles.lstSegBtnOn : ''].join(' ')}
             onClick={() => changeModo(id)}>
             {label}
-          </button>
+          </CalendarButton>
         ))}
       </div>
 
       {modo === 'mes' && (
         <div className={styles.lstMes}>
-          <button type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={15} /></button>
+          <CalendarButton variant="ghost" type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(-1)} title={tr('Mês anterior')} aria-label={tr('Mês anterior')}><ChevronLeft size={15} /></CalendarButton>
           <span className={styles.lstMesNome}>{ROOM_MES_NOMES[mes - 1]} {ano}</span>
-          <button type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={15} /></button>
+          <CalendarButton variant="ghost" type="button" className={styles.lstMesBtn} onClick={() => shiftMonth(1)} title={tr('Próximo mês')} aria-label={tr('Próximo mês')}><ChevronRight size={15} /></CalendarButton>
         </div>
       )}
 

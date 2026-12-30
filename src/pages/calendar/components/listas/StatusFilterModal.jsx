@@ -9,13 +9,14 @@ import { STATUS_FILTER_OPTIONS, STATUS_PAGE_SIZE } from '../../constants/calenda
 import { Esqueleto } from '../../shared/comum';
 import { JanelaCtx, LinhaReserva, Janela } from '../../shared/janelas/janelas';
 import { LbTopo, LbLinhaDia, Paginacao, TopoDiscreto } from './listas';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 export function BuscaFechar({ onLimpar }) {
   return (
-    <button type="button" className="busca-x" aria-label={tr('Fechar busca')}
+    <CalendarButton variant="ghost" type="button" className="busca-x" aria-label={tr('Fechar busca')}
       onMouseDown={(e) => e.preventDefault()} onClick={() => { onLimpar(); document.activeElement?.blur(); }}>
       <X size={16} />
-    </button>
+    </CalendarButton>
   );
 }
 

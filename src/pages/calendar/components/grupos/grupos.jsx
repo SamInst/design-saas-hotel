@@ -19,6 +19,7 @@ import { JanelaCtx, JanelaDirCtx, RodapeOpcoes, Janela } from '../../shared/jane
 import { PagamentoCardGl, PagamentoGl } from '../../shared/pagamento';
 import { LbTopo } from '../listas/listas';
 import { BuscaFechar } from '../listas/StatusFilterModal';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Grupos Modal ─────────────────────────────────────────────────────────────
 /** Conteúdo de um grupo — reservas, totais e ações. Abre por cima da listagem,
@@ -66,9 +67,9 @@ export function DetalhePagamento({ p, onVoltar }) {
   return (
     <div className={styles.dlPainel}>
       <header className={styles.dlHead}>
-        <button type="button" className={styles.dlVoltar} onClick={onVoltar} title={tr('Voltar')} aria-label={tr('Voltar')}>
+        <CalendarButton variant="outline" type="button" className={styles.dlVoltar} onClick={onVoltar} title={tr('Voltar')} aria-label={tr('Voltar')}>
           <ChevronLeft size={17} />
-        </button>
+        </CalendarButton>
         <span className={styles.dlTit}>{tr('Detalhes do lançamento')}</span>
       </header>
       <div className={styles.dlCorpo}>
@@ -93,9 +94,9 @@ export function DetalhePagamento({ p, onVoltar }) {
           {linha(tr('Forma'), pag?.tipo_pagamento?.descricao ?? p.formaPagamento)}
           {linha(tr('Pagador'), pag?.nome_pagador ?? p.nomePagador)}
           {path && linha(tr('Comprovante'), (
-            <button type="button" className={styles.pagArquivoLink} onClick={() => arquivoApi.abrir(path)}>
+            <CalendarButton variant="secondary" type="button" className={styles.pagArquivoLink} onClick={() => arquivoApi.abrir(path)}>
               <FileText size={13} /> {tr('Ver comprovante')}
-            </button>
+            </CalendarButton>
           ))}
           {linha('UUID', pag?.uuid ?? p.uuid, true)}
         </div>
@@ -347,10 +348,10 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
     ];
     const rodape = perAberto ? (
       <div className={styles.bkRodape}>
-        <button type="button" className={styles.bkBtn} onClick={() => setPerAberto(false)}>{tr('Cancelar')}</button>
-        <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
+        <CalendarButton variant="outline" type="button" className={styles.bkBtn} onClick={() => setPerAberto(false)}>{tr('Cancelar')}</CalendarButton>
+        <CalendarButton variant="primary" aria-busy={perSalvando || perInvalido || perMudadas.length === 0} type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
           {perSalvando ? tr('Salvando…') : tr('Salvar período')}
-        </button>
+        </CalendarButton>
       </div>
     ) : (
       <div className={styles.bkRodape}>
@@ -406,7 +407,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
       <div className={[styles.bkFolha, styles.bkFolhaGrupo].join(' ')} role="dialog">
         <BalaoTopo />
         <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
-          {perAberto && <button type="button" className={styles.bkRedondoP} onClick={() => setPerAberto(false)} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
+          {perAberto && <CalendarButton variant="ghost" type="button" className={styles.bkRedondoP} onClick={() => setPerAberto(false)} aria-label={tr('Voltar')}><ChevronLeft size={16} /></CalendarButton>}
           <div>
             {perAberto ? <h2>{tr('Alterar período')}</h2> : (
               <div className={styles.bkAbas} role="group" aria-label={tr('Seções do grupo')}>
@@ -416,7 +417,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
               </div>
             )}
           </div>
-          <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></button>
+          <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>
         </header>
         <div className={styles.bkMiolo}>
           <div className={styles.bkConteudo}>
@@ -428,9 +429,9 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     ...(blocosAtuais.length > 1 ? [['periodo', tr('Por período')]] : []),
                     ['reserva', tr('Por reserva')],
                   ].map(([m, rot]) => (
-                    <button key={m} type="button" role="tab" aria-selected={perModo === m}
+                    <CalendarButton variant={perModo === m ? 'secondary' : 'ghost'} aria-pressed={perModo === m} key={m} type="button" role="tab" aria-selected={perModo === m}
                       className={[styles.gpModo, perModo === m ? styles.gpModoAtivo : ''].join(' ')}
-                      onClick={() => setPerModo(m)}>{rot}</button>
+                      onClick={() => setPerModo(m)}>{rot}</CalendarButton>
                   ))}
                 </div>
 
@@ -466,10 +467,10 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                 ))}
 
                 {blocosAtuais.length > 1 && (
-                  <button type="button" className={styles.gpAddPer}
+                  <CalendarButton variant="secondary" type="button" className={styles.gpAddPer}
                     onClick={() => { setPerAberto(false); onNovaReservaGrupo(gid, null); }}>
                     <Plus size={15} /> {tr('Adicionar período')}
-                  </button>
+                  </CalendarButton>
                 )}
 
                 {perMudadas.length > 0 && !perInvalido && (
@@ -496,8 +497,8 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                         onKeyDown={(e) => { if (e.key === 'Enter') salvarNome(); if (e.key === 'Escape') setNomeEdit(null); }} />
                     </div>
                     <div className={styles.bkPagRodape}>
-                      <button type="button" className={styles.bkPagMais} onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</button>
-                      <button type="button" className={styles.bkPagMais} onClick={salvarNome}>{tr('Salvar')}</button>
+                      <CalendarButton variant="outline" type="button" className={styles.bkPagMais} onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</CalendarButton>
+                      <CalendarButton variant="primary" type="button" className={styles.bkPagMais} onClick={salvarNome}>{tr('Salvar')}</CalendarButton>
                     </div>
                   </div>
                 )}
@@ -552,7 +553,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                   ) : (<>
                     {todosPags.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setPagVer} recolhivel={todosPags.length > 1} />)}
                     {todosPags.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
-                    <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagAberto(true)}>{tr('Registrar pagamento')}</button></div>
+                    <div className={styles.bkAcao}><CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagAberto(true)}>{tr('Registrar pagamento')}</CalendarButton></div>
                   </>)}
                 </>)}
               </div>
@@ -569,7 +570,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
     <>
       <Janela open onClose={onClose} size="lg" hideHeader
         title={<><Users size={15} /> {titulo}<span className={styles.janelaChip}>{qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''}</span></>}
-        footer={naDireita ? null : <div className={styles.footerRight}><Button variant="secondary" onClick={onClose}>{tr('← Voltar')}</Button></div>}
+        footer={naDireita ? null : <div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onClose}>{tr('← Voltar')}</CalendarButton></div>}
       >
         <div className={styles.rcCard} style={{ marginBottom: 14 }}>
           {!naDireita && <div className={styles.rcHead}>
@@ -580,26 +581,26 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
               </div>
               <span className={styles.rcHeadMeta}>{tr('Grupo #')}{gid}</span>
             </div>
-            <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
+            <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
               <X size={17} />
-            </button>
+            </CalendarButton>
           </div>}
 
           <div className={styles.rcActions}>
-            <button type="button" className={[styles.rcBtn, styles.rcBtnPay].join(' ')}
+            <CalendarButton variant="primary" type="button" className={[styles.rcBtn, styles.rcBtnPay].join(' ')}
               onClick={() => setPagAberto(true)}>
               <DollarSign size={14} /> {tr('Pagamento')}
-            </button>
-            <button type="button" className={styles.rcBtn}
+            </CalendarButton>
+            <CalendarButton variant="secondary" type="button" className={styles.rcBtn}
               title={periodoUnico ? tr('Já abre em {{v0}} → {{v1}}', { v0: fmtDateBR(periodoUnico.dataInicio), v1: fmtDateBR(periodoUnico.dataFim) }) : undefined}
               onClick={() => onNovaReservaGrupo(gid, periodoUnico)}>
               <Plus size={14} /> {tr('Nova reserva')}
-            </button>
-            <button type="button" className={styles.rcBtn}
+            </CalendarButton>
+            <CalendarButton variant="secondary" type="button" className={styles.rcBtn}
               title={tr('Renomear o responsável do grupo')}
               onClick={() => setNomeEdit(grupo.descricao ?? '')}>
               <Pencil size={14} /> {tr('Responsável')}
-            </button>
+            </CalendarButton>
           </div>
 
           <div className={styles.rcSection}>
@@ -684,8 +685,8 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
         title={tr('Responsável do grupo')}
         footer={
           <div className={styles.footerRight}>
-            <Button variant="secondary" onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</Button>
-            <Button variant="primary" onClick={salvarNome}>{tr('Salvar')}</Button>
+            <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={() => setNomeEdit(null)}>{tr('Cancelar')}</CalendarButton>
+            <CalendarButton as={Button} variant="primary" baseVariant="primary" onClick={salvarNome}>{tr('Salvar')}</CalendarButton>
           </div>
         }
       >
@@ -817,7 +818,7 @@ export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReser
     <>
       <Janela open onClose={onClose} size="lg" hideHeader
         title={naDireita ? null : <><Users size={15} /> {tr('Reservas em grupo')}{!loading && grupos.length > 0 && <span className={styles.janelaChip}>{grupos.length} {tr('em aberto')}</span>}</>}
-        footer={naDireita ? null : <div className={styles.footerRight}><Button variant="secondary" onClick={onClose}>{tr('Fechar')}</Button></div>}
+        footer={naDireita ? null : <div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onClose}>{tr('Fechar')}</CalendarButton></div>}
       >
         {naDireita && (
           <LbTopo titulo={tr('Reservas em grupo')}
@@ -833,9 +834,9 @@ export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReser
                 )}
               </div>
             </div>
-            <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
+            <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
               <X size={17} />
-            </button>
+            </CalendarButton>
           </div>
         </div>}
 

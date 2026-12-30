@@ -16,6 +16,7 @@ import { useCreateModal } from './useCreateModal';
 import { TabelaPagamentosCriar, HospedesResumo, SazAntes, linhasMenores, LinhasDiariasGl, TipoHospedagemSelect, Dica } from '../comum';
 import { GavetaLado, JanelaGaveta } from '../janelas/janelas';
 import { AptosMulti, SemCadastroHospedesPicker, RoomHospedesPicker } from '../pickers/pickers';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Create Reservation Modal ─────────────────────────────────────────────────
 export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvailable, reservas, onClose, onSave, onNotify, categorias, tiposPagamento, roomDescMap = {}, forceOrcamento = false, forceSolicitacao = false, forcePernoite = false, initialGrupo = null, confirmar = null, initialSelecoes = null, onKind = null }) {
@@ -133,7 +134,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           </span>
         )}
         {hospEmpresa && empresaHosp && (
-          <button type="button" className={styles.rcCloseBtn} aria-label={tr('Remover empresa')} onClick={() => setEmpresaHosp(null)}><X size={16} /></button>
+          <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} aria-label={tr('Remover empresa')} onClick={() => setEmpresaHosp(null)}><X size={16} /></CalendarButton>
         )}
         {hospEmpresa && (empresaLoad || empresaSel) && <Loader2 size={16} className={styles.spin} aria-label={tr('Carregando')} />}
       </div>
@@ -242,14 +243,14 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                 <div className={styles.nrRotulo}>
                   <span>{tr('Ações')}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <button type="button" className={styles.nrLixo} style={{ color: 'inherit' }} aria-label={tr('Editar pagamento')} title={tr('Editar pagamento')}
+                    <CalendarButton variant="ghost" type="button" className={styles.nrLixo} style={{ color: 'inherit' }} aria-label={tr('Editar pagamento')} title={tr('Editar pagamento')}
                       onClick={() => editarPag(pg)}>
                       <Pencil size={16} />
-                    </button>
-                    <button type="button" className={styles.nrLixo} aria-label={tr('Remover pagamento')} title={tr('Remover pagamento')}
+                    </CalendarButton>
+                    <CalendarButton variant="ghost" type="button" className={styles.nrLixo} aria-label={tr('Remover pagamento')} title={tr('Remover pagamento')}
                       onClick={() => remover(pg)}>
                       <Trash2 size={16} />
-                    </button>
+                    </CalendarButton>
                   </span>
                 </div>
               </div>
@@ -304,7 +305,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={pgValor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setPgValor(maskBRL(e.target.value) || maskBRL('0'))} />
                 </div>
                 <div className={styles.glAcaoLinha}>
-                  <button type="button" className={styles.glAplicar} disabled={!ok}
+                  <CalendarButton variant="primary" type="button" className={styles.glAplicar} disabled={!ok}
                     data-faltam={ok ? undefined : [!pgTipo && tr('Escolha o tipo de pagamento'), !pgNome.trim() && tr('Informe o nome do pagador'), v <= 0 && tr('Informe um valor maior que zero'), v > pend + 0.005 && tr('O valor não pode passar do pendente')].filter(Boolean).map((x) => `• ${x}`).join('\n')}
                     onClick={() => {
                       const entry = {
@@ -318,17 +319,17 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       setPgValor(maskBRL('0')); setPgTipo(''); setPgDescSel(''); setPgDesc(''); setPgLocalSel(''); setPgLocal('');
                     }}>
                     {tr('Confirmar')}
-                  </button>
+                  </CalendarButton>
                 </div>
               </div>
             </div>
           );
         })() : (
-          <button type="button" className={styles.glAdd} disabled={!pronto || pend < 0.005}
+          <CalendarButton variant="secondary" type="button" className={styles.glAdd} disabled={!pronto || pend < 0.005}
             data-faltam={!pronto ? tr('Aguarde o cálculo dos valores') : pend < 0.005 ? tr('Não há valor pendente') : undefined}
             onClick={() => { setNovoPag(chave); setPgNome(nomePadrao); }}>
             <Plus size={16} strokeWidth={2.5} /> {tr('Adicionar pagamento')}
-          </button>
+          </CalendarButton>
         )}
 
       </>
@@ -448,9 +449,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
           <div className={styles.finPendGrande}><span>{tr('Pendente')}</span><b>{fmtBRL(pend)}</b></div>
         )}
         <div className={styles.finAcaoRodape}>
-          <button type="button" className={styles.rvSecBtn} disabled={calcLoading} onClick={onPagar}>
+          <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn} disabled={calcLoading} onClick={onPagar}>
             {tr('+ Adicionar pagamento')}
-          </button>
+          </CalendarButton>
         </div>
       </aside>
     );
@@ -695,7 +696,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
       </span>}
       footer={
         <div className={styles.nrRodape}>
-          {step > (quartoFixo ? 2 : 1) && <button type="button" className={styles.nrVoltar} onClick={() => { setStep((s) => s - 1); if (step === (PAGS_STEP || PAG_STEP || SUMMARY_STEP)) { setPrecosCalc({}); setObsOpen({}); setPriceAdj({}); setAdjModalKey(null); } }}>{tr('Voltar')}</button>}
+          {step > (quartoFixo ? 2 : 1) && <CalendarButton variant="outline" type="button" className={styles.nrVoltar} onClick={() => { setStep((s) => s - 1); if (step === (PAGS_STEP || PAG_STEP || SUMMARY_STEP)) { setPrecosCalc({}); setObsOpen({}); setPriceAdj({}); setAdjModalKey(null); } }}>{tr('Voltar')}</CalendarButton>}
           {curId === 'hospedes' && tipo === 'grupo' && aptosFaltando > 0 && (
             <span className={styles.nrFaltam}>{aptosFaltando === 1 ? tr('Falta 1 apartamento') : tr('Faltam {{n}} apartamentos', { n: aptosFaltando })}</span>
           )}
@@ -703,16 +704,16 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
             <span className={styles.nrFaltam}>{mpAptosFaltando === 1 ? tr('Falta 1 apartamento') : tr('Faltam {{n}} apartamentos', { n: mpAptosFaltando })}</span>
           )}
           {step < STEPS.length ? (
-            <button type="button" className={styles.nrContinuar} disabled={!podeAvancar} data-faltam={faltam.length ? faltam.map((x) => `• ${x}`).join('\n') : undefined}
+            <CalendarButton variant="primary" type="button" className={styles.nrContinuar} disabled={!podeAvancar} data-faltam={faltam.length ? faltam.map((x) => `• ${x}`).join('\n') : undefined}
               onClick={step === (PAGS_STEP || PAG_STEP || SUMMARY_STEP) - 1 ? handleGoToResumo : () => setStep((s) => s + 1)}>
               {tr('Continuar')}
-            </button>
+            </CalendarButton>
           ) : (
-            <button type="button" className={styles.nrContinuar} disabled={saving || calcLoading || !canNext2 || faltaResponsavel} data-faltam={faltamFinal.length ? faltamFinal.map((x) => `• ${x}`).join('\n') : undefined}
+            <CalendarButton variant="primary" type="button" className={styles.nrContinuar} disabled={saving || calcLoading || !canNext2 || faltaResponsavel} data-faltam={faltamFinal.length ? faltamFinal.map((x) => `• ${x}`).join('\n') : undefined}
               title={faltaResponsavel ? tr('Informe o responsável pelo grupo') : undefined} onClick={handleSave}>
               {saving && <Loader2 size={13} className={styles.spin} />}
               {forcePernoite ? tr('Criar pernoite') : isSolicitacao ? tr('Criar solicitação') : forceOrcamento ? tr('Gerar orçamento') : tr('Criar reserva')}
-            </button>
+            </CalendarButton>
           )}
         </div>
       }
@@ -901,9 +902,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   <div className={styles.nrRotulo}>
                     <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
                     <div className={styles.glStep}>
-                      <button type="button" disabled={idadesCriancas.length === 0} onClick={() => setIdadesCriancas((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</button>
+                      <CalendarButton variant="ghost" type="button" disabled={idadesCriancas.length === 0} onClick={() => setIdadesCriancas((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</CalendarButton>
                       <b>{idadesCriancas.length}</b>
-                      <button type="button" disabled={idadesCriancas.length >= 20} onClick={() => setIdadesCriancas((l) => [...l, 0])} aria-label={tr('Aumentar')}>+</button>
+                      <CalendarButton variant="ghost" type="button" disabled={idadesCriancas.length >= 20} onClick={() => setIdadesCriancas((l) => [...l, 0])} aria-label={tr('Aumentar')}>+</CalendarButton>
                     </div>
                   </div>
                   {idadesCriancas.map((idade, i) => (
@@ -985,7 +986,7 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       {empresaHosp ? (
                         <>
                           <b>{empresaHosp.nome}</b>
-                          <button type="button" className={styles.rcCloseBtn} aria-label={tr('Remover empresa')} onClick={() => setEmpresaHosp(null)}><X size={16} /></button>
+                          <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} aria-label={tr('Remover empresa')} onClick={() => setEmpresaHosp(null)}><X size={16} /></CalendarButton>
                         </>
                       ) : (
                         <input className={[styles.glCampo, styles.glCampoCheio].join(' ')} aria-label={tr('Empresa')} placeholder={tr('Buscar empresa pela razão social ou CNPJ')} value={empresaBusca} onChange={(e) => setEmpresaBusca(e.target.value)} />
@@ -1098,10 +1099,10 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                       <span className={styles.nrSubTxt}>
                         <b>{tr('Apt.')} {fmtRoom(parseInt(q))}</b>
                       </span>
-                      <button type="button" className={styles.nrSubVoltar} disabled={idx === 0}
-                        onClick={() => setHospIdx(idx - 1)} aria-label={tr('Apartamento anterior')}><ChevronLeft size={14} strokeWidth={2.5} /></button>
-                      <button type="button" className={styles.nrSubProx} disabled={idx >= quartos.length - 1}
-                        onClick={() => setHospIdx(idx + 1)}>{tr('Próximo quarto')}<ChevronRight size={14} strokeWidth={2.5} /></button>
+                      <CalendarButton variant="ghost" type="button" className={styles.nrSubVoltar} disabled={idx === 0}
+                        onClick={() => setHospIdx(idx - 1)} aria-label={tr('Apartamento anterior')}><ChevronLeft size={14} strokeWidth={2.5} /></CalendarButton>
+                      <CalendarButton variant="secondary" type="button" className={styles.nrSubProx} disabled={idx >= quartos.length - 1}
+                        onClick={() => setHospIdx(idx + 1)}>{tr('Próximo quarto')}<ChevronRight size={14} strokeWidth={2.5} /></CalendarButton>
                     </div>
                     <div className={styles.nrBarra} role="img" aria-label={tr('Apartamento {{a}} de {{b}}', { a: idx + 1, b: quartos.length })}>
                       {quartos.map((_, i) => <span key={i} className={i <= idx ? styles.nrBarraOn : ''} />)}
@@ -1166,11 +1167,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                         </div>
                         </div>
                         {i >= 2 && (
-                          <button type="button" className={[styles.mpPerLixo, styles.nrLixo].join(' ')}
+                          <CalendarButton variant="ghost" type="button" className={[styles.mpPerLixo, styles.nrLixo].join(' ')}
                             onClick={() => setPeriodos((ps) => ps.filter((_, j) => j !== i))}
                             title={tr('Remover período')} aria-label={tr('Remover período {{n}}', { n: i + 1 })}>
                             <Trash2 size={16} />
-                          </button>
+                          </CalendarButton>
                         )}
                       </div>
                       {periodoRepetido(i) >= 0 ? (
@@ -1180,9 +1181,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                   );
                 })}
               </div>
-              <button type="button" className={styles.glAdd} style={{ width: "auto", padding: "0 18px", alignSelf: "flex-end", marginLeft: "auto" }} onClick={() => setPeriodos((ps) => [...ps, novoPeriodo()])}>
+              <CalendarButton variant="secondary" type="button" className={styles.glAdd} style={{ width: "auto", padding: "0 18px", alignSelf: "flex-end", marginLeft: "auto" }} onClick={() => setPeriodos((ps) => [...ps, novoPeriodo()])}>
                 <Plus size={15} /> {tr('Adicionar período')}
-              </button>
+              </CalendarButton>
             </>
           )}
 
@@ -1706,9 +1707,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                     {isOrcamento ? tr('Orçamento') : isSolicitacao ? tr('Solicitação') : tr('Resumo financeiro')}
                   </h4>
                   {comPag && totalAptos <= 1 && (
-                    <button type="button" className={[styles.rvSecBtn, styles.finCabSec].join(' ')} disabled={calcLoading} onClick={() => setShowPagModal(true)}>
+                    <CalendarButton variant="secondary" type="button" className={[styles.rvSecBtn, styles.finCabSec].join(' ')} disabled={calcLoading} onClick={() => setShowPagModal(true)}>
                       {tr('+ Registrar pagamento')}
-                    </button>
+                    </CalendarButton>
                   )}
                 </div>
 
@@ -1721,9 +1722,9 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                         value={grupoResponsavel}
                         onChange={(e) => setGrupoResponsavel(e.target.value.toUpperCase())} />
                     </FormField>
-                    <button type="button" className={styles.rvSecBtn} disabled={calcLoading} onClick={() => setShowPagModal(true)}>
+                    <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn} disabled={calcLoading} onClick={() => setShowPagModal(true)}>
                       {tr('+ Registrar pagamento')}
-                    </button>
+                    </CalendarButton>
                   </div>
                 )}
 
@@ -1882,11 +1883,11 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                           {/* Ações só aparecem com o apartamento expandido */}
                           {aberto && (
                             <div className={styles.rcHeadActions}>
-                              <button type="button" className={styles.rvSecBtn}
+                              <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn}
                                 disabled={!rCalc}
                                 onClick={() => setAdjModalKey(rKey)}>
                                 {priceAdj[rKey] ? tr('Desconto aplicado') : tr('+ Desconto')}
-                              </button>
+                              </CalendarButton>
                             </div>
                           )}
                         </div>
@@ -1964,10 +1965,10 @@ export function CreateModal({ initialRoom, initialStart, initialEnd, initialAvai
                           </div>
                         ) : (
                           <div className={styles.rcObsToggleLinha}>
-                            <button type="button" className={styles.rvSecBtn}
+                            <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn}
                               onClick={() => setObsOpen((prev) => ({ ...prev, [rKey]: true }))}>
                               {tr('+ Adicionar observação')}
-                            </button>
+                            </CalendarButton>
                           </div>
                         )}
                         </>)}

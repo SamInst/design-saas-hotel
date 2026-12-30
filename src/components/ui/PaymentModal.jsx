@@ -7,6 +7,7 @@ import { Input, Select, FormField } from './Input';
 import { Cartao, Grade, Campo, Marcar, Linha, Botao, Redondo } from './Vidro';
 import styles from './PaymentModal.module.css';
 import { tr } from '../../i18n';
+import { CalendarButton } from './CalendarButton';
 
 // ── Money helpers (same pattern as InventoryManagement) ──────
 const maskBRL = (v) => {
@@ -57,21 +58,21 @@ function DiscountModal({ open, onClose, onConfirm, valorBase = 0 }) {
     <Modal open={open} onClose={onClose} title={tr('Aplicar Desconto')}
       footer={
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button onClick={onClose} style={{ flex: 1 }}>{tr('Cancelar')}</Button>
-          <Button variant="primary" onClick={handleConfirm} style={{ flex: 1 }}>{tr('Aplicar')}</Button>
+          <CalendarButton as={Button} variant="outline" onClick={onClose} style={{ flex: 1 }}>{tr('Cancelar')}</CalendarButton>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" onClick={handleConfirm} style={{ flex: 1 }}>{tr('Aplicar')}</CalendarButton>
         </div>
       }>
       <div className={styles.tipoRow}>
-        <button
+        <CalendarButton variant={tipo === 'porcentagem' ? 'secondary' : 'ghost'} aria-pressed={tipo === 'porcentagem'}
           className={[styles.tipoBtn, tipo === 'porcentagem' ? styles.tipoBtnActive : ''].join(' ')}
           onClick={() => setTipo('porcentagem')}>
           <Percent size={13} /> {tr('Porcentagem')}
-        </button>
-        <button
+        </CalendarButton>
+        <CalendarButton variant={tipo === 'fixo' ? 'secondary' : 'ghost'} aria-pressed={tipo === 'fixo'}
           className={[styles.tipoBtn, tipo === 'fixo' ? styles.tipoBtnActive : ''].join(' ')}
           onClick={() => setTipo('fixo')}>
           <DollarSign size={13} /> {tr('Valor Fixo')}
-        </button>
+        </CalendarButton>
       </div>
 
       {tipo === 'porcentagem' ? (
@@ -324,12 +325,12 @@ export function PaymentModal({
 
   const footer = (
     <div style={{ display: 'flex', gap: 8 }}>
-      <Button onClick={onClose} style={{ flex: 1 }}>{tr('Cancelar')}</Button>
-      <Button variant="primary" onClick={handleConfirm}
+      <CalendarButton as={Button} variant="outline" onClick={onClose} style={{ flex: 1 }}>{tr('Cancelar')}</CalendarButton>
+      <CalendarButton as={Button} variant="primary" aria-busy={localSubmitting || isSubmitting || !canConfirm} baseVariant="primary" onClick={handleConfirm}
         disabled={localSubmitting || isSubmitting || !canConfirm}
         style={{ flex: 1 }}>
         {(localSubmitting || isSubmitting) ? <><Loader2 size={13} className={styles.spin} /> {tr('Salvando...')}</> : tr('Confirmar')}
-      </Button>
+      </CalendarButton>
     </div>
   );
 
@@ -341,14 +342,14 @@ export function PaymentModal({
           <span className={styles.arquivoNome}>
             {arquivoAtual.split(/[\\/]/).pop()}
           </span>
-          <button className={styles.arquivoBtn} title={tr('Ver')}
+          <CalendarButton variant="ghost" className={styles.arquivoBtn} title={tr('Ver')}
             onClick={() => arquivoApi.abrir(arquivoAtual)}>
             <Eye size={13} />
-          </button>
-          <button className={styles.arquivoBtnRemove} title={tr('Remover')}
+          </CalendarButton>
+          <CalendarButton variant="ghost" className={styles.arquivoBtnRemove} title={tr('Remover')}
             onClick={() => setArquivoRemov(true)}>
             <Trash2 size={13} />
-          </button>
+          </CalendarButton>
         </div>
       )}
 
@@ -356,10 +357,10 @@ export function PaymentModal({
       {arquivo && (
         <div className={styles.arquivoAtual}>
           <span className={styles.arquivoNome}>{arquivo.name}</span>
-          <button className={styles.arquivoBtnRemove} title={tr('Cancelar')}
+          <CalendarButton variant="ghost" className={styles.arquivoBtnRemove} title={tr('Cancelar')}
             onClick={() => { setArquivo(null); }}>
             <X size={13} />
-          </button>
+          </CalendarButton>
         </div>
       )}
 
@@ -653,14 +654,14 @@ export function PaymentModal({
                 : fmtBRL(desconto.valor ?? 0)}
               &nbsp;→&nbsp;<b>{fmtBRL(valorFinal)}</b>
             </span>
-            <button className={styles.removeDesconto} onClick={() => setDesconto(null)}>
+            <CalendarButton variant="ghost" aria-label={tr('Remover')} className={styles.removeDesconto} onClick={() => setDesconto(null)}>
               <X size={12} />
-            </button>
+            </CalendarButton>
           </div>
         ) : (
-          <button className={styles.addDesconto} onClick={() => setShowDesc(true)}>
+          <CalendarButton variant="secondary" className={styles.addDesconto} onClick={() => setShowDesc(true)}>
             <Tag size={12} /> {tr('Aplicar desconto')}
-          </button>
+          </CalendarButton>
         ))}
 
         {/* Comprovante */}

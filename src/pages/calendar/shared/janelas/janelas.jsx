@@ -8,6 +8,7 @@ import { diffDays, fmtDateBR, fmtDiaMes } from '../../utils/dateUtils';
 import { fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo } from '../../utils/formatters';
 import { STATUS_LABEL } from '../../constants/calendarConstants';
 import { BalaoTopo } from '../comum';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // No desktop as janelas abrem na box da direita, por cima do calendário.
 export const JanelaCtx = createContext(null);
@@ -42,9 +43,9 @@ export function GavetaLado({ open = true, onClose, title, footer, children, size
     <div className={[styles.rvGavetaCriar, styles.gavetaLado].join(' ')}>
       <header className={styles.janelaHead}>
         <div className={styles.janelaTit}>{title}</div>
-        <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
+        <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
           <X size={17} />
-        </button>
+        </CalendarButton>
       </header>
       <div className={styles.criarCorpo}>{children}</div>
       {footer && <div className={[styles.criarRodape, styles.gavetaLadoRodape].join(' ')}>{footer}</div>}
@@ -65,9 +66,9 @@ export function JanelaGaveta({ open, onClose, title, children, footer, bodyStyle
       <BalaoTopo />
       <header className={styles.janelaHead}>
         <div className={styles.janelaTit}>{title}</div>
-        <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
+        <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
           <X size={17} />
-        </button>
+        </CalendarButton>
       </header>
       <div className={styles.criarCorpo}>{children}</div>
       {footer && <div className={styles.criarRodape}>{footer}</div>}
@@ -127,9 +128,9 @@ export function CabecalhoGaveta({ titulo, chips = [], meta, onClose }) {
         {meta && <span className={styles.rcHeadMeta}>{meta}</span>}
       </div>
       <div className={styles.rcHeadRight}>
-        <button type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
+        <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={onClose} aria-label={tr('Fechar')}>
           <X size={17} />
-        </button>
+        </CalendarButton>
       </div>
     </div>
   );
@@ -176,20 +177,20 @@ export function RodapeOpcoes({ itens }) {
               {lista.map((a, i) => (
                 <Fragment key={i}>
                   {a.divider && <div className={styles.rvAcoesDiv} />}
-                  <button type="button" disabled={a.disabled} title={a.title}
+                  <CalendarButton variant={a.danger ? 'destructive' : 'ghost'} type="button" disabled={a.disabled} title={a.title}
                     className={[styles.rvAcoesItem, a.danger ? styles.rvAcoesItemDanger : ''].join(' ')}
                     onClick={(e) => { setAberto(false); a.onClick(e, btnRef.current); }}>
                     {a.icon} {a.label}
-                  </button>
+                  </CalendarButton>
                 </Fragment>
               ))}
             </div>
           </>
         )}
-        <button ref={btnRef} type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}
+        <CalendarButton variant="ghost" ref={btnRef} type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}
           aria-haspopup="menu" aria-expanded={aberto}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
-        </button>
+        </CalendarButton>
       </div>
     </div>
   );
@@ -210,19 +211,19 @@ export function MenuOpcoes({ itens }) {
               {lista.map((a, i) => (
                 <Fragment key={i}>
                   {a.divider && <div className={styles.rvAcoesDiv} />}
-                  <button type="button" disabled={a.disabled} title={a.title}
+                  <CalendarButton variant={a.primary ? 'primary' : a.danger ? 'destructive' : 'ghost'} type="button" disabled={a.disabled} title={a.title}
                     className={[styles.rvAcoesItem, a.primary ? styles.rvAcoesItemPrimary : '', a.danger ? styles.rvAcoesItemDanger : ''].join(' ')}
                     onClick={(e) => { setAberto(false); a.onClick(e); }}>
                     {a.icon} {a.label}
-                  </button>
+                  </CalendarButton>
                 </Fragment>
               ))}
             </div>
           </>
         )}
-        <button type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}>
+        <CalendarButton variant="ghost" type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
-        </button>
+        </CalendarButton>
       </div>
     </div>
   );
@@ -281,10 +282,10 @@ export function Janela({ open, onClose, title, acaoTopo = null, children, footer
     <section className={styles.janela}>
       {(!hideHeader || title) && (
         <header className={styles.janelaHead}>
-          <button type="button" className={styles.janelaVoltar} onClick={onClose}
+          <CalendarButton variant="ghost" type="button" className={styles.janelaVoltar} onClick={onClose}
             title={tr('Voltar ao calendário')} aria-label={tr('Voltar ao calendário')}>
             <ChevronLeft size={17} />
-          </button>
+          </CalendarButton>
           <div className={styles.janelaTit}>{title}</div>
           {acaoTopo}
         </header>
@@ -314,16 +315,16 @@ export function PainelReserva({ folha = false, inline, acao = false, pag = false
       {modal.title && !modal.hideHeader && (
         <header className={styles.janelaHead}>
           {!fecharX && (
-            <button type="button" className={styles.janelaVoltar} onClick={modal.onClose}
+            <CalendarButton variant="ghost" type="button" className={styles.janelaVoltar} onClick={modal.onClose}
               title={tr('Voltar')} aria-label={tr('Voltar')}>
               <ChevronLeft size={17} />
-            </button>
+            </CalendarButton>
           )}
           <div className={styles.janelaTit}>{modal.title}</div>
           {fecharX && (
-            <button type="button" className={styles.rcCloseBtn} onClick={modal.onClose} aria-label={tr('Fechar')}>
+            <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={modal.onClose} aria-label={tr('Fechar')}>
               <X size={17} />
-            </button>
+            </CalendarButton>
           )}
         </header>
       )}
@@ -357,7 +358,7 @@ export function PainelFolhaAcao({ open = true, onClose, title, footer, children,
     <PainelReserva folha inline lateral={lateral} footer={footer}>
       <header className={styles.bkTopo}>
         <div><h2>{title}</h2></div>
-        <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></button>
+        <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>
       </header>
       <div className={styles.bkMiolo}><div className={styles.bkConteudo}>{children}</div></div>
     </PainelReserva>

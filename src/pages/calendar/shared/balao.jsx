@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import styles from '../BookingCalendar.module.css';
 import { tr } from '../../../i18n';
+import { CalendarButton } from '../../../components/ui/CalendarButton';
 
 export function Balao({ anchor, onClose, children }) {
   const [pos, setPos] = useState(null);
@@ -109,11 +110,11 @@ export function BalaoCelula({ anchor, children, interativo = false }) {
 export function BalaoAcoes({ onCancelar, confirmar, perigo = false, disabled = false, onConfirmar, cancelarTxt }) {
   return (
     <div className={styles.balaoAcoes}>
-      <button type="button" className={styles.balaoBtn} onClick={onCancelar}>{cancelarTxt ?? tr('Cancelar')}</button>
-      <button type="button" className={[styles.balaoBtn, perigo ? styles.balaoBtnPerigo : styles.balaoBtnOk].join(' ')}
+      <CalendarButton variant="outline" type="button" className={styles.balaoBtn} onClick={onCancelar}>{cancelarTxt ?? tr('Cancelar')}</CalendarButton>
+      <CalendarButton variant={perigo ? 'destructive' : 'primary'} type="button" className={[styles.balaoBtn, perigo ? styles.balaoBtnPerigo : styles.balaoBtnOk].join(' ')}
         disabled={disabled} onClick={onConfirmar}>
         {confirmar}
-      </button>
+      </CalendarButton>
     </div>
   );
 }

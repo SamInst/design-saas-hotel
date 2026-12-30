@@ -5,6 +5,7 @@ import { Button } from './Button';
 import { Input, FormField } from './Input';
 import styles from './PriceAdjustmentModal.module.css';
 import { tr } from '../../i18n';
+import { CalendarButton } from './CalendarButton';
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const fmtBRL = (v) =>
@@ -230,21 +231,21 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
         <div className={styles.confirma}>
           <span>{tr('Aplicar o novo total de {{v}}?', { v: fmtBRL(result.valorTotal) })}</span>
           <span className={styles.confirmaBtns}>
-            <Button variant="secondary" onClick={() => setConfirmando(false)}>{tr('Voltar')}</Button>
-            <Button variant="primary" onClick={() => { onApply(result, { mode, sign, value: numericValue, selecionadas }); onClose(); }}>
+            <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={() => setConfirmando(false)}>{tr('Voltar')}</CalendarButton>
+            <CalendarButton as={Button} variant="primary" baseVariant="primary" onClick={() => { onApply(result, { mode, sign, value: numericValue, selecionadas }); onClose(); }}>
               {tr('Confirmar')}
-            </Button>
+            </CalendarButton>
           </span>
         </div>
       ) : lateral ? (canApply ? (
         // botaoAplicar: a tela fornece o botão com a confirmação dela (balão do sistema).
         botaoAplicar
           ? botaoAplicar(() => { onApply(result, { mode, sign, value: numericValue, selecionadas }); onClose(); }, result, { mode, sign, value: numericValue, selecionadas })
-          : <Button variant="primary" onClick={() => setConfirmando(true)}>{tr('Aplicar')}</Button>
+          : <CalendarButton as={Button} variant="primary" baseVariant="primary" onClick={() => setConfirmando(true)}>{tr('Aplicar')}</CalendarButton>
       ) : null) : (
         <>
-          <Button variant="secondary" onClick={onClose}>{tr('Cancelar')}</Button>
-          <Button variant="primary" disabled={!canApply} onClick={() => setConfirmando(true)}>{tr('Aplicar')}</Button>
+          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onClose}>{tr('Cancelar')}</CalendarButton>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={!canApply} onClick={() => setConfirmando(true)}>{tr('Aplicar')}</CalendarButton>
         </>
       )}
     >
@@ -253,11 +254,11 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
         {/* Sinal: desconto / adicional — bloqueado no modo diária */}
         <div className={[styles.alcanceSeg, signBloqueado ? styles.alcanceSegOff : ''].join(' ')} role="tablist">
           {[['desconto', tr('Desconto (−)')], ['adicional', tr('Adicional (+)')]].map(([k, rot]) => (
-            <button key={k} type="button" role="tab" aria-selected={sign === k} disabled={signBloqueado}
+            <CalendarButton variant={sign === k && !signBloqueado ? 'secondary' : 'ghost'} aria-pressed={sign === k && !signBloqueado} key={k} type="button" role="tab" aria-selected={sign === k} disabled={signBloqueado}
               className={[styles.alcanceBtn, sign === k && !signBloqueado ? styles.alcanceBtnOn : ''].join(' ')}
               onClick={() => setSign(k)}>
               {rot}
-            </button>
+            </CalendarButton>
           ))}
         </div>
 
@@ -289,11 +290,11 @@ export function PriceAdjustmentModal({ open, onClose, baseTotal = 0, baseDiarias
           <div className={styles.alcance}>
             <div className={styles.alcanceSeg} role="tablist">
               {[['todas', tr('Todas as diárias')], ['especificas', tr('Diárias específicas')]].map(([k, rot]) => (
-                <button key={k} type="button" role="tab" aria-selected={alcance === k}
+                <CalendarButton variant={alcance === k ? 'secondary' : 'ghost'} aria-pressed={alcance === k} key={k} type="button" role="tab" aria-selected={alcance === k}
                   className={[styles.alcanceBtn, alcance === k ? styles.alcanceBtnOn : ''].join(' ')}
                   onClick={() => setAlcance(k)}>
                   {rot}
-                </button>
+                </CalendarButton>
               ))}
             </div>
             {alcance === 'especificas' && (

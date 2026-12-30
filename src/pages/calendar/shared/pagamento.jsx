@@ -7,6 +7,7 @@ import { fmtDataHoraPag } from '../utils/dateUtils';
 import { fmtBRL } from '../utils/formatters';
 import { caretNoFim } from '../utils/reservaUtils';
 import { Dica } from './comum';
+import { CalendarButton } from '../../../components/ui/CalendarButton';
 
 // ─── Reserva Detail Modal ─────────────────────────────────────────────────────
 // `overnight` — quando informado, o modal opera em modo "pernoite" (Recepção):
@@ -34,10 +35,10 @@ export function PagamentoCardGl({ p, onDetalhes, recolhivel = false }) {
         <div className={styles.nrRotulo}><span>{tr('Nome do pagador')}</span><b>{p.nomePagador || '—'}</b></div>
         <div className={styles.nrRotulo}><span>{tr('Registrado por')}</span><b>{registrador || '—'}</b></div>
       </>}
-      {recolhivel && <div className={styles.bkPagRodape}><button type="button" className={styles.bkPagMais} aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+      {recolhivel && <div className={styles.bkPagRodape}><CalendarButton variant="ghost" type="button" className={styles.bkPagMais} aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
         {aberto ? tr('Esconder detalhes') : tr('Ver detalhes')}
         <ChevronDown size={15} className={aberto ? styles.bkPagAberto : undefined} aria-hidden="true" />
-      </button></div>}
+      </CalendarButton></div>}
     </div>
   );
 }
@@ -105,12 +106,12 @@ export function PagamentoGl({ onConfirm, onClose, tiposPagamento = [], titularNo
         <input className={styles.glCampo} inputMode="numeric" placeholder={tr('R$ 0,00')} value={valor} onFocus={caretNoFim} onClick={caretNoFim} onChange={(e) => setValor(maskBRL(e.target.value) || maskBRL('0'))} />
       </div>
       <div className={styles.glAcaoLinha} style={{ gap: 8 }}>
-        <button type="button" className={styles.glAplicar} style={{ background: 'var(--cell)', color: 'var(--ink)' }} onClick={onClose}>{tr('Cancelar')}</button>
-        <button type="button" className={styles.glAplicar} disabled={!ok}
+        <CalendarButton variant="outline" type="button" className={styles.glAplicar} style={{ background: 'var(--cell)', color: 'var(--ink)' }} onClick={onClose}>{tr('Cancelar')}</CalendarButton>
+        <CalendarButton variant="primary" type="button" className={styles.glAplicar} disabled={!ok}
           data-faltam={ok ? undefined : [!tipo && tr('Escolha o tipo de pagamento'), !nome.trim() && tr('Informe o nome do pagador'), v <= 0 && tr('Informe um valor maior que zero'), excede && tr('O valor não pode passar do pendente')].filter(Boolean).map((x) => `• ${x}`).join('\n')}
           onClick={() => onConfirm({ tipo_pagamento: { id: Number(tipo) }, nome_pagador: nome.trim(), descricao: [descTxt, localTxt].filter(Boolean).join(' · ') || undefined, valor: v })}>
           {tr('Confirmar')}
-        </button>
+        </CalendarButton>
       </div>
     </div>
   );

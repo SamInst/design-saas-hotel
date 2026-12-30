@@ -10,6 +10,7 @@ import { fmtBRL, fmtRoom, diariasTxt, initials } from '../../utils/formatters';
 import { normalizeReserva } from '../../utils/reservaUtils';
 import { Esqueleto } from '../../shared/comum';
 import { Janela } from '../../shared/janelas/janelas';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Orçamento Detail Modal ───────────────────────────────────────────────────
 export function OrcamentoDetailModal({ orcamentoId, onClose, onSelectReserva, roomDescMap }) {
@@ -87,10 +88,10 @@ export function OrcamentoDetailModal({ orcamentoId, onClose, onSelectReserva, ro
       title={<><FileText size={15} /> {tr('Orçamento')} {solicitante ? `— ${solicitante}` : ''}</>}
       footer={
         <div className={styles.footerSpread}>
-          <Button variant="secondary" onClick={onClose}>{tr('← Voltar')}</Button>
-          <button className={styles.orcDownloadBtn} onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', width: 'auto' }}>
+          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onClose}>{tr('← Voltar')}</CalendarButton>
+          <CalendarButton variant="secondary" className={styles.orcDownloadBtn} onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', width: 'auto' }}>
             <FileDown size={15} /> <span style={{ fontSize: 12 }}>{tr('Baixar PDF')}</span>
-          </button>
+          </CalendarButton>
         </div>
       }
     >
@@ -198,9 +199,9 @@ export function OrcamentoDetailModal({ orcamentoId, onClose, onSelectReserva, ro
                           )}
 
                           <div style={{ textAlign: 'right' }}>
-                            <button style={{ fontSize: 11, color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} onClick={() => onSelectReserva(r)}>
+                            <CalendarButton variant="ghost" style={{ fontSize: 11, color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }} onClick={() => onSelectReserva(r)}>
                               {tr('Ver reserva →')}
-                            </button>
+                            </CalendarButton>
                           </div>
                         </div>
                       </div>

@@ -13,6 +13,7 @@ import { linhasMenores, LinhasDiariasGl, Esqueleto } from '../../shared/comum';
 import { JanelaDirCtx, GavetaDir, GavetaLado, QuartosOrcamento, CabecalhoGaveta, RodapeOpcoes, Janela } from '../../shared/janelas/janelas';
 import { Balao, BalaoAcoes } from '../../shared/balao';
 import { CreateModal } from '../../shared/CreateModal/CreateModal';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Orçamentos Modal ─────────────────────────────────────────────────────────
 export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reservas = [], roomDescMap = {}, onSave, onSelectReserva, onNotify, onAlterado, naAba = false, onCount, buscaExterna }) {
@@ -251,9 +252,9 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
     <Janela open={!showCreate || !!dirOrc} onClose={onClose} size="md" hideHeader={naAba}
       title={naAba ? null : <><FileText size={15} /> {tr('Orçamentos')}{!loading && orcamentos.length > 0 && <span className={styles.janelaChip}>{orcamentos.length} {orcamentos.length === 1 ? tr('orçamento') : tr('orçamentos')}</span>}</>}
       acaoTopo={naAba ? null :
-        <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary, styles.btnTopo].join(' ')} onClick={() => setShowCreate(true)}>
+        <CalendarButton as={Button} variant="primary" baseVariant="primary" className={[styles.btnSolid, styles.btnPrimary, styles.btnTopo].join(' ')} onClick={() => setShowCreate(true)}>
           <Plus size={14} /> {tr('Novo')}
-        </Button>
+        </CalendarButton>
       }
     >
       {naAba ? (loading ? <Esqueleto /> : orcamentos.length === 0 ? (
@@ -392,26 +393,26 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
                       className={styles.orcMenuWrap}
                       ref={openMenuId === orc.id ? menuRef : null}
                     >
-                      <button
+                      <CalendarButton variant="ghost"
                         className={[styles.orcMenuTrigger, openMenuId === orc.id ? styles.orcMenuTriggerActive : ''].join(' ')}
                         title={tr('Ações')}
                         onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === orc.id ? null : orc.id); }}
                       >
                         <MoreVertical size={14} />
-                      </button>
+                      </CalendarButton>
 
                       {openMenuId === orc.id && (
                         <div className={styles.orcMenuDrop}>
-                          <button className={styles.orcMenuItem} onClick={(e) => { setOpenMenuId(null); openEditOrc(e, orc); }}>
+                          <CalendarButton variant="ghost" className={styles.orcMenuItem} onClick={(e) => { setOpenMenuId(null); openEditOrc(e, orc); }}>
                             <Pencil size={12} /> {tr('Editar')}
-                          </button>
-                          <button className={styles.orcMenuItem} onClick={(e) => { setOpenMenuId(null); handleVoucher(e, orc); }}>
+                          </CalendarButton>
+                          <CalendarButton variant="ghost" className={styles.orcMenuItem} onClick={(e) => { setOpenMenuId(null); handleVoucher(e, orc); }}>
                             <FileDown size={12} /> {tr('Gerar PDF')}
-                          </button>
+                          </CalendarButton>
                           <div className={styles.orcMenuDivider} />
-                          <button className={[styles.orcMenuItem, styles.orcMenuItemDanger].join(' ')} onClick={(e) => { setOpenMenuId(null); openCancelOrc(e, orc, document.querySelector(`[data-orc="${orc.id}"]`)); }}>
+                          <CalendarButton variant="destructive" className={[styles.orcMenuItem, styles.orcMenuItemDanger].join(' ')} onClick={(e) => { setOpenMenuId(null); openCancelOrc(e, orc, document.querySelector(`[data-orc="${orc.id}"]`)); }}>
                             <Trash2 size={12} /> {tr('Excluir')}
-                          </button>
+                          </CalendarButton>
                         </div>
                       )}
                     </div>
@@ -523,7 +524,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
           { label: tr('Editar'), icon: <Pencil size={15} />, onClick: () => openEditOrc(ev, orc) },
           { label: tr('Excluir'), icon: <Trash2 size={14} />, danger: true, divider: true, onClick: (_, anchor) => openCancelOrc(ev, orc, anchor) },
         ]} />
-          <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(" ")} style={{ marginLeft: "auto" }} onClick={() => handleVoucher(ev, orc)}><FileDown size={15} /> {tr("Gerar PDF")}</button>
+          <CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(" ")} style={{ marginLeft: "auto" }} onClick={() => handleVoucher(ev, orc)}><FileDown size={15} /> {tr("Gerar PDF")}</CalendarButton>
         </div>}>
           <div className={[styles.rcCard, isCancelado ? styles.rvCancelado : ''].join(' ')}>
             {(() => {
@@ -616,10 +617,10 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
       title={<><Pencil size={14} /> {tr('Editar Orçamento')}</>}
       footer={
         <div className={styles.footerRight}>
-          <Button variant="secondary" onClick={fecharEdicao}>{tr('Cancelar')}</Button>
-          <Button variant="primary" disabled={!editValido || editSaving} onClick={handleSaveEditNome}>
+          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={fecharEdicao}>{tr('Cancelar')}</CalendarButton>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={!editValido || editSaving} onClick={handleSaveEditNome}>
             {editSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar')}
-          </Button>
+          </CalendarButton>
         </div>
       }
     >
@@ -635,7 +636,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
           <div className={styles.edAptoCab}>
             <b>{tr('Apartamento')} {h.quarto ? fmtRoom(h.quarto) : idx + 1}</b>
             {editHosp.length > 1 && (
-              <button type="button" className={styles.edRemover} onClick={() => setEditHosp((l) => l.filter((x) => x.key !== h.key))} aria-label={tr('Remover')}><Trash2 size={14} /></button>
+              <CalendarButton variant="ghost" type="button" className={styles.edRemover} onClick={() => setEditHosp((l) => l.filter((x) => x.key !== h.key))} aria-label={tr('Remover')}><Trash2 size={14} /></CalendarButton>
             )}
           </div>
           <div className={styles.glDatas}>
@@ -670,15 +671,15 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
                 <input className={styles.edNome} value={p.nome} placeholder={tr('Nome')} onChange={(e) => setPessoa(h.key, p.key, { nome: e.target.value })} />
                 <input type="date" className={styles.edData} value={p.nasc} max={formatDate(new Date())} aria-label={tr('Data de nascimento')} onChange={(e) => setPessoa(h.key, p.key, { nasc: e.target.value })} />
                 {h.pessoas.length > 1 && (
-                  <button type="button" className={styles.edRemover} onClick={() => setHosp(h.key, { pessoas: h.pessoas.filter((x) => x.key !== p.key) })} aria-label={tr('Remover')}><X size={14} /></button>
+                  <CalendarButton variant="ghost" type="button" className={styles.edRemover} onClick={() => setHosp(h.key, { pessoas: h.pessoas.filter((x) => x.key !== p.key) })} aria-label={tr('Remover')}><X size={14} /></CalendarButton>
                 )}
               </div>
             ))}
-            <button type="button" className={styles.edAdd} onClick={() => setHosp(h.key, { pessoas: [...h.pessoas, { key: `p${Date.now()}`, nome: '', nasc: '' }] })}><Plus size={14} /> {tr('Adicionar pessoa')}</button>
+            <CalendarButton variant="secondary" type="button" className={styles.edAdd} onClick={() => setHosp(h.key, { pessoas: [...h.pessoas, { key: `p${Date.now()}`, nome: '', nasc: '' }] })}><Plus size={14} /> {tr('Adicionar pessoa')}</CalendarButton>
           </div>
         </div>
       ))}
-      {editHosp.length > 0 && <button type="button" className={styles.edAdd} onClick={addApto}><Plus size={14} /> {tr('Adicionar apartamento')}</button>}
+      {editHosp.length > 0 && <CalendarButton variant="secondary" type="button" className={styles.edAdd} onClick={addApto}><Plus size={14} /> {tr('Adicionar apartamento')}</CalendarButton>}
       {editErro && <p className={styles.edErro} role="alert">{editErro}</p>}
     </GavetaLado>
 

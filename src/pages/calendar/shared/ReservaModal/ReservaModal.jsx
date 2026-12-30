@@ -26,6 +26,7 @@ import { PagamentoCardGl, PagamentoGl } from '../pagamento';
 import { DetalhePagamento } from '../../components/grupos/grupos';
 import { BuscaFechar } from '../../components/listas/StatusFilterModal';
 import { AptosMulti, RoomCombobox } from '../pickers/pickers';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPernoite, onUpdate, onSync, onNotify, categorias, tiposPagamento, roomDescMap = {}, dragValues = null, onApprove, onReject, onAusente, reservas = [], overnight = null, limpeza = null, allowHospedarAnytime = false, groupInfo = null, onVoucherGrupo = null, inline = false, saindo = false, onVoltar = null, carregarDetalhes = false, onAprovarSolicitacao = null, pernoite = null }) {
   const {
@@ -157,10 +158,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   };
 
   const contatoTitular = (h) => (h.telefone || h.email) ? (
-    <button type="button" className={styles.rvSecBtn}
+    <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn}
       onClick={(e) => setBalao({ tipo: 'contato', anchor: e.currentTarget, pessoa: h })}>
       {tr('Contatar')}
-    </button>
+    </CalendarButton>
   ) : null;
 
   const abreEdicaoPessoas = () => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); };
@@ -243,16 +244,16 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           <span><b>{tr('E-mail')}:</b> {b.pessoa.email || '—'}</span>
         </div>
         <div className={styles.balaoAcoes}>
-          <button type="button" className={styles.balaoBtn} disabled={!b.pessoa.email}
+          <CalendarButton variant="secondary" type="button" className={styles.balaoBtn} disabled={!b.pessoa.email}
             title={b.pessoa.email ? undefined : tr('Sem e-mail')}
             onClick={() => { fecharBalao(); window.location.href = `mailto:${b.pessoa.email}`; }}>
             {tr('E-mail')}
-          </button>
-          <button type="button" className={[styles.balaoBtn, styles.balaoBtnOk].join(' ')} disabled={!wa}
+          </CalendarButton>
+          <CalendarButton variant="primary" type="button" className={[styles.balaoBtn, styles.balaoBtnOk].join(' ')} disabled={!wa}
             title={wa ? undefined : tr('Sem telefone')}
             onClick={() => { fecharBalao(); window.open(`https://wa.me/${wa}`, '_blank', 'noopener,noreferrer'); }}>
             {tr('WhatsApp')}
-          </button>
+          </CalendarButton>
         </div>
       </>;
     }
@@ -430,9 +431,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         <div className={[styles.finCab, styles.finCabAcao].join(' ')}>
           <h4 className={styles.finTit}>{titulo}</h4>
           {fechar && (
-            <button type="button" className={styles.finCabFechar} onClick={goBackFromEdit} aria-label={tr('Fechar')}>
+            <CalendarButton variant="ghost" type="button" className={styles.finCabFechar} onClick={goBackFromEdit} aria-label={tr('Fechar')}>
               <X size={16} />
-            </button>
+            </CalendarButton>
           )}
         </div>
         {!valPersistidas && editCalcLoading && valGrupos.length === 0 && (
@@ -525,10 +526,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                       </td>
                       <td className={styles.gdAcaoCel}>
                         {(primeira || ultima) && (
-                          <button type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')} title={tr('Remover diária')}
+                          <CalendarButton variant="destructive" type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')} title={tr('Remover diária')}
                             onClick={() => (ultima ? setEditCheckout(somaDia(editCheckout, -1)) : mudaCheckin(somaDia(editCheckin, 1)))}>
                             {tr('Remover')}
-                          </button>
+                          </CalendarButton>
                         )}
                       </td>
                     </tr>
@@ -547,11 +548,11 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         )}
         <ResumoSazonalidade detalhes={valDetalhesComAnterior} />
         <div className={styles.gdAdicionar}>
-          <button type="button" className={styles.rvSecBtn} disabled={!podeCheckoutDepois}
+          <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn} disabled={!podeCheckoutDepois}
             title={!podeCheckoutDepois ? tr('O quarto não está livre no dia seguinte') : undefined}
             onClick={() => setEditCheckout(somaDia(editCheckout, 1))}>
             {tr('+ Adicionar diária')}
-          </button>
+          </CalendarButton>
         </div>
       </div>
     );
@@ -559,14 +560,14 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     const salvarBtns = (
       <div style={{ display: 'flex', gap: 8 }}>
         {hasChanges && (
-          <Button variant="primary" disabled={saving} onClick={handleSaveChanges}>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={saving} onClick={handleSaveChanges}>
             {saving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar alterações')}
-          </Button>
+          </CalendarButton>
         )}
         {hasChangedData && (
-          <Button variant="primary" disabled={!canSave || editSaving} onClick={handleSaveEdit}>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={!canSave || editSaving} onClick={handleSaveEdit}>
             {editSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar Dados')}
-          </Button>
+          </CalendarButton>
         )}
       </div>
     );
@@ -590,7 +591,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               {pendingPessoa ? (
                 <>
                   <div className={styles.companionHeader}>
-                    <button className={styles.companionBack} onClick={() => setPendingPessoa(null)}><ChevronLeft size={12} /> {tr('Voltar')}</button>
+                    <CalendarButton variant="outline" className={styles.companionBack} onClick={() => setPendingPessoa(null)}><ChevronLeft size={12} /> {tr('Voltar')}</CalendarButton>
                   </div>
                   <div style={{ overflowY: 'auto', flex: 1 }}>
                     <div className={styles.companionRow}>
@@ -617,8 +618,8 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                     ))}
                   </div>
                   <div className={styles.companionActions}>
-                    <button className={styles.companionBtnSecondary} onClick={() => confirmAddPessoas(false)}>{tr('Só o titular')}</button>
-                    <button className={styles.companionBtnPrimary} onClick={() => confirmAddPessoas(true)}>{tr('Adicionar →')}</button>
+                    <CalendarButton variant="outline" className={styles.companionBtnSecondary} onClick={() => confirmAddPessoas(false)}>{tr('Só o titular')}</CalendarButton>
+                    <CalendarButton variant="primary" className={styles.companionBtnPrimary} onClick={() => confirmAddPessoas(true)}>{tr('Adicionar →')}</CalendarButton>
                   </div>
                 </>
               ) : (
@@ -653,10 +654,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                     value={pessoaQuery} onChange={(e) => handlePessoaQuery(e.target.value)} />
                 </div>
                 {pessoaQuery && (
-                  <button type="button" className={styles.gpSearchClear} aria-label={tr('Fechar')}
+                  <CalendarButton variant="ghost" type="button" className={styles.gpSearchClear} aria-label={tr('Fechar')}
                     onClick={() => { setPessoaQuery(''); setPessoaResults([]); setPendingPessoa(null); }}>
                     <X size={13} />
-                  </button>
+                  </CalendarButton>
                 )}
               </div>
             </div>
@@ -693,9 +694,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                       <div className={styles.nrRotulo}>
                         <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
                         <div className={styles.glStep}>
-                          <button type="button" disabled={!editIdades.length} onClick={() => setEditIdades((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</button>
+                          <CalendarButton variant="ghost" type="button" disabled={!editIdades.length} onClick={() => setEditIdades((l) => l.slice(0, -1))} aria-label={tr('Diminuir')}>−</CalendarButton>
                           <b>{editIdades.length}</b>
-                          <button type="button" disabled={editIdades.length >= 20} onClick={() => setEditIdades((l) => [...l, 0])} aria-label={tr('Aumentar')}>+</button>
+                          <CalendarButton variant="ghost" type="button" disabled={editIdades.length >= 20} onClick={() => setEditIdades((l) => [...l, 0])} aria-label={tr('Aumentar')}>+</CalendarButton>
                         </div>
                       </div>
                     )}
@@ -844,10 +845,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
 
     const rodapeUnico = (
       <div className={[styles.footerRight, styles.edRodape].join(' ')}>
-        <Button variant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</Button>
-        <Button variant="primary" disabled={saving || sincronizando || !hasChanges || !canSave || editCalcLoading} onClick={salvarReserva}>
+        <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</CalendarButton>
+        <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={saving || sincronizando || !hasChanges || !canSave || editCalcLoading} onClick={salvarReserva}>
           {saving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar alterações')}
-        </Button>
+        </CalendarButton>
       </div>
     );
 
@@ -988,10 +989,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                       </span>
                       <b>{mudou && <s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL(antes)}</s>}{fmtBRL(valor)}</b>
                       {(primeira || ultima) ? (
-                        <button type="button" className={styles.nrLixo} title={tr('Remover diária')} aria-label={tr('Remover diária')}
+                        <CalendarButton variant="ghost" type="button" className={styles.nrLixo} title={tr('Remover diária')} aria-label={tr('Remover diária')}
                           onClick={() => (ultima ? setEditCheckout(somaDia(editCheckout, -1)) : mudaCheckin(somaDia(editCheckin, 1)))}>
                           <Trash2 size={16} />
-                        </button>
+                        </CalendarButton>
                       ) : (arr.length > 1 && (podeCheckinDepois || podeCheckoutAntes)) ? <span style={{ width: 44, flex: 'none' }} /> : null}
                     </div>
                   );
@@ -1138,10 +1139,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                   <div className={styles.bkPags}>{pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} recolhivel={pagamentos.length > 1} />)}</div>
                 )}
                 {editavel && (
-                  <button type="button" className={[styles.glAdd, styles.glAddPeq].join(' ')} disabled={totalNovo > 0 && totalNovo - totalPago <= 0.005}
+                  <CalendarButton variant="secondary" type="button" className={[styles.glAdd, styles.glAddPeq].join(' ')} disabled={totalNovo > 0 && totalNovo - totalPago <= 0.005}
                     title={totalNovo > 0 && totalNovo - totalPago <= 0.005 ? tr('Pagamento total efetuado') : undefined} onClick={() => setShowPayModal(true)}>
                     <Plus size={15} strokeWidth={2.5} /> {tr('Adicionar pagamento')}
-                  </button>
+                  </CalendarButton>
                 )}
               </div>
             );
@@ -1153,14 +1154,14 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                 <div className={styles.rcSectionHead}>
                   <span className={styles.rcSectionLabel}>{tr('Pagamentos')}</span>
                   {inline && editavel && (
-                    <button type="button" className={styles.rvSecBtn} onClick={() => setShowPayModal(true)}>
+                    <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn} onClick={() => setShowPayModal(true)}>
                       {tr('+ Adicionar pagamento')}
-                    </button>
+                    </CalendarButton>
                   )}
                   {!inline && (
-                    <button type="button" className={styles.rcCloseBtn} onClick={goBackFromEdit} aria-label={tr('Fechar')}>
+                    <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={goBackFromEdit} aria-label={tr('Fechar')}>
                       <X size={17} />
-                    </button>
+                    </CalendarButton>
                   )}
                 </div>
                 {inline ? (
@@ -1186,9 +1187,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                             <td className={[styles.dtQuebra, styles.dtPagador].join(' ')}>{p.nomePagador || '—'}</td>
                             <td className={[styles.dtDir, styles.dtValor].join(' ')}>{fmtBRL(p.valor)}</td>
                             <td className={styles.dtSetaCel}>
-                              <button type="button" className={styles.dtSeta} onClick={() => setViewPagamento(p)} title={tr('Ver detalhes')} aria-label={tr('Ver detalhes')}>
+                              <CalendarButton variant="ghost" type="button" className={styles.dtSeta} onClick={() => setViewPagamento(p)} title={tr('Ver detalhes')} aria-label={tr('Ver detalhes')}>
                                 <ChevronRight size={16} />
-                              </button>
+                              </CalendarButton>
                             </td>
                           </tr>
                         ))}
@@ -1220,10 +1221,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
 
               {editavel && !inline && (
                 <div className={styles.rcActions}>
-                  <button type="button" className={[styles.rcBtn, styles.rcBtnPay].join(' ')}
+                  <CalendarButton variant="primary" type="button" className={[styles.rcBtn, styles.rcBtnPay].join(' ')}
                     onClick={() => setShowPayModal(true)}>
                     <DollarSign size={15} /> {tr('Registrar pagamento')}
-                  </button>
+                  </CalendarButton>
                 </div>
               )}
             </div>
@@ -1252,8 +1253,8 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
     );
     const pagRodape = pagRegistrado ? (
       <>
-        <Button className={styles.btnSolid} onClick={() => setPagRegistrado(null)}>{tr('Registrar outro')}</Button>
-        <Button variant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')} onClick={fecharPag}>{tr('Concluir')}</Button>
+        <CalendarButton as={Button} variant="outline" className={styles.btnSolid} onClick={() => setPagRegistrado(null)}>{tr('Registrar outro')}</CalendarButton>
+        <CalendarButton as={Button} variant="primary" baseVariant="primary" className={[styles.btnSolid, styles.btnPrimary].join(' ')} onClick={fecharPag}>{tr('Concluir')}</CalendarButton>
       </>
     ) : null;
 
@@ -1283,10 +1284,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       const ocupado = saving || editSaving;
       const rodape = showPayModal ? (pagRodape && <div className={styles.footerRight}>{pagRodape}</div>) : unico ? rodapeUnico : (
         <div className={[styles.footerRight, styles.edRodape].join(' ')}>
-          <Button variant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</Button>
-          <Button variant="primary" disabled={ocupado || !(hasChanges || hasChangedData) || (hasChangedData && !canSave)} onClick={salvarTudo}>
+          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={goBackFromEdit}>{tr('Cancelar')}</CalendarButton>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary" disabled={ocupado || !(hasChanges || hasChangedData) || (hasChangedData && !canSave)} onClick={salvarTudo}>
             {ocupado && <Loader2 size={13} className={styles.spin} />} {tr('Salvar alterações')}
-          </Button>
+          </CalendarButton>
         </div>
       );
       return {
@@ -1295,10 +1296,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         valores: { antes: totalAntes, novo: totalNovo, carregando: !valPersistidas && editCalcLoading, pagamento: showPayModal || editActiveTab === 'pagamentos', pago: totalPago },
         extras: (<>
           <Modal open={!!confirmRemovePessoa} onClose={() => setConfirmRemovePessoa(null)} size="sm" title={tr('Remover pessoa')}
-            footer={<div style={{ display: 'flex', gap: 8 }}><Button style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</Button><Button variant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>{tr('Remover')}</Button></div>}
+            footer={<div style={{ display: 'flex', gap: 8 }}><CalendarButton as={Button} variant="outline" style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</CalendarButton><CalendarButton as={Button} variant="destructive" baseVariant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>{tr('Remover')}</CalendarButton></div>}
           ><p style={{ fontSize: 13, color: 'var(--text)', margin: 0 }}>{tr('Tem certeza que deseja remover')} <b>{confirmRemovePessoa?.nome}</b> {tr('desta reserva?')}</p></Modal>
           <Modal open={showDiscard} onClose={() => setShowDiscard(false)} size="sm" title={tr('Descartar alterações?')}
-            footer={<div className={styles.footerRight}><Button variant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</Button><Button variant="danger" onClick={() => { setShowDiscard(false); discardPendingOps(); setEditing(false); setEditActiveTab('dados'); }}>{tr('Descartar')}</Button></div>}
+            footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</CalendarButton><CalendarButton as={Button} variant="destructive" baseVariant="danger" onClick={() => { setShowDiscard(false); discardPendingOps(); setEditing(false); setEditActiveTab('dados'); }}>{tr('Descartar')}</CalendarButton></div>}
           ><p style={{ margin: 0, fontSize: 14, color: 'var(--text-2)' }}>{tr('Há alterações não salvas. Deseja descartá-las?')}</p></Modal>
         </>),
       };
@@ -1311,14 +1312,14 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         bodyStyle={{ padding: 0, gap: 0 }}
         footer={unico ? rodapeUnico : inline && editActiveTab === 'pagamentos' && !['hospedado', 'finalizado', 'cancelado'].includes(reserva.status) ? (
           <div className={styles.footerRight}>
-            <button type="button" className={[styles.rcBtn, styles.rcBtnPay, styles.rcBtnAuto].join(' ')} onClick={() => setShowPayModal(true)}>
+            <CalendarButton variant="primary" type="button" className={[styles.rcBtn, styles.rcBtnPay, styles.rcBtnAuto].join(' ')} onClick={() => setShowPayModal(true)}>
               <DollarSign size={15} /> {tr('Registrar pagamento')}
-            </button>
+            </CalendarButton>
             {(hasChanges || hasChangedData) && salvarBtns}
           </div>
         ) : semVoltar ? ((hasChanges || hasChangedData) ? <div className={styles.footerRight}>{salvarBtns}</div> : null) : (
           <div className={styles.footerSpread}>
-            <Button variant="secondary" onClick={goBackFromEdit}>{tr('← Voltar')}</Button>
+            <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={goBackFromEdit}>{tr('← Voltar')}</CalendarButton>
             {salvarBtns}
           </div>
         )}
@@ -1329,7 +1330,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       {!inline && renderBalao()}
 
       <Modal open={!!confirmRemovePessoa} onClose={() => setConfirmRemovePessoa(null)} size="sm" title={tr('Remover pessoa')}
-        footer={<div style={{ display: 'flex', gap: 8 }}><Button style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</Button><Button variant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>{tr('Remover')}</Button></div>}
+        footer={<div style={{ display: 'flex', gap: 8 }}><CalendarButton as={Button} variant="outline" style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</CalendarButton><CalendarButton as={Button} variant="destructive" baseVariant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>{tr('Remover')}</CalendarButton></div>}
       ><p style={{ fontSize: 13, color: 'var(--text)', margin: 0 }}>{tr('Tem certeza que deseja remover')} <b>{confirmRemovePessoa?.nome}</b> {tr('desta reserva?')}</p></Modal>
 
       {inline ? (showPayModal && (
@@ -1343,11 +1344,11 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       )}
 
       <Modal open={showDiscard} onClose={() => setShowDiscard(false)} size="sm" title={tr('Descartar alterações?')}
-        footer={<div className={styles.footerRight}><Button variant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</Button><Button variant="danger" onClick={() => { setShowDiscard(false); discardPendingOps(); setEditing(false); setEditActiveTab('dados'); }}>{tr('Descartar')}</Button></div>}
+        footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</CalendarButton><CalendarButton as={Button} variant="destructive" baseVariant="danger" onClick={() => { setShowDiscard(false); discardPendingOps(); setEditing(false); setEditActiveTab('dados'); }}>{tr('Descartar')}</CalendarButton></div>}
       ><p style={{ margin: 0, fontSize: 14, color: 'var(--text-2)' }}>{tr('Há alterações não salvas. Deseja descartá-las?')}</p></Modal>
 
       <Modal open={!!viewPagamento && !inline} onClose={() => setViewPagamento(null)} size="sm" title={tr('Detalhes do Pagamento')}
-        footer={<div className={styles.footerRight}><Button onClick={() => setViewPagamento(null)}>{tr('Fechar')}</Button></div>}
+        footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" onClick={() => setViewPagamento(null)}>{tr('Fechar')}</CalendarButton></div>}
       >
         {viewPagamento && (
           <div className={styles.kvDetailRoot}>
@@ -1460,69 +1461,69 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const carregandoView = !editing && (sincronizando || infoCarregando);
   const rodapeEl = pernoite ? (
     <div className={styles.rvRodape}>
-      <button type="button" className={styles.rvRodapeBtn} disabled={pagamentoDeGrupo}
+      <CalendarButton variant="secondary" type="button" className={styles.rvRodapeBtn} disabled={pagamentoDeGrupo}
         title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
         onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
         {tr('Pagamento')}
-      </button>
+      </CalendarButton>
       {pernoite.onFinalizar && (
-        <button type="button" className={[styles.rvRodapeBtn, styles.rvRodapeHospedar].join(' ')}
+        <CalendarButton variant="primary" type="button" className={[styles.rvRodapeBtn, styles.rvRodapeHospedar].join(' ')}
           onClick={() => { setAcoesOpen(false); pernoite.onFinalizar(); }}>
           {tr('Finalizar')}
-        </button>
+        </CalendarButton>
       )}
       <div className={styles.rvRodapeMais}>
         {acoesOpen && (
           <>
             <div className={styles.rvAcoesBackdrop} onClick={() => setAcoesOpen(false)} />
             <div className={styles.rvRodapeMenu} role="menu">
-              <button className={styles.rvAcoesItem} disabled={voucherLoading}
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} disabled={voucherLoading}
                 onClick={() => { setAcoesOpen(false); handleVoucherClick(setaRef.current); }}>
                 <FileDown size={15}/> {tr('Voucher')}
-              </button>
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('diarias'); setEditActiveTab('dados'); setEditing(true); }}>
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('diarias'); setEditActiveTab('dados'); setEditing(true); }}>
                 <Pencil size={15}/> {tr('Editar diárias')}
-              </button>
+              </CalendarButton>
               <div className={styles.rvAcoesDiv} />
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); }}>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('hospedes'); setEditActiveTab('pessoas'); setEditing(true); }}>
                 <Users size={15}/> {tr('Editar pessoas')}
-              </button>
-              <button className={styles.rvAcoesItem}
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem}
                 disabled={pagamentoDeGrupo}
                 title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}
                 onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); setEditActiveTab('pagamentos'); setEditing(true); }}>
                 <DollarSign size={15}/> {tr('Editar pagamentos')}
-              </button>
-              <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); setAbaView('resumo'); openGerenciarPreco(); }}>
                 <Tag size={15}/> {tr('Editar preços')}
-              </button>
+              </CalendarButton>
               {(pernoite.onAdicionarConsumo || pernoite.onAcionarLimpeza) && <div className={styles.rvAcoesDiv} />}
               {pernoite.onAdicionarConsumo && (
-                <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); pernoite.onAdicionarConsumo(); }}>
+                <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); pernoite.onAdicionarConsumo(); }}>
                   <Plus size={15}/> {tr('Adicionar consumo')}
-                </button>
+                </CalendarButton>
               )}
               {pernoite.onAcionarLimpeza && (
-                <button className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); pernoite.onAcionarLimpeza(); }}>
+                <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); pernoite.onAcionarLimpeza(); }}>
                   <Sparkles size={15}/> {tr('Acionar limpeza')}
-                </button>
+                </CalendarButton>
               )}
               {pernoite.onCancelar && (
                 <>
                   <div className={styles.rvAcoesDiv} />
-                  <button className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
+                  <CalendarButton variant="destructive" className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
                     onClick={() => { setAcoesOpen(false); pernoite.onCancelar(); }}>
                     <Trash2 size={14}/> {tr('Cancelar pernoite')}
-                  </button>
+                  </CalendarButton>
                 </>
               )}
             </div>
           </>
         )}
-        <button ref={setaRef} type="button" className={styles.opcoesTxt}
+        <CalendarButton variant="ghost" ref={setaRef} type="button" className={styles.opcoesTxt}
           onClick={() => setAcoesOpen((v) => !v)} aria-haspopup="menu" aria-expanded={acoesOpen}>
           {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
-        </button>
+        </CalendarButton>
       </div>
     </div>
   ) : temOpcoes ? (
@@ -1532,51 +1533,51 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           <>
             <div className={styles.rvAcoesBackdrop} onClick={() => setAcoesOpen(false)} />
             <div className={styles.rvRodapeMenu} role="menu">
-              <button className={styles.rvAcoesItem} disabled={voucherLoading}
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} disabled={voucherLoading}
                 onClick={() => { setAcoesOpen(false); handleVoucherClick(setaRef.current); }}>
                 <FileDown size={15}/> {tr('Voucher')}
-              </button>
+              </CalendarButton>
               {reserva.status === 'confirmada' && (
-              <button className={styles.rvAcoesItem}
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem}
                 onClick={() => { setAcoesOpen(false); setBalao({ tipo: 'ausente', anchor: setaRef.current }); }}>
                 <UserX size={15}/> {tr('Marcar como ausente')}
-              </button>
+              </CalendarButton>
               )}
               <div className={styles.rvAcoesDiv} />
-              <button className={styles.rvAcoesItem}
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem}
                 disabled={pagamentoDeGrupo || quitado}
                 title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : quitado ? tr('Pagamento total efetuado') : undefined}
                 onClick={() => { setAcoesOpen(false); setAbaView('pagamentos'); if (folha) { setPagInline(true); return; } setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
                 <DollarSign size={15}/> {tr('Adicionar pagamento')}
-              </button>
-              <button className={styles.rvAcoesItem} onClick={abrirEdicaoReserva}>
+              </CalendarButton>
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={abrirEdicaoReserva}>
                 <Pencil size={15}/> {tr('Editar reserva')}
-              </button>
+              </CalendarButton>
               <div className={styles.rvAcoesDiv} />
-              <button className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
+              <CalendarButton variant="destructive" className={[styles.rvAcoesItem, styles.rvAcoesItemDanger].join(' ')}
                 onClick={() => { setAcoesOpen(false); setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: setaRef.current }); }}>
                 <Trash2 size={14}/> {tr('Cancelar reserva')}
-              </button>
+              </CalendarButton>
             </div>
           </>
         )}
-        <button ref={setaRef} type="button" className={styles.opcoesTxt}
+        <CalendarButton variant="ghost" ref={setaRef} type="button" className={styles.opcoesTxt}
           onClick={() => setAcoesOpen((v) => !v)} aria-haspopup="menu" aria-expanded={acoesOpen} >
           {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
-        </button>
+        </CalendarButton>
       </div>
-      <button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')}
+      <CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')}
         disabled={!canCheckin || voucherLoading}
         title={!canCheckin ? tr('Check-in: {{v0}}', { v0: fmtDateBR(reserva.dataInicio) }) : undefined}
         onClick={(e) => { setAcoesOpen(false); setBalao({ tipo: 'hospedar', anchor: e.currentTarget }); }}>
         {tr('Hospedar')}
-      </button>
+      </CalendarButton>
     </div>
   ) : soVoucher ? (
     <div className={styles.rvRodape}>
-      <button type="button" className={[styles.rvRodapeBtn, styles.bkBtn].join(' ')} disabled={voucherLoading} onClick={handleVoucherClick}>
+      <CalendarButton variant="secondary" aria-busy={voucherLoading} type="button" className={[styles.rvRodapeBtn, styles.bkBtn].join(' ')} disabled={voucherLoading} onClick={handleVoucherClick}>
         {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <FileDown size={15}/>} {voucherLoading ? tr('Gerando...') : tr('Voucher')}
-      </button>
+      </CalendarButton>
     </div>
   ) : null;
 
@@ -1655,9 +1656,9 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                   onChange={(e) => setObsTexto(e.target.value)} />
               </label>
               {obsAberta && obsTexto.trim() !== (reserva.observacao ?? '').trim() && (
-                <button type="button" className={styles.bkSalvar} disabled={obsSaving} onClick={handleSaveObs}>
+                <CalendarButton variant="primary" type="button" className={styles.bkSalvar} disabled={obsSaving} onClick={handleSaveObs}>
                   {obsSaving && <Loader2 size={13} className={styles.spin} />} {tr('Salvar observação')}
-                </button>
+                </CalendarButton>
               )}
             </div>
   );
@@ -1715,16 +1716,16 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
   const rodapeFolha = () => {
     if (temOpcoes || soVoucher) return rodapeEl;
     const botoes = [
-      limpezaBtnInfo && <button key="limpeza" type="button" className={styles.bkBtn} onClick={() => limpezaBtnInfo.onFinalizar()}>{tr('Finalizar Limpeza')}</button>,
-      reserva.status === 'orcamento' && <button key="cancelar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</button>,
-      reserva.status === 'solicitada' && <button key="rejeitar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} disabled={saving} onClick={async () => { setSaving(true); try { await onReject?.(reserva.id); onClose(); } finally { setSaving(false); } }}>{tr('Rejeitar')}</button>,
-      reserva.status === 'solicitada' && <button key="aprovar" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={saving} onClick={async () => { if (onAprovarSolicitacao) { onAprovarSolicitacao([reserva], reserva.grupo_id ?? null); return; } setSaving(true); try { await onApprove?.(reserva.id, reserva.quarto); onClose(); } finally { setSaving(false); } }}>{tr('Aprovar')}</button>,
+      limpezaBtnInfo && <CalendarButton variant="secondary" key="limpeza" type="button" className={styles.bkBtn} onClick={() => limpezaBtnInfo.onFinalizar()}>{tr('Finalizar Limpeza')}</CalendarButton>,
+      reserva.status === 'orcamento' && <CalendarButton variant="destructive" key="cancelar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</CalendarButton>,
+      reserva.status === 'solicitada' && <CalendarButton variant="destructive" key="rejeitar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} disabled={saving} onClick={async () => { setSaving(true); try { await onReject?.(reserva.id); onClose(); } finally { setSaving(false); } }}>{tr('Rejeitar')}</CalendarButton>,
+      reserva.status === 'solicitada' && <CalendarButton variant="primary" key="aprovar" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={saving} onClick={async () => { if (onAprovarSolicitacao) { onAprovarSolicitacao([reserva], reserva.grupo_id ?? null); return; } setSaving(true); try { await onApprove?.(reserva.id, reserva.quarto); onClose(); } finally { setSaving(false); } }}>{tr('Aprovar')}</CalendarButton>,
     ].filter(Boolean);
     return botoes.length ? botoes : null;
   };
   const cabFolha = (ativa, titulo) => (
     <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
-      {onVoltar && <button type="button" className={styles.bkRedondoP} onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></button>}
+      {onVoltar && <CalendarButton variant="ghost" type="button" className={styles.bkRedondoP} onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></CalendarButton>}
       <div>
         {titulo ? <h2>{titulo}</h2> : (
           <div className={styles.bkAbas} role="group" aria-label={tr('Seções da reserva')}>
@@ -1732,7 +1733,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           </div>
         )}
       </div>
-      {!onVoltar && <button type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></button>}
+      {!onVoltar && <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>}
     </header>
   );
   const folhaEl = () => {
@@ -1829,7 +1830,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
             ) : (<>
               {pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} recolhivel={pagamentos.length > 1} />)}
               {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
-              {temOpcoes && <div className={styles.bkAcao}><button type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagInline(true)}>{tr('Registrar pagamento')}</button></div>}
+              {temOpcoes && <div className={styles.bkAcao}><CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagInline(true)}>{tr('Registrar pagamento')}</CalendarButton></div>}
             </>)}
           </div>}
         </div>
@@ -1857,18 +1858,18 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
           {/* ── Apartamento ── */}
           <div className={[styles.rcHead, styles.bkHead].join(' ')}>
             {onVoltar && (
-              <button type="button" className={styles.janelaVoltar} onClick={handleClose}
+              <CalendarButton variant="ghost" type="button" className={styles.janelaVoltar} onClick={handleClose}
                 title={tr('Voltar')} aria-label={tr('Voltar')}>
                 <ChevronLeft size={17} />
-              </button>
+              </CalendarButton>
             )}
             <div className={styles.rcHeadLeft}>
               <span className={styles.rcTitle}>{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</span>
             </div>
             {!onVoltar && (
-              <button type="button" className={styles.rcCloseBtn} onClick={handleClose} aria-label={tr('Fechar')}>
+              <CalendarButton variant="ghost" type="button" className={styles.rcCloseBtn} onClick={handleClose} aria-label={tr('Fechar')}>
                 <X size={17} />
-              </button>
+              </CalendarButton>
             )}
           </div>
 
@@ -1948,7 +1949,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
 
           <div className={styles.rvTabs} role="tablist">
             {abasView.map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={abaAtiva === k}
+              <button aria-pressed={abaAtiva === k} key={k} type="button" role="tab" aria-selected={abaAtiva === k}
                 className={[styles.rvTab, abaAtiva === k ? styles.rvTabAtiva : ''].join(' ')}
                 onClick={() => trocaAba(k)}>
                 {label}
@@ -2058,10 +2059,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
               </div>
               {temOpcoes && (
                 <div className={styles.vwAcaoFim}>
-                  <button type="button" className={styles.gvAbaLink}
+                  <CalendarButton variant="secondary" type="button" className={styles.gvAbaLink}
                     onClick={() => { setAcoesOpen(false); setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); }}>
                     {tr('Adicionar pagamento')}
-                  </button>
+                  </CalendarButton>
                 </div>
               )}
             </div>
@@ -2095,12 +2096,12 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         {!(reserva.status === 'cancelado' && !limpezaBtnInfo && !isOvernight) && !((temOpcoes || soVoucher || pernoite) && !limpezaBtnInfo) && (
         <div className={[styles.rcActions, styles.rcActionsCenter].join(' ')}>
           {limpezaBtnInfo && (
-            <button className={styles.rvBtn} style={{ color: 'var(--brand)', borderColor: 'color-mix(in oklch, var(--brand) 35%, transparent)' }}
+            <CalendarButton variant="secondary" className={styles.rvBtn} style={{ color: 'var(--brand)', borderColor: 'color-mix(in oklch, var(--brand) 35%, transparent)' }}
               disabled={voucherLoading}
               onClick={() => limpezaBtnInfo.onFinalizar()}
               title={limpezaBtnInfo.responsavel ? tr('Limpeza: {{responsavel}}', { responsavel: limpezaBtnInfo.responsavel }) : undefined}>
               <Check size={14} /> {tr('Finalizar Limpeza')}{limpezaBtnInfo.responsavel ? ` · ${limpezaBtnInfo.responsavel}` : ''}
-            </button>
+            </CalendarButton>
           )}
           {isOvernight ? (() => {
             // Menu Ações dirigido por lista — único botão, itens conforme o contexto
@@ -2126,40 +2127,40 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
                       {acoesItems.map((a, i) => (
                         <Fragment key={i}>
                           {a.divider && <div className={styles.rvAcoesDiv} />}
-                          <button
+                          <CalendarButton variant={a.primary ? 'primary' : a.danger ? 'destructive' : 'ghost'}
                             className={[styles.rvAcoesItem, a.primary ? styles.rvAcoesItemPrimary : '', a.danger ? styles.rvAcoesItemDanger : ''].join(' ')}
                             onClick={() => { setAcoesOpen(false); a.onClick(); }}>
                             {a.icon} {a.label}
-                          </button>
+                          </CalendarButton>
                         </Fragment>
                       ))}
                     </div>
                   </>
                 )}
-                <button className={styles.opcoesTxt} onClick={() => setAcoesOpen((v) => !v)}>
+                <CalendarButton variant="ghost" className={styles.opcoesTxt} onClick={() => setAcoesOpen((v) => !v)}>
                   {tr('Opções')} <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
-                </button>
+                </CalendarButton>
               </div>
             );
           })() : pernoite ? null : reserva.status === 'orcamento' ? (
             <>
-                            <button className={[styles.rvBtn, styles.rvBtnDanger, styles.rvBtnSm].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</button>
+                            <CalendarButton variant="destructive" className={[styles.rvBtn, styles.rvBtnDanger, styles.rvBtnSm].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</CalendarButton>
             </>
           ) : reserva.status === 'solicitada' ? (
             <>
-              <button className={[styles.rvBtn, styles.rvBtnPrimary].join(' ')} disabled={saving} onClick={async () => { if (onAprovarSolicitacao) { onAprovarSolicitacao([reserva], reserva.grupo_id ?? null); return; } setSaving(true); try { await onApprove?.(reserva.id, reserva.quarto); onClose(); } finally { setSaving(false); } }}>
+              <CalendarButton variant="primary" className={[styles.rvBtn, styles.rvBtnPrimary].join(' ')} disabled={saving} onClick={async () => { if (onAprovarSolicitacao) { onAprovarSolicitacao([reserva], reserva.grupo_id ?? null); return; } setSaving(true); try { await onApprove?.(reserva.id, reserva.quarto); onClose(); } finally { setSaving(false); } }}>
                 {saving && <Loader2 size={14} className={styles.spin}/>} {tr('Aprovar')}
-              </button>
-              <button className={[styles.rvBtn, styles.rvBtnDanger, styles.rvBtnSm].join(' ')} disabled={saving} onClick={async () => { setSaving(true); try { await onReject?.(reserva.id); onClose(); } finally { setSaving(false); } }}>
+              </CalendarButton>
+              <CalendarButton variant="destructive" className={[styles.rvBtn, styles.rvBtnDanger, styles.rvBtnSm].join(' ')} disabled={saving} onClick={async () => { setSaving(true); try { await onReject?.(reserva.id); onClose(); } finally { setSaving(false); } }}>
                 {tr('Rejeitar')}
-              </button>
+              </CalendarButton>
             </>
           ) : reserva.status !== 'hospedado' && reserva.status !== 'finalizado' && reserva.status !== 'cancelado' && reserva.status !== 'ausente' ? (
             null
           ) : reserva.status === 'cancelado' ? null : (
-            <button className={[styles.rvBtn, styles.rvBtnGold].join(' ')} disabled={voucherLoading} onClick={handleVoucherClick}>
+            <CalendarButton variant="secondary" aria-busy={voucherLoading} className={[styles.rvBtn, styles.rvBtnGold].join(' ')} disabled={voucherLoading} onClick={handleVoucherClick}>
               {voucherLoading ? <><Loader2 size={14} className={styles.spin}/> {tr('Gerando...')}</> : <><FileDown size={14}/> {tr('Voucher')}</>}
-            </button>
+            </CalendarButton>
           )}
         </div>
         )}
@@ -2172,12 +2173,12 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         title={<><FileDown size={14} /> {tr('Gerar Voucher')}</>}
         footer={
           <div style={{ display: 'flex', gap: 8 }}>
-            <Button style={{ flex: 1 }} onClick={() => { setShowVoucherScope(false); requestVoucher(); }}>
+            <CalendarButton as={Button} variant="secondary" style={{ flex: 1 }} onClick={() => { setShowVoucherScope(false); requestVoucher(); }}>
               {tr('Apenas esta reserva')}
-            </Button>
-            <Button variant="primary" style={{ flex: 1 }} onClick={() => { setShowVoucherScope(false); onVoucherGrupo?.(); }}>
+            </CalendarButton>
+            <CalendarButton as={Button} variant="secondary" baseVariant="primary" style={{ flex: 1 }} onClick={() => { setShowVoucherScope(false); onVoucherGrupo?.(); }}>
               <Users size={14} /> {tr('Grupo')}{groupInfo?.count ? tr(' ({{count}} apt{{v1}})', { count: groupInfo.count, v1: groupInfo.count !== 1 ? 's' : '' }) : ''}
-            </Button>
+            </CalendarButton>
           </div>
         }
       >
@@ -2190,12 +2191,12 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         title={<><FileDown size={14} /> {tr('Gerar Voucher')}</>}
         footer={
           <div style={{ display: 'flex', gap: 8 }}>
-            <Button style={{ flex: 1 }} onClick={() => { setShowVoucherChoice(false); handleDownloadVoucher(false); }}>
+            <CalendarButton as={Button} variant="secondary" style={{ flex: 1 }} onClick={() => { setShowVoucherChoice(false); handleDownloadVoucher(false); }}>
               {tr('Sem consumos')}
-            </Button>
-            <Button variant="primary" style={{ flex: 1 }} onClick={() => { setShowVoucherChoice(false); handleDownloadVoucher(true); }}>
+            </CalendarButton>
+            <CalendarButton as={Button} variant="secondary" baseVariant="primary" style={{ flex: 1 }} onClick={() => { setShowVoucherChoice(false); handleDownloadVoucher(true); }}>
               {tr('Com consumos')}
-            </Button>
+            </CalendarButton>
           </div>
         }
       >
@@ -2208,10 +2209,10 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         title={tr('Remover pessoa')}
         footer={
           <div style={{ display: 'flex', gap: 8 }}>
-            <Button style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</Button>
-            <Button variant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>
+            <CalendarButton as={Button} variant="outline" style={{ flex: 1 }} onClick={() => setConfirmRemovePessoa(null)}>{tr('Cancelar')}</CalendarButton>
+            <CalendarButton as={Button} variant="destructive" baseVariant="danger" style={{ flex: 1 }} onClick={() => { handleRemovePessoa(confirmRemovePessoa.id); setConfirmRemovePessoa(null); }}>
               {tr('Remover')}
-            </Button>
+            </CalendarButton>
           </div>
         }
       >
@@ -2240,7 +2241,7 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
       )) : (
       <Modal open={!editing && !!viewPagamento} onClose={() => setViewPagamento(null)} size="sm"
         title={tr('Detalhes do Pagamento')}
-        footer={<div className={styles.footerRight}><Button onClick={() => setViewPagamento(null)}>{tr('Fechar')}</Button></div>}
+        footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" onClick={() => setViewPagamento(null)}>{tr('Fechar')}</CalendarButton></div>}
       >
         {viewPagamento && (
           <div className={styles.kvDetailRoot}>
@@ -2322,8 +2323,8 @@ export function ReservaModal({ reserva, onClose, onCancel, onActivate, onMoverPe
         title={tr('Descartar alterações?')}
         footer={
           <div className={styles.footerRight}>
-            <Button variant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</Button>
-            <Button variant="danger" onClick={handleDiscard}>{tr('Descartar')}</Button>
+            <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={() => setShowDiscard(false)}>{tr('Continuar editando')}</CalendarButton>
+            <CalendarButton as={Button} variant="destructive" baseVariant="danger" onClick={handleDiscard}>{tr('Descartar')}</CalendarButton>
           </div>
         }
       >

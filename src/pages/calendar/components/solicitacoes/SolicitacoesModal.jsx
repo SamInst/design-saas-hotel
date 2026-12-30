@@ -9,6 +9,7 @@ import { normalizeReserva } from '../../utils/reservaUtils';
 import { Esqueleto } from '../../shared/comum';
 import { Janela } from '../../shared/janelas/janelas';
 import { CreateModal } from '../../shared/CreateModal/CreateModal';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 export function SolicitacoesModal({ onClose, onSelectReserva, onAprovar, naAba = false, buscaExterna = '' }) {
   const [solicitacoes, setSolicitacoes] = useState([]);
@@ -81,7 +82,7 @@ export function SolicitacoesModal({ onClose, onSelectReserva, onAprovar, naAba =
                   <div className={styles.lbSecaoHead}>
                     <span>{tr('grupo')}</span><h2>{membros[0].titularNome}</h2>
                     {onAprovar
-                      ? <button type="button" className={styles.lbAprovar} onClick={() => onAprovar(membros, gid, membros[0].titularNome)}><Check size={13} /> {tr('Aprovar')}</button>
+                      ? <CalendarButton variant="primary" type="button" className={styles.lbAprovar} onClick={() => onAprovar(membros, gid, membros[0].titularNome)}><Check size={13} /> {tr('Aprovar')}</CalendarButton>
                       : <span className={styles.lbQtd}>{membros.length}</span>}
                   </div>
                   {membros.map(linha)}
@@ -131,10 +132,10 @@ export function SolicitacoesModal({ onClose, onSelectReserva, onAprovar, naAba =
                             <small>{tr('Grupo')} {gid} · {membros.length} {membros.length === 1 ? tr('apartamento') : tr('apartamentos')}</small>
                           </span>
                           {onAprovar && (
-                            <button type="button" className={[styles.rvBtn, styles.rvBtnPrimary, styles.rvBtnSm].join(' ')}
+                            <CalendarButton variant="secondary" type="button" className={[styles.rvBtn, styles.rvBtnPrimary, styles.rvBtnSm].join(' ')}
                               onClick={() => onAprovar(membros, gid, membros[0].titularNome)}>
                               <Check size={13} /> {tr('Aprovar grupo')}
-                            </button>
+                            </CalendarButton>
                           )}
                         </div>
                         <div className={styles.dayRoomList}>{membros.map(linha)}</div>

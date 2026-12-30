@@ -9,6 +9,7 @@ import { fmtRoom, fmtCpf, rotuloTipo } from '../../utils/formatters';
 import { opcoesTipo } from '../../utils/reservaUtils';
 import { ADULTOS_DO_TIPO, RECENTES_TTL, RECENTES_TAMANHO } from '../../constants/calendarConstants';
 import { Esqueleto, Dica } from '../comum';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Room Combobox (single or multi-select) ───────────────────────────────────
 export function AptosMulti({ value, onChange, availableRooms, categorias, disabled = false, loading = false }) {
@@ -66,7 +67,7 @@ export function AptosMulti({ value, onChange, availableRooms, categorias, disabl
             </div>
           ))}
           <div className={styles.glMultiRodape}>
-            <button type="button" onClick={() => setOpen(false)}>{marcados.length > 0 ? tr('Concluir ({{n}})', { n: marcados.length }) : tr('Concluir')}</button>
+            <CalendarButton variant="primary" type="button" onClick={() => setOpen(false)}>{marcados.length > 0 ? tr('Concluir ({{n}})', { n: marcados.length }) : tr('Concluir')}</CalendarButton>
           </div>
         </div>,
         document.body,
@@ -169,9 +170,9 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
       {/* Múltipla seleção: fecha pelo botão, além do clique fora */}
       {!singleSelect && (
         <div className={styles.comboRodape}>
-          <button type="button" className={styles.rvSecBtn} onClick={() => setOpen(false)}>
+          <CalendarButton variant="secondary" type="button" className={styles.rvSecBtn} onClick={() => setOpen(false)}>
             {value.length > 0 ? tr('Selecionar quartos ({{n}})', { n: value.length }) : tr('Selecionar quartos')}
-          </button>
+          </CalendarButton>
         </div>
       )}
     </div>,
@@ -193,8 +194,8 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
             {value.map((q) => (
               <div key={q} className={styles.hospedeChipRect}>
                 <span>{tr('Apartamento')} {fmtRoom(parseInt(q))}</span>
-                <button type="button" className={styles.chipRemove}
-                  onClick={(e) => { e.stopPropagation(); if (singleSelect) onChange([]); else handleSelect(parseInt(q)); }}><X size={10} /></button>
+                <CalendarButton variant="ghost" aria-label={tr('Remover')} type="button" className={styles.chipRemove}
+                  onClick={(e) => { e.stopPropagation(); if (singleSelect) onChange([]); else handleSelect(parseInt(q)); }}><X size={10} /></CalendarButton>
               </div>
             ))}
           </div>
@@ -282,9 +283,9 @@ export function SemCadastroHospedesPicker({ value = [], onChange, tipo = '', tit
         <div className={styles.nrRotulo}>
           <span>{tr('Menores de idade')}<Dica texto={tr('Calculados à parte do tipo de hospedagem, pelas regras de criança da categoria do quarto. Informe a idade de cada um.')} /></span>
           <div className={styles.glStep}>
-            <button type="button" disabled={!criancasAtuais.length} onClick={() => onChange(montar(criancasAtuais.slice(0, -1)))} aria-label={tr('Diminuir')}>−</button>
+            <CalendarButton variant="ghost" type="button" disabled={!criancasAtuais.length} onClick={() => onChange(montar(criancasAtuais.slice(0, -1)))} aria-label={tr('Diminuir')}>−</CalendarButton>
             <b>{criancasAtuais.length}</b>
-            <button type="button" disabled={criancasAtuais.length >= 20} onClick={() => onChange(montar([...criancasAtuais, novaCrianca(0, criancasAtuais.length)]))} aria-label={tr('Aumentar')}>+</button>
+            <CalendarButton variant="ghost" type="button" disabled={criancasAtuais.length >= 20} onClick={() => onChange(montar([...criancasAtuais, novaCrianca(0, criancasAtuais.length)]))} aria-label={tr('Aumentar')}>+</CalendarButton>
           </div>
         </div>
       )}
@@ -499,7 +500,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
       {pending ? (
         <>
           <div className={styles.companionHeader}>
-            <button className={styles.companionBack} onClick={() => setPending(null)}><ChevronLeft size={12} /> {tr('Voltar')}</button>
+            <CalendarButton variant="ghost" className={styles.companionBack} onClick={() => setPending(null)}><ChevronLeft size={12} /> {tr('Voltar')}</CalendarButton>
             {pending.type === 'empresa' && (
               <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-2)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {pending.empresa.nome}
@@ -554,15 +555,15 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
           <div className={styles.companionActions}>
             {pending.type === 'empresa' ? (
               <>
-                <button className={styles.companionBtnSecondary} onClick={() => setPending(null)}>{tr('Cancelar')}</button>
-                <button className={styles.companionBtnPrimary} onClick={confirmAdd} disabled={pending.selected.size === 0}>
+                <CalendarButton variant="outline" className={styles.companionBtnSecondary} onClick={() => setPending(null)}>{tr('Cancelar')}</CalendarButton>
+                <CalendarButton variant="primary" className={styles.companionBtnPrimary} onClick={confirmAdd} disabled={pending.selected.size === 0}>
                   {tr('Adicionar')}{pending.selected.size > 0 ? ` (${pending.selected.size})` : ''} →
-                </button>
+                </CalendarButton>
               </>
             ) : (
               <>
-                <button className={styles.companionBtnSecondary} onClick={confirmPessoaOnly}>{tr('Só o titular')}</button>
-                <button className={styles.companionBtnPrimary} onClick={confirmAdd}>{tr('Adicionar →')}</button>
+                <CalendarButton variant="outline" className={styles.companionBtnSecondary} onClick={confirmPessoaOnly}>{tr('Só o titular')}</CalendarButton>
+                <CalendarButton variant="primary" className={styles.companionBtnPrimary} onClick={confirmAdd}>{tr('Adicionar →')}</CalendarButton>
               </>
             )}
           </div>
@@ -605,7 +606,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
           <div key={h.id} className={styles.nrRotulo}>
             <span>{h.nome}</span>
             <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
-            <button type="button" className={styles.nrLixo} onClick={() => rem(h.id)} aria-label={tr('Remover {{nome}}', { nome: h.nome })}><Trash2 size={16} /></button>
+            <CalendarButton variant="ghost" type="button" className={styles.nrLixo} onClick={() => rem(h.id)} aria-label={tr('Remover {{nome}}', { nome: h.nome })}><Trash2 size={16} /></CalendarButton>
           </div>
         ))}
         {dropdown}
@@ -637,10 +638,10 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
                   {i === 0 ? (
                     <span className={[styles.nrEstrela, styles.nrEstrelaOn].join(' ')} title={tr('Titular')} role="img" aria-label={tr('Titular')}><Star size={18} fill="currentColor" /></span>
                   ) : (
-                    <button type="button" className={styles.nrEstrela} title={tr('Tornar titular')} aria-label={tr('Tornar titular')}
-                      onClick={() => onChange([h, ...value.filter((x) => x.id !== h.id)])}><Star size={18} /></button>
+                    <CalendarButton variant="ghost" type="button" className={styles.nrEstrela} title={tr('Tornar titular')} aria-label={tr('Tornar titular')}
+                      onClick={() => onChange([h, ...value.filter((x) => x.id !== h.id)])}><Star size={18} /></CalendarButton>
                   )}
-                  <button type="button" className={styles.nrLixo} onClick={() => rem(h.id)} aria-label={tr('Remover {{nome}}', { nome: h.nome })}><Trash2 size={16} /></button>
+                  <CalendarButton variant="ghost" type="button" className={styles.nrLixo} onClick={() => rem(h.id)} aria-label={tr('Remover {{nome}}', { nome: h.nome })}><Trash2 size={16} /></CalendarButton>
                 </div>
               );
             })}
@@ -662,7 +663,7 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
             {value.map((h) => (
               <div key={h.id} className={styles.hospedeChipRect}>
                 <span>{h.nome}</span>
-                <button type="button" className={styles.chipRemove} onClick={() => rem(h.id)}><X size={10} /></button>
+                <CalendarButton variant="ghost" aria-label={tr('Remover')} type="button" className={styles.chipRemove} onClick={() => rem(h.id)}><X size={10} /></CalendarButton>
               </div>
             ))}
             <input ref={inputRef} className={styles.hospInlineInput} value={search}

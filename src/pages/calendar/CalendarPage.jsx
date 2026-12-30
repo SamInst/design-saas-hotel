@@ -27,6 +27,8 @@ import { BuscaFechar, StatusFilterModal } from './components/listas/StatusFilter
 import { OrcamentosModal } from './components/orcamentos/OrcamentosModal';
 import { SolicitacoesModal } from './components/solicitacoes/SolicitacoesModal';
 import { CreateModal } from './shared/CreateModal/CreateModal';
+import { TemaCalendarioContext } from '../../components/ui/temaCalendario';
+import { CalendarButton } from '../../components/ui/CalendarButton';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function CalendarPage() {
@@ -405,7 +407,7 @@ export default function CalendarPage() {
             onFocus={() => searchTerm.length >= 2 && setShowSearchDropdown(true)}
             placeholder={tr('Buscar hóspede...')} />
           {searchTerm && (
-            <button className={styles.clearSearch} onClick={() => { setSearchTerm(''); setShowSearchDropdown(false); setRemoteSearchResults([]); }}><X size={12} /></button>
+            <CalendarButton variant="ghost" aria-label={tr('Limpar busca')} className={styles.clearSearch} onClick={() => { setSearchTerm(''); setShowSearchDropdown(false); setRemoteSearchResults([]); }}><X size={12} /></CalendarButton>
           )}
           {!isDesktop && showSearchDropdown && (searchResults.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading) && (
             <div className={styles.searchDropdown}>{buscaItens}</div>
@@ -414,6 +416,7 @@ export default function CalendarPage() {
   );
 
   return (
+    <TemaCalendarioContext.Provider value={true}>
     <JanelaSheetCtx.Provider value={isDesktop ? slotFolha : null}>
     <JanelaDirCtx.Provider value={isDesktop ? slotDir : null}>
     <JanelaCtx.Provider value={isDesktop ? slotDir : null}>
@@ -425,9 +428,9 @@ export default function CalendarPage() {
           <Liquid bend={24}><aside className={[styles.sidePanel, styles.lb, 'lg-light'].join(' ')}>
                 <LbAbas aba={abaLateral} onAba={trocarAbaLateral}
                   nRes={null} nOrc={orcCount} nSol={solicitadasCount} />
-                <Liquid interactive dark><button type="button" className={[styles.lbNovo, 'action', 'glass-blue'].join(' ')} onClick={abrirNova}>
+                <Liquid interactive dark><CalendarButton variant="primary" type="button" className={[styles.lbNovo, 'action', 'glass-blue'].join(' ')} onClick={abrirNova}>
                   <Plus size={16} strokeWidth={2.5} /> {novoRotulo}
-                </button></Liquid>
+                </CalendarButton></Liquid>
                 {!showGrupos && !statusModalFilter && !dayModal && !roomModal && (
                   <div className="busca-linha busca-cheia" data-texto={searchTerm ? '' : undefined}>
                     <div className={styles.glBuscaCheia} data-busca="">
@@ -458,12 +461,12 @@ export default function CalendarPage() {
                   )}
                 </div>
                 <div className={styles.glRodape}>
-                  <button type="button" onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
+                  <CalendarButton variant="outline" type="button" onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
                     <Layers size={15} /> {tr('Grupos')}
-                  </button>
-                  <button type="button" onClick={() => { const [key, label] = STATUS_FILTER_OPTIONS[0]; setStatusModalFilter({ key, label }); }}>
+                  </CalendarButton>
+                  <CalendarButton variant="outline" type="button" onClick={() => { const [key, label] = STATUS_FILTER_OPTIONS[0]; setStatusModalFilter({ key, label }); }}>
                     {tr('Por status')}
-                  </button>
+                  </CalendarButton>
                 </div>
           </aside></Liquid>
         )}
@@ -474,23 +477,23 @@ export default function CalendarPage() {
         <div className={styles.tableHeader}>
           <div className={styles.tableTools}>
             <div className={styles.navGroup} style={{ position: 'relative' }} ref={monthPickerRef}>
-              <button className={styles.navBtn} onClick={() => andar(-1)} aria-label={tr('Anterior')}><ChevronLeft size={18} /></button>
+              <CalendarButton variant="ghost" className={styles.navBtn} onClick={() => andar(-1)} aria-label={tr('Anterior')}><ChevronLeft size={18} /></CalendarButton>
               <button className={styles.monthLabel} onClick={() => { setPickerYear(viewDate.getFullYear()); setShowMonthPicker((v) => !v); }}>
                 {monthLabel}
               </button>
-              <button className={styles.navBtn} onClick={() => andar(1)} aria-label={tr('Próximo')}><ChevronRight size={18} /></button>
+              <CalendarButton variant="ghost" className={styles.navBtn} onClick={() => andar(1)} aria-label={tr('Próximo')}><ChevronRight size={18} /></CalendarButton>
               {showMonthPicker && (
                 <div className={styles.monthPickerCard}>
                   <div className={styles.monthPickerYearRow}>
-                    <button className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y - 1)}><ChevronLeft size={13} /></button>
+                    <CalendarButton variant="ghost" aria-label={tr('Anterior')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y - 1)}><ChevronLeft size={13} /></CalendarButton>
                     <span className={styles.monthPickerYear}>{pickerYear}</span>
-                    <button className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y + 1)}><ChevronRight size={13} /></button>
+                    <CalendarButton variant="ghost" aria-label={tr('Próximo')} className={styles.monthPickerArrow} onClick={() => setPickerYear((y) => y + 1)}><ChevronRight size={13} /></CalendarButton>
                   </div>
                   <div className={styles.monthPickerGrid}>
                     {[tr('Jan'),tr('Fev'),tr('Mar'),tr('Abr'),tr('Mai'),tr('Jun'),tr('Jul'),tr('Ago'),tr('Set'),tr('Out'),tr('Nov'),tr('Dez')].map((m, i) => {
                       const isActive = pickerYear === viewDate.getFullYear() && i === viewDate.getMonth();
                       return (
-                        <button key={i}
+                        <button aria-pressed={isActive} key={i}
                           className={[styles.monthPickerCell, isActive ? styles.monthPickerCellActive : ''].join(' ')}
                           onClick={() => {
                             const d = new Date(pickerYear, i, 1);
@@ -514,11 +517,11 @@ export default function CalendarPage() {
                 </div>
               )}
             </div>
-            <Liquid interactive><button className={[styles.todayBtn, 'action', 'lg-light'].join(' ')} onClick={goToToday}>{tr('Hoje')}</button></Liquid>
+            <Liquid interactive><CalendarButton variant="secondary" className={[styles.todayBtn, 'action', 'lg-light'].join(' ')} onClick={goToToday}>{tr('Hoje')}</CalendarButton></Liquid>
             {!isDesktop && (
-              <button className={[styles.todayBtn, styles.groupsBtn].join(' ')} onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
+              <CalendarButton variant="outline" className={[styles.todayBtn, styles.groupsBtn].join(' ')} onClick={() => { setGrupoInicial(null); setShowGrupos(true); }}>
                 <Users size={14} /> {tr('Grupos')}
-              </button>
+              </CalendarButton>
             )}
 
             {!isDesktop && buscaEl}
@@ -534,16 +537,16 @@ export default function CalendarPage() {
                   </button></Liquid>
                 ))}
                 <div className={styles.glFiltro}>
-                  <Liquid interactive><button type="button" className={[styles.glRedondo, 'action', 'lg-light'].join(' ')} onClick={() => setFiltroAberto((v) => !v)} aria-expanded={filtroAberto}
+                  <Liquid interactive><CalendarButton variant="outline" type="button" className={[styles.glRedondo, 'action', 'lg-light'].join(' ')} onClick={() => setFiltroAberto((v) => !v)} aria-expanded={filtroAberto}
                     title={tr('Filtros e visão')} aria-label={tr('Filtros e visão')}>
                     <SlidersHorizontal size={18} />
                     {(catFiltro || visao !== 'linha' || soLivres || soMovimento) && <i />}
-                  </button></Liquid>
+                  </CalendarButton></Liquid>
                   {filtroAberto && (
                     <div className={styles.glFiltroPop}>
                       <div className={styles.nrSegmentos} role="group" aria-label={tr('Visão')}>
-                        <button type="button" aria-pressed={visao === 'linha'} onClick={() => escolherVisao('linha')}>{tr('Linha do tempo')}</button>
-                        <button type="button" aria-pressed={visao === 'mes'} onClick={() => escolherVisao('mes')}>{tr('Mês')}</button>
+                        <CalendarButton variant={visao === 'linha' ? 'secondary' : 'ghost'} type="button" aria-pressed={visao === 'linha'} onClick={() => escolherVisao('linha')}>{tr('Linha do tempo')}</CalendarButton>
+                        <CalendarButton variant={visao === 'mes' ? 'secondary' : 'ghost'} type="button" aria-pressed={visao === 'mes'} onClick={() => escolherVisao('mes')}>{tr('Mês')}</CalendarButton>
                       </div>
                       <div className={styles.glDatas}>
                         <label className={styles.nrRotulo}>
@@ -615,7 +618,7 @@ export default function CalendarPage() {
             <Liquid><div className={[styles.selHint, styles.selHintMulti, 'lg-light'].join(' ')}>
               <CopyPlus size={15} className={styles.selHintIco} aria-hidden="true" />
               <span><strong>{tr('Seleção múltipla')}</strong> <span className={styles.selHintSub}>{tr('Clique na entrada e na saída de cada apartamento')}</span></span>
-              <Liquid interactive><button type="button" className={[styles.selHintCancelar, 'action', 'lg-light'].join(' ')} title={tr('Sair da seleção múltipla')} onClick={sairMulti}>{tr('Cancelar')}</button></Liquid>
+              <Liquid interactive><CalendarButton variant="outline" type="button" className={[styles.selHintCancelar, 'action', 'lg-light'].join(' ')} title={tr('Sair da seleção múltipla')} onClick={sairMulti}>{tr('Cancelar')}</CalendarButton></Liquid>
             </div></Liquid>
           </div>
         )}
@@ -654,20 +657,20 @@ export default function CalendarPage() {
         <div ref={setVeuGrade} className={[styles.gridScrollWrap, multiSel ? styles.gridTravada : ''].join(' ')} style={{ '--left-w': `${leftW}px` }}>
           {!loading && (
             <>
-              <Liquid interactive><button type="button"
+              <Liquid interactive><CalendarButton variant="ghost" type="button"
                 className={`${styles.dayNavBtn} ${styles.dayNavBtnLeft} action lg-light`}
                 onClick={() => shiftDay(-1)}
                 title={tr('Dia anterior')}
               >
                 <ChevronLeft size={16} />
-              </button></Liquid>
-              <Liquid interactive><button type="button"
+              </CalendarButton></Liquid>
+              <Liquid interactive><CalendarButton variant="ghost" type="button"
                 className={`${styles.dayNavBtn} ${styles.dayNavBtnRight} action lg-light`}
                 onClick={() => shiftDay(1)}
                 title={tr('Próximo dia')}
               >
                 <ChevronRight size={16} />
-              </button></Liquid>
+              </CalendarButton></Liquid>
             </>
           )}
         <div className={styles.gridScroll} ref={gridScrollRef}>
@@ -737,11 +740,11 @@ export default function CalendarPage() {
                                 {selIni && <span ref={setSelAncora} className={styles.selAncora} aria-hidden="true" />}
                                 {multiSel && selecoes.length > 0 && selecoes[selecoes.length - 1].room === room && selecoes[selecoes.length - 1].end === dStr && <span ref={setMultiAncora} className={styles.selAncora} aria-hidden="true" />}
                                 {(selIni || multiIdx >= 0) && (
-                                  <button type="button" className={styles.cellCancelar}
+                                  <CalendarButton variant="outline" type="button" className={styles.cellCancelar}
                                     title={tr('Cancelar seleção')} aria-label={tr('Cancelar seleção')}
                                     onClick={(e) => { e.stopPropagation(); if (selIni) limparSel(); else setSelecoes((p) => p.filter((_, i) => i !== multiIdx)); }}>
                                     {tr('Cancelar')}
-                                  </button>
+                                  </CalendarButton>
                                 )}
                               </div>
                             );
@@ -872,18 +875,18 @@ export default function CalendarPage() {
               {' '}{tr('reserva')}{reservasSelecionadas.size !== 1 ? 's' : ''} {tr('selecionada')}{reservasSelecionadas.size !== 1 ? 's' : ''}
             </span>
           </span>
-          <button
+          <CalendarButton variant="primary"
             className={styles.selectionBtnPrimary}
             disabled={reservasSelecionadas.size === 0 || pagMultiploSaving}
             onClick={() => setShowPagMultiploModal(true)}
           >
             <DollarSign size={13} />
             {tr('Adicionar Pagamento')}
-          </button>
-          <button className={styles.selectionBtnCancel} onClick={exitSelectionMode}>
+          </CalendarButton>
+          <CalendarButton variant="outline" className={styles.selectionBtnCancel} onClick={exitSelectionMode}>
             <X size={13} />
             {tr('Cancelar')}
-          </button>
+          </CalendarButton>
         </div>
       )}
 
@@ -897,7 +900,7 @@ export default function CalendarPage() {
             ? { transform: 'translateX(calc(-50% - 10px))', transition: 'transform 0.25s cubic-bezier(0.2,0.8,0.2,1)' }
             : (ladoALado ? { marginTop: 'clamp(8px, 3vh, 24px)' } : undefined)}
           backdropStyle={ladoALado && !winWide ? { alignItems: 'flex-start' } : undefined}  /* lista de quartos em cima */
-          footer={<div className={styles.footerRight}><Button variant="secondary" onClick={exitSelectionMode}>{tr('Fechar')}</Button></div>}
+          footer={<div className={styles.footerRight}><CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={exitSelectionMode}>{tr('Fechar')}</CalendarButton></div>}
         >
           <div className={styles.dayRoomList}>
             {allReservas.filter((r) => reservasSelecionadas.has(r.id)).map((r) => {
@@ -956,7 +959,7 @@ export default function CalendarPage() {
             {tr('Reserva em grupo')} · <b>{escolhaGrupo.reserva.titularNome}</b>
           </p>
           <div className={styles.balaoAcoes}>
-            <button type="button" className={styles.balaoBtn}
+            <CalendarButton variant="outline" type="button" className={styles.balaoBtn}
               onClick={() => {
                 const gid = escolhaGrupo.reserva.grupo_id;
                 setEscolhaGrupo(null);
@@ -965,51 +968,51 @@ export default function CalendarPage() {
                 setShowGrupos(true);
               }}>
               {tr('Ver grupo')}
-            </button>
-            <button type="button" className={[styles.balaoBtn, styles.balaoBtnOk].join(' ')}
+            </CalendarButton>
+            <CalendarButton variant="primary" type="button" className={[styles.balaoBtn, styles.balaoBtnOk].join(' ')}
               onClick={() => { const r = escolhaGrupo.reserva; setEscolhaGrupo(null); setSelectedReserva(r); }}>
               {tr('Ver reserva')}
-            </button>
+            </CalendarButton>
           </div>
         </Balao>
       )}
 
       {/* ── Floating action panel ── */}
       {!isDesktop && !selectedReserva && !showCreateModal && !showOrcamentos && !showSolicitacoes && !showGrupos && !dayModal && !showMonthPicker && !roomModal && !pagamentoModoAtivo && <div className={styles.floatPanel}>
-        <button className={[styles.floatBtn, styles.floatBtnPrimary].join(' ')} onClick={() => { setCreateInit({ room: null, start: null, end: null, available: null }); setShowCreateModal(true); }}>
+        <CalendarButton variant="primary" className={[styles.floatBtn, styles.floatBtnPrimary].join(' ')} onClick={() => { setCreateInit({ room: null, start: null, end: null, available: null }); setShowCreateModal(true); }}>
           <Plus size={15} />
           <span>{tr('Nova Reserva')}</span>
-        </button>
+        </CalendarButton>
 
         {/* Mobile-only toggle */}
-        <button
+        <CalendarButton variant="ghost"
           className={[styles.floatBtn, styles.floatToggleMobile, floatExpanded ? styles.floatBtnActive : ''].join(' ')}
           onClick={() => setFloatExpanded((v) => !v)}
         >
           {floatExpanded ? <X size={14} /> : <SlidersHorizontal size={14} />}
           <span>{floatExpanded ? tr('Fechar') : tr('Mais opções')}</span>
-        </button>
+        </CalendarButton>
 
         {/* Secondary buttons — always visible on desktop, toggled on mobile */}
         <div className={[styles.floatSecondary, floatExpanded ? styles.floatSecondaryOpen : ''].join(' ')}>
           <div className={styles.floatDivider} />
 
           <div className={styles.floatBtnWrap} ref={statusFilterRef}>
-            <button
+            <CalendarButton variant="outline"
               className={[styles.floatBtn, showStatusFilter ? styles.floatBtnActive : ''].join(' ')}
               onClick={() => setShowStatusFilter((v) => !v)}
             >
               <SlidersHorizontal size={15} />
               <span>{tr('Filtrar Status')}</span>
-            </button>
+            </CalendarButton>
             {showStatusFilter && (
               <div className={styles.floatFilterDrop}>
                 {STATUS_FILTER_OPTIONS.map(([key, label]) => (
-                  <button key={key} className={styles.floatFilterRow}
+                  <CalendarButton variant="ghost" key={key} className={styles.floatFilterRow}
                     onClick={() => { setStatusModalFilter({ key, label }); setShowStatusFilter(false); }}>
                     <span className={[styles.statusDot, styles[`status_${key}`]].join(' ')} />
                     {label}
-                  </button>
+                  </CalendarButton>
                 ))}
               </div>
             )}
@@ -1018,18 +1021,18 @@ export default function CalendarPage() {
           <div className={styles.floatDivider} />
 
           <div className={styles.floatBtnWrap}>
-            <button className={styles.floatBtn} onClick={() => setShowOrcamentos(true)}>
+            <CalendarButton variant="outline" className={styles.floatBtn} onClick={() => setShowOrcamentos(true)}>
               <FileText size={15} />
               <span>{tr('Orçamentos')}</span>
-            </button>
+            </CalendarButton>
           </div>
 
           <div className={styles.floatBtnWrap}>
-            <button className={styles.floatBtn} onClick={() => setShowSolicitacoes(true)}>
+            <CalendarButton variant="outline" className={styles.floatBtn} onClick={() => setShowSolicitacoes(true)}>
               <Inbox size={15} />
               <span>{tr('Solicitações')}</span>
               {solicitadasCount > 0 && <SinoContagem n={solicitadasCount} />}
-            </button>
+            </CalendarButton>
           </div>
         </div>
       </div>}
@@ -1037,6 +1040,7 @@ export default function CalendarPage() {
     </JanelaCtx.Provider>
     </JanelaDirCtx.Provider>
     </JanelaSheetCtx.Provider>
+    </TemaCalendarioContext.Provider>
   );
 }
 

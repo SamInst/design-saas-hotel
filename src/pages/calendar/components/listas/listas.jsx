@@ -8,6 +8,7 @@ import { resumoDoDia } from '../../utils/reservaUtils';
 import { TIPO_POR_PESSOAS, STATUS_LABEL } from '../../constants/calendarConstants';
 import { Esqueleto } from '../../shared/comum';
 import { JanelaCtx, LinhaReserva, Janela } from '../../shared/janelas/janelas';
+import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // Sininho no canto superior direito do botão, com a quantidade pendente.
 export function SinoContagem({ n }) {
@@ -104,10 +105,10 @@ export function LbTopo({ titulo, sub, onClose }) {
         <b>{titulo}</b>
         {sub && <span>{sub}</span>}
       </span>
-      <button type="button" className={styles.lbTopoFechar} onClick={onClose}
+      <CalendarButton variant="ghost" type="button" className={styles.lbTopoFechar} onClick={onClose}
         title={tr('Fechar')} aria-label={tr('Fechar')}>
         <X size={16} />
-      </button>
+      </CalendarButton>
     </div>
   );
 }
@@ -165,7 +166,7 @@ export function HojeLateral({ dateStr, lista, loading, categorias, onSelectReser
   return (
     <>
       <div className={styles.glTopo}>
-        {onFechar && <button type="button" className={styles.lbTopoFechar} onClick={onFechar} aria-label={tr('Fechar')} style={{ float: 'right' }}><X size={16} /></button>}
+        {onFechar && <CalendarButton variant="ghost" type="button" className={styles.lbTopoFechar} onClick={onFechar} aria-label={tr('Fechar')} style={{ float: 'right' }}><X size={16} /></CalendarButton>}
         <h2>{data}</h2>
         <p>{loading ? tr('Carregando...') : `${ocupados} ${tr('Ocupados').toLowerCase()} · ${livres} ${tr('Livres').toLowerCase()}`}</p>
       </div>
@@ -214,7 +215,7 @@ export function LbAbas({ aba, onAba, nRes, nOrc, nSol }) {
       {gota && <span className={[styles.abaGota, sobre ? styles.abaGotaViva : ''].join(' ')} style={gota} aria-hidden="true" />}
       {traco && <span className={styles.abaTraco} style={traco} aria-hidden="true" />}
       {abas.map(([k, rot]) => (
-        <button key={k} type="button" role="tab" aria-selected={aba === k} data-aba={k} onMouseEnter={() => setSobre(k)}
+        <button aria-pressed={aba === k} key={k} type="button" role="tab" aria-selected={aba === k} data-aba={k} onMouseEnter={() => setSobre(k)}
           className={[styles.lbAba, aba === k ? styles.lbAbaOn : ''].join(' ')} onClick={() => onAba(k)}>
           {rot}
         </button>
@@ -229,7 +230,7 @@ export function LbBusca({ value, onChange, placeholder, children }) {
       <Search size={13} className={styles.searchIcon} />
       <input className={styles.searchInput} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
       {value && (
-        <button type="button" className={styles.clearSearch} aria-label={tr('Limpar busca')} onClick={() => onChange('')}><X size={12} /></button>
+        <CalendarButton variant="ghost" type="button" className={styles.clearSearch} aria-label={tr('Limpar busca')} onClick={() => onChange('')}><X size={12} /></CalendarButton>
       )}
       {children}
     </div>
@@ -240,15 +241,15 @@ export function LbBusca({ value, onChange, placeholder, children }) {
 export function Paginacao({ pagina, total, onIr }) {
   return (
     <div className={styles.cadPaginacao}>
-      <button type="button" className={styles.cadPageBtn} disabled={pagina === 0} onClick={() => onIr(pagina - 1)}
+      <CalendarButton variant="ghost" type="button" className={styles.cadPageBtn} disabled={pagina === 0} onClick={() => onIr(pagina - 1)}
         aria-label={tr('Página anterior')}>
         <ChevronLeft size={16} />
-      </button>
+      </CalendarButton>
       <span className={styles.cadPageAtual}>{pagina + 1} {tr('de')} {total}</span>
-      <button type="button" className={styles.cadPageBtn} disabled={pagina >= total - 1} onClick={() => onIr(pagina + 1)}
+      <CalendarButton variant="ghost" type="button" className={styles.cadPageBtn} disabled={pagina >= total - 1} onClick={() => onIr(pagina + 1)}
         aria-label={tr('Próxima página')}>
         <ChevronRight size={16} />
-      </button>
+      </CalendarButton>
     </div>
   );
 }
@@ -257,10 +258,10 @@ export function Paginacao({ pagina, total, onIr }) {
 export function TopoDiscreto({ titulo, sub, onClose }) {
   return (
     <div className={styles.diaTopo}>
-      <button type="button" className={styles.diaTopoFechar} onClick={onClose}
+      <CalendarButton variant="ghost" type="button" className={styles.diaTopoFechar} onClick={onClose}
         title={tr('Voltar ao calendário')} aria-label={tr('Voltar ao calendário')}>
         <ChevronLeft size={17} />
-      </button>
+      </CalendarButton>
       <span className={styles.diaTopoTxt}>
         <span className={styles.sideGrupoTit}>{titulo}</span>
         {sub && <small>{sub}</small>}

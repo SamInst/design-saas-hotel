@@ -15,6 +15,7 @@ import { tr } from '../../../i18n';
 import { calcAge } from '../utils/dateUtils';
 import { fmtBRL, fmtCpf, diariasTxt } from '../utils/formatters';
 import { ocupComValorCriancas, adicionalMenor, temMenor, opcoesTipo } from '../utils/reservaUtils';
+import { CalendarButton } from '../../../components/ui/CalendarButton';
 
 /** "11/10/2026 15:09:04" → data em cima, hora embaixo. */
 // Sazonalidades das diárias, fora da tabela: nome e as diárias afetadas.
@@ -62,9 +63,9 @@ export function TabelaPagamentosCriar({ lista, tiposPagamento, onRemover }) {
               <td className={[styles.dtQuebra, styles.dtPagador].join(' ')}>{pg.nome_pagador || '—'}</td>
               <td className={[styles.dtDir, styles.dtValor].join(' ')}>{fmtBRL(pg.valor)}</td>
               <td className={styles.gdAcaoCel}>
-                <button type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')} onClick={() => onRemover(pg)}>
+                <CalendarButton variant="destructive" type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')} onClick={() => onRemover(pg)}>
                   {tr('Remover')}
-                </button>
+                </CalendarButton>
               </td>
             </tr>
           ))}
@@ -223,8 +224,8 @@ export function ConfirmModal({ title, message, onConfirm, onCancel }) {
     <Modal open onClose={onCancel} size="sm" title={title}
       footer={
         <div className={styles.footerRight}>
-          <Button variant="secondary" onClick={onCancel}>{tr('Cancelar')}</Button>
-          <Button variant="primary"   onClick={onConfirm}>{tr('Confirmar')}</Button>
+          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onCancel}>{tr('Cancelar')}</CalendarButton>
+          <CalendarButton as={Button} variant="primary" baseVariant="primary"   onClick={onConfirm}>{tr('Confirmar')}</CalendarButton>
         </div>
       }
     >
