@@ -1,13 +1,4 @@
-import '../../components/ui/Liquid';
-import '../../components/ui/Button';
-import '../../components/ui/Modal';
-import '../../components/ui/Input';
-import '../../components/ui/DatePicker';
-import '../../components/ui/TimePicker';
-import '../../components/ui/Notification';
-import '../../components/ui/PaymentModal';
-import '../../components/ui/PriceAdjustmentModal';
-import './BookingCalendar.module.css';
+import './shared';
 import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Plus, ChevronDown, X, Users, Search, Check, FileText, SlidersHorizontal, DollarSign, CopyPlus, Clock, Building2, Inbox, Layers } from 'lucide-react';
 import { Liquid } from '../../components/ui/Liquid';
@@ -38,7 +29,7 @@ import { SolicitacoesModal } from './components/solicitacoes/SolicitacoesModal';
 import { CreateModal } from './shared/CreateModal/CreateModal';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function BookingCalendar() {
+export default function CalendarPage() {
   const {
     todayStr, reservas, setReservas, categorias, roomDescMap, roomPaxMap, loading, tiposPagamento, visao,
     setVisao, filtroAberto, setFiltroAberto, catFiltro, setCatFiltro, soLivres, setSoLivres, soMovimento,

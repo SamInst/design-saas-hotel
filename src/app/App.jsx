@@ -13,7 +13,7 @@ import RolePermissions     from '../pages/permissions/RolePermissions';
 import InventoryManagement from '../pages/inventory/InventoryManagement';
 import PricingManagement   from '../pages/pricing/PricingManagement';
 import RecepcaoPage from '../pages/recepcao/RecepcaoPage';
-import BookingCalendar    from '../pages/calendar/BookingCalendar';
+import BookingCalendar    from '../pages/calendar/CalendarPage';
 import SettingsPage       from '../pages/settings/SettingsPage';
 
 const PAGE_MAP = {

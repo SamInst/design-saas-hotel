@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 import { Button }                   from '../../components/ui/Button';
-import { Balao, BalaoAcoes, calendarStyles } from '../calendar/BookingCalendar';
+import { Balao, BalaoAcoes, calendarStyles } from '../calendar/shared';
 import { Input, Select }            from '../../components/ui/Input';
 import {
   Painel, Topo, Abas, Miolo, Pilha, Rodape, Titulo, Cartao, Linha, Par, Lado, Grade, CelulaAcao, Campo, Marcar,
