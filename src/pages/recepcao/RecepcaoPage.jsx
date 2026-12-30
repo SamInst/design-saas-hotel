@@ -25,7 +25,7 @@ import {
 } from './shared/overviewApi';
 import { cadastroApi, reservaApi, funcionarioApi, itemApi, quartoApi, recepcaoApi, hospedagemApi, enumApi, quartoCategoriApi } from '../../services/api';
 import { gerarVoucherHospedagem } from './shared/gerarVoucherHospedagem';
-import { gerarVoucherReserva } from '../calendar/gerarVoucherReserva';
+import { gerarVoucherReserva } from '../calendar/shared/gerarVoucherReserva';
 import { ReservaModal, normalizeReserva, CreateModal, calendarStyles as cal, JanelaDirCtx, JanelaCtx, rotuloHospedagemTipo, rotuloReservaTipo, BalaoConfirma, tiposDaCategoria } from '../calendar/BookingCalendar';
 import styles from './recepcao.module.css';
 import NovoServicoModal     from './quartos/modals/NovoServicoModal';

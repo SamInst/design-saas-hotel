@@ -1,0 +1,583 @@
+/* ── Nova reserva destacada no calendário ──────────────────────────────────── */
+.barNova { z-index: 8; animation: barNovaEntra .45s cubic-bezier(.2,.8,.2,1), barNovaPulso 1.4s ease-out .45s 3; }
+@keyframes barNovaEntra { from { transform: scaleX(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes barNovaPulso {
+  0%   { box-shadow: 0 0 0 0 color-mix(in oklch, var(--l-primary) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 12px color-mix(in oklch, var(--l-primary) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .criandoAnel, .criandoBarra i { animation-duration: 3s; }
+  .barNova { animation: none; outline: 2px solid var(--l-primary); outline-offset: 2px; }
+}
+/* faixas das reservas mais quadradas */
+.bar { border-radius: 6px; }
+.barHalf { border-radius: 0 6px 6px 0; }
+.resizeHandle { border-radius: 6px 0 0 6px; }
+.resizeHandleRight { border-radius: 0 6px 6px 0; }
+.barAvatar { border-radius: 5px; }
+.skBarra { border-radius: 6px; }
+.barStatusTag, .barStatusTagInline { border-radius: 4px; }
+.dtDataHora { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+.dtDataHora small { font-size: 11px; color: var(--l-muted-fg, var(--text-2)); }
+.pagDetIcone { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--l-r-md); border: 1px solid var(--border); background: var(--l-bg); }
+.pagDetIcone img { width: 22px; height: 22px; }
+.pagDetRiscado { text-decoration: line-through; color: var(--l-muted-fg); }
+.pagDetAtivo { color: oklch(0.5 0.12 158); border-color: color-mix(in oklch, oklch(0.5 0.12 158) 35%, transparent); }
+.pagDetSecao { align-self: stretch; margin: 12px 0 0; text-align: left; font-size: 11.5px; font-weight: 600; color: var(--l-muted-fg); }
+.pagDetSecao + .pagReciboLista { margin-top: 4px; }
+.pagDetSecaoCancel { color: #b91c1c; }
+.rvGavetaPag:has(.pagDetIcone) { bottom: auto; max-height: 100%; }
+.rvGavetaPag:has(.pagDetIcone) .rvPainelCorpo { flex: 0 1 auto; padding-bottom: 18px; }
+.rvGavetaPag:has(.pagDetIcone) .pagReciboLista:last-child > div:last-child { border-bottom: none; }
+/* Edição na gaveta: tudo em uma coluna */
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .detailTabContent { height: auto; max-height: none; overflow: visible; padding: 0; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDados { display: flex; flex-direction: column; gap: 14px; padding: 0 18px 18px; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editFieldCap { max-width: none; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDatesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDatesGrid .dateCompact > div > div > input { flex: 1 1 auto; width: auto; min-width: 0; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editObsGrow, :is(.rvGavetaAcao, .rvEdicaoEmbutida) .editObsGrow > div { display: block; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editObsGrow textarea { width: 100%; min-height: 72px; resize: vertical; box-sizing: border-box; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDadosCal > div:first-child { width: 100%; box-sizing: border-box; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editCalLegend { grid-column: auto; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
+/* ── Editar reserva: gaveta larga, a view fecha e o calendário vai para a direita ── */
+.slotDireita:has(.rvGavetaLarga) .rvGaveta:not(.rvGavetaAcao) { display: none !important; }
+.rvGavetaAcao.rvGavetaLarga { width: min(574px, 100%); }
+.rvGavetaLarga .editDadosRoot {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 250px);
+  grid-template-rows: auto auto 1fr; gap: 14px 16px; padding: 0 16px 16px;
+}
+.rvGavetaLarga .editDadosRoot > .rcCard { grid-column: 1; grid-row: 1; border: none; }
+.rvGavetaLarga .editDadosRoot > .rcCard .rcSection { padding-left: 0; padding-right: 0; }
+.rvGavetaLarga .editDados { display: contents; }
+.rvGavetaLarga .editDadosForm { grid-column: 1; grid-row: 2 / 4; }
+.rvGavetaLarga .editDadosCal { grid-column: 2; grid-row: 1 / 3; padding-top: 14px; }
+.rvGavetaLarga .editCalLegend { grid-column: 2; grid-row: 3; align-self: start; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+@container direita (max-width: 560px) {
+  .rvGavetaLarga .editDadosRoot { display: flex; flex-direction: column; }
+  .rvGavetaLarga .editDados { display: flex; padding: 0; }
+}
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDatesGrid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .motivoTextarea { background: transparent; }
+
+/* um dia a mais / a menos ao lado da data */
+.dataPasso { display: flex; align-items: center; gap: 6px; }
+.dataPasso > .dateCompact { flex: 1; min-width: 0; }
+.dataPassoBtn {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 3px;
+  background: var(--l-card); color: var(--l-fg);
+  transition: border-color .15s, color .15s;
+}
+.dataPassoBtn:hover:not(:disabled) { border-color: var(--l-primary); color: var(--l-primary); }
+.dataPassoBtn:focus-visible { outline: 2px solid var(--l-primary); outline-offset: 1px; }
+.dataPassoBtn:disabled { opacity: .4; cursor: not-allowed; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .meiaDiariaBox { margin-top: -4px; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .meiaDiariaRow { flex-wrap: wrap; }
+.rvGavetaLarga .editDadosCal > div:first-child { zoom: .88; }
+.rvGavetaLarga .editCalLegendItem { font-size: 10.5px; }
+.rvGavetaAcao.rvGavetaPag:has(.pagDetIcone) { width: min(300px, 100%); }
+.slotDireita:has(.pagDetIcone) .rvGaveta:not(.rvGavetaAcao) {
+  right: 312px;
+  width: min(500px, calc(100% - 312px));
+}
+.sideFiltroBtn, .sideFiltroBtnOn { border-color: transparent; }
+.sideFiltroBtn:hover { background: transparent; }
+.sideFiltroBtn:focus-visible { outline: 2px solid var(--l-primary); outline-offset: 1px; }
+
+/* ── Rodapé fixo da view da reserva ────────────────────────────────────────── */
+.rvGavetaReserva .rvPainelRodape { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--l-card); border-radius: 0 0 var(--l-r-xl) var(--l-r-xl); }
+.rvRodape { flex: 1; display: flex; align-items: stretch; justify-content: flex-end; gap: 8px; min-width: 0; }
+.rvRodapeBtn {
+  flex: 0 0 auto; min-width: 0; height: 40px; padding: 0 20px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--border); border-radius: 3px;
+  background: var(--l-card); color: var(--l-fg);
+  font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.rvRodapeBtn:hover:not(:disabled) { background: color-mix(in oklch, var(--l-accent) 45%, var(--l-card)); }
+.rvRodapeBtn:focus-visible { outline: 2px solid var(--l-primary); outline-offset: 1px; }
+.rvRodapeBtn:disabled { opacity: .5; cursor: not-allowed; }
+.rvRodapeHospedar { border-color: transparent; background: oklch(0.55 0.12 165); color: #fff; }
+.rvRodapeHospedar:hover:not(:disabled) { background: oklch(0.5 0.12 165); }
+.rvRodapeMais { position: relative; flex-shrink: 0; display: flex; }
+.rvRodapeSeta { flex: 0 0 40px; width: 40px; padding: 0; }
+.rvRodapeMenu {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 30;
+  width: 232px; padding: 6px;
+  display: flex; flex-direction: column; gap: 1px;
+  border: 1px solid var(--border); border-radius: var(--l-r-lg);
+  background: var(--l-card); box-shadow: 0 12px 32px rgb(15 23 42 / 0.16);
+  animation: rodapeMenuEntra .14s ease-out;
+}
+@keyframes rodapeMenuEntra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rvRodapeMenu { animation: none; } }
+.rvRodapeMenu .rvAcoesItem { padding: 8px 10px; gap: 10px; font-size: 13px; font-weight: 500; border-radius: var(--l-r-md); }
+.rvRodapeMenu .rvAcoesDiv { margin: 4px 2px; }
+
+/* ── Busca de hóspede dentro da gaveta de ação ─────────────────────────────── */
+/* A gaveta não tem padding no corpo: sem a margem negativa, a faixa ocupa a largura certa. */
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gpSearchSticky {
+  margin: 0; padding: 10px 18px;
+  background: var(--l-card); border-bottom: 1px solid var(--border);
+}
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .hospSearchWrap {
+  min-height: 34px; padding: 0 6px 0 30px; flex-wrap: nowrap;
+  border-radius: 3px; background: none;
+}
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .hospSearchWrap:focus-within { border-color: var(--l-primary); }
+/* O campo interno não herda a caixa dos inputs da gaveta — a borda é a do wrapper. */
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .hospSearchWrap input.hospInlineInput {
+  height: 32px; min-height: 0; padding: 0; border: none !important; border-radius: 0;
+  background: transparent; box-shadow: none !important; font-size: 13px;
+}
+.rvGavetaEstreita .finResumoAcao { margin: 14px 18px 4px; }
+
+.gpBusca { margin-bottom: 10px; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gpBusca .hospSearchWrap { background: none; }
+.finMudanca {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px;
+  border: 1px solid var(--border); border-left: 3px solid var(--tom); border-radius: 3px;
+  font-size: 12px; color: var(--l-muted-fg, var(--text-2));
+}
+.finMudanca b { font-weight: 500; color: var(--tom); font-variant-numeric: tabular-nums; }
+.finMudancaMais  { --tom: oklch(0.6 0.15 55); }
+.finMudancaMenos { --tom: oklch(0.5 0.12 158); }
+.finLinhaMudou { padding-left: 8px; margin-left: -11px; border-left: 3px solid oklch(0.6 0.15 55); }
+.finDifMais  { font-size: 11.5px; color: oklch(0.6 0.15 55); }
+.finDifMenos { font-size: 11.5px; color: oklch(0.5 0.12 158); }
+.rvGavetaEstreita .dtTable th, .rvGavetaEstreita .dtTable td { padding-left: 8px; padding-right: 8px; }
+
+.gdCab { margin: 0; padding: 12px 18px; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDadosRoot { gap: 0; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .editDadosRoot > .editDados { padding-top: 16px; }
+.gdDiarias { padding: 14px 18px 18px; border-top: 1px solid var(--border); }
+.gdTotais { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.gdTotais .finLinha b, .gdTotais .finPendGrande > b { font-weight: 400; }
+.gdTotais .finPendGrande { padding-top: 8px; }
+.dtTable tbody tr.dtMudou td:first-child { box-shadow: inset 3px 0 0 oklch(0.6 0.15 55); }
+/* Gerenciar diárias: 20% mais estreita, check-in e check-out na mesma linha */
+.rvGavetaAcao.rvGavetaDiarias { width: clamp(288px, calc(100% - 462px), 448px); }
+.slotDireita:has(.rvGavetaDiarias) .rvGaveta:not(.rvGavetaAcao) {
+  right: calc(clamp(288px, calc(100% - 462px), 448px) + 12px);
+  width: min(450px, calc(100% - 300px));
+}
+@container direita (max-width: 899px) {
+  .rvGavetaAcao.rvGavetaDiarias { width: min(448px, 100%); }
+}
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .editDatesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .editDatesGrid > .meiaDiariaBox { grid-column: 1 / -1; }
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .dataPasso { gap: 4px; }
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .dataPassoBtn { width: 28px; }
+.rvGavetaDiarias .finResumoAcao { margin: 14px 18px 0; }
+.gdAcaoCel { width: 1%; padding-left: 0 !important; text-align: right; }
+.gdAdicionar { display: flex; justify-content: flex-end; margin-top: 8px; }
+.rvSecBtn:disabled { opacity: .45; cursor: not-allowed; text-decoration: none; }
+/* Campos de período compactos */
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .dateCompact input { height: 30px !important; min-height: 30px !important; padding: 4px 8px !important; font-size: 12.5px !important; }
+:is(.rvGavetaDiarias, .rvEdicaoDiarias) .dataPassoBtn { width: 26px; height: 30px; }
+
+/* ── Reservas de hoje (esquerda) e linha do tempo das listas do dia ────────── */
+.sideHoje { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.slotEsq:not(:empty) ~ .sideHoje { display: none; }
+
+.lstLinha { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.lstLinha::before {
+  content: ''; position: absolute; left: 7px; top: 14px; bottom: 28px; width: 2px;
+  border-radius: 1px; background: var(--border);
+}
+.lstLinha .lstSecaoHead .lstDot { position: relative; z-index: 1; box-shadow: 0 0 0 3px var(--l-card); }
+.lstTomSaida   { --dot: oklch(0.65 0.16 50); }
+.lstTomChegada { --dot: oklch(0.6 0.13 158); }
+.lstTomFica    { --dot: var(--l-muted-fg); }
+.lstTomLivre   { --dot: oklch(0.6 0.12 250); }
+.lstDotLivre   { background: oklch(0.6 0.12 250); }
+.lstLivres { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 6px 0; }
+.lstLivre {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px;
+  font-size: 12px; font-weight: 500; color: var(--l-fg);
+  background: color-mix(in oklch, oklch(0.6 0.12 250) 12%, transparent);
+}
+.lstItem { position: relative; padding-left: 16px; }
+.lstItem::before {
+  content: ''; position: absolute; left: 9px; top: 50%; z-index: 1;
+  width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  background: var(--l-card); border: 2px solid var(--dot, var(--l-muted-fg));
+}
+
+/* ── Mini dashboard do dia no cabeçalho do calendário ──────────────────────── */
+.hdrResumo {
+  margin-left: auto; display: flex; align-items: center; height: 40px; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: var(--l-r-lg); overflow: hidden;
+}
+.hdrResumoDia {
+  align-self: stretch; display: inline-flex; align-items: center; padding: 0 12px;
+  background: var(--l-hero); color: var(--l-hero-fg); font-size: 12px; font-weight: 600;
+}
+.hdrStat { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 12px; }
+.hdrStat + .hdrStat { box-shadow: inset 1px 0 0 var(--border); }
+.hdrStat b { font-size: 14px; font-weight: 700; color: var(--l-fg); font-variant-numeric: tabular-nums; }
+.hdrStat span { font-size: 12px; color: var(--l-muted-fg); }
+.sidePanel > * { zoom: .9; }
+.lstLinha .lstNum { background: var(--dot, var(--l-hero)); color: #fff; }
+.sideGrupo:has(> .slotEsq:not(:empty)) > .sideGrupoTit { display: none; }
+.diaTopo { display: flex; align-items: flex-start; gap: 8px; }
+.diaTopoTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.diaTopoTxt .sideGrupoTit { padding-bottom: 0; }
+.diaTopoTxt small { padding: 0 10px; font-size: 12px; color: var(--l-muted-fg); }
+.diaTopoFechar {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: none; border-radius: 3px; background: transparent; color: var(--l-muted-fg); cursor: pointer;
+}
+.diaTopoFechar:hover { background: color-mix(in oklch, var(--l-accent) 55%, transparent); color: var(--l-fg); }
+.slotEsq .janela:has(.diaTopo) .janelaCorpo { padding-top: 0; }
+.diaTopo { margin-bottom: 6px; }
+.diaTopoTxt .sideGrupoTit, .sideHoje > .sideGrupoTit { font-size: 14px; }
+.diaTopoTxt small { font-size: 13px; }
+.diaTopoFechar {
+  width: 30px; height: 30px; border: 1px solid var(--border); border-radius: var(--l-r-md);
+  background: var(--l-secondary); color: var(--l-fg);
+}
+.diaTopoFechar:hover { background: var(--l-accent); color: var(--l-accent-fg); border-color: transparent; }
+.diaTopoFechar { background: var(--danger); color: #fff; border-color: transparent; }
+.diaTopoFechar:hover { background: color-mix(in oklch, var(--danger) 85%, black); color: #fff; }
+.lstLinhaSoItens::before { top: 24px; bottom: 24px; }
+.slotEsq .janela:has(.diaTopo) .janelaCorpo { display: flex; flex-direction: column; gap: 12px; }
+.slotEsq .janela:has(.diaTopo) .diaTopo { margin-bottom: 0; }
+.diaTopo { align-items: center; }
+.diaTopoFechar { flex-shrink: 0; }
+.diaTopoTxt .sideGrupoTit, .diaTopoTxt small { padding-left: 2px; padding-right: 0; }
+
+/* Abas da view por quarto: mesmo alternador da tela de Cadastros */
+.lstSeg { display: flex; gap: 4px; padding: 4px; border-radius: 3px; border: 1px solid var(--l-border); background: transparent; }
+.lstSegBtn {
+  flex: 1; height: auto; padding: 6px 12px; border: none; border-radius: 3px;
+  background: transparent; color: var(--l-muted-fg);
+  font-family: inherit; font-size: 12px; line-height: 16px; font-weight: 600;
+  transition: background-color .15s, color .15s;
+}
+.lstSegBtn:hover { color: var(--l-fg); }
+.lstSegBtnOn, .lstSegBtnOn:hover { background: var(--l-primary); color: var(--l-primary-fg); }
+.lstTomSt_confirmada { --dot: var(--sit-reservado); }
+.lstTomSt_hospedado { --dot: var(--sit-hospedado); }
+.lstTomSt_finalizado { --dot: var(--sit-finalizado); }
+.lstTomSt_cancelado { --dot: var(--sit-cancelado); }
+.lstTomSt_ausente { --dot: var(--sit-ausente); }
+.lstTomSt_pernoite_cancelado { --dot: #dc2626; }
+.lstTomSt_pagamento_pendente { --dot: #eab308; }
+.lstPaginas { display: flex; justify-content: center; }
+.cadPaginacao { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--l-border); }
+.cadPageBtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  border-radius: 3px; border: 1px solid var(--l-border);
+  background: var(--l-card); color: var(--l-muted-fg);
+  cursor: pointer; transition: background-color .15s, color .15s;
+}
+.cadPageBtn:hover:not(:disabled) { background: var(--l-accent); color: var(--l-accent-fg); }
+.cadPageBtn:disabled { opacity: .5; cursor: not-allowed; }
+.cadPageAtual { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--l-fg); white-space: nowrap; }
+
+/* ── Experimental: resumo financeiro flutuante à esquerda da view ──────────── */
+.rvFlutuante {
+  position: absolute; top: 0; right: calc(100% + 12px); z-index: 1;
+  width: 300px; max-height: 100%; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: var(--l-r-xl);
+  background: var(--l-card); box-shadow: -12px 0 32px rgb(15 23 42 / 0.14);
+}
+.rvGaveta .rvFlutuante .finResumo { margin: 0; border: none; border-radius: 0; }
+.rvFlutuante .finCab { position: sticky; top: 0; z-index: 1; }
+@container direita (max-width: 779px) { .rvFlutuante { display: none; } }
+/* Edição aberta dentro da view: mesma posição e largura da view */
+.rvGavetaAcao.rvGavetaNaView { width: min(450px, 100%); }
+.rvGavetaNaView > .janelaHead + .rvPainelCorpo { padding: 0; gap: 0; }
+.rvGavetaNaView > .janelaHead { border-bottom: 1px solid var(--border); }
+.slotDireita:has(.rvGavetaPag) .rvGavetaAcao.rvGavetaNaView:not(.rvGavetaPag) {
+  display: flex;
+  right: calc(clamp(340px, calc(100% - 462px), 400px) + 12px);
+  width: min(450px, calc(100% - 352px));
+}
+.slotDireita:has(.pagDetIcone) .rvGavetaAcao.rvGavetaNaView:not(.rvGavetaPag) { right: 312px; }
+/* Com outra gaveta aberta ao lado, a janela só aparece se couber */
+@container direita (max-width: 1349px) {
+  .slotDireita:has(.rvGavetaAcao:not(.rvGavetaNaView)) .rvGaveta:not(.rvGavetaAcao) .rvFlutuante { display: none; }
+}
+@container direita (max-width: 1179px) {
+  .slotDireita:has(.rvGavetaPag) .rvGavetaNaView .rvFlutuante { display: none; }
+}
+
+/* ── Gerenciar diárias: apartamento, check-in e check-out numa linha ───────── */
+.rvGavetaAcao.rvGavetaNaView.rvGavetaDiarias { width: min(540px, 100%); }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px; align-items: end;
+}
+.gdLinha .editFieldCap { max-width: none; min-width: 0; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha .editDatesGrid { display: contents; }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha .meiaDiariaBox { grid-column: 1 / -1; margin-top: 0; }
+.gdLinha .editDatesGrid .dateCompact > div > div > input { flex: 1 1 auto; width: auto; min-width: 0; }
+.gdSazLista { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.gdSaz { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--l-muted-fg); }
+.gdSaz .dtTag { margin: 0; }
+/* Os três campos com a mesma largura e altura */
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha .comboTrigger,
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha .dateCompact > div > div {
+  height: 36px !important; min-height: 36px !important; box-sizing: border-box;
+  padding-top: 0 !important; padding-bottom: 0 !important; border-radius: 3px !important;
+}
+.rvGavetaAcao.rvGavetaNaView.rvGavetaDiarias { width: min(500px, 100%); }
+.gdLinha .hospedeChipRect { background: none; border: none; padding: 0; font-size: 13px; }
+.gdLinha .dateCompact, .gdLinha .dateCompact * { cursor: pointer; }
+
+/* ── Seletor de apartamentos: novo padrão (cantos retos, sem cores fortes) ── */
+.comboDropdown { border-radius: 3px; padding: 6px; box-shadow: 0 8px 24px rgba(15,23,42,.12); }
+.comboGroupLabel {
+  background: var(--surface); color: var(--text-2);
+  font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  padding: 8px 8px 4px; margin: 0;
+}
+.comboItem {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px; border-radius: 3px; cursor: pointer;
+}
+.comboItem:hover:not(.comboItemUnavail) { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.comboItemSel, .comboItemSel:hover:not(.comboItemUnavail) { background: color-mix(in srgb, var(--text) 9%, transparent); }
+.comboItemNum {
+  flex-shrink: 0; min-width: 32px; height: 28px; padding: 0 6px; border-radius: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: oklch(0.27 0.02 260); color: #fff;
+  font-family: inherit; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.comboItemTxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.comboItemTxt b { font-size: 13px; font-weight: 500; color: var(--text); }
+.comboItemTxt small { font-size: 11.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comboItemOcupado { border-radius: 3px; }
+.comboCheck { border-radius: 3px; }
+.comboCheckSel { background: var(--text); border-color: var(--text); }
+.comboTrigger { border-radius: 3px; }
+.comboTrigger:focus, .comboTrigger:hover { border-color: color-mix(in srgb, var(--text) 35%, transparent); }
+.rvGavetaAcao.rvGavetaNaView.rvGavetaDiarias { width: min(425px, 100%); }
+/* Ocupação colada ao valor: a sobra da largura vai para a coluna do Remover */
+.gdDiarias .dtTable td:nth-child(3) { min-width: 110px; }
+.gdDiarias .dtTable td:nth-child(4), .gdDiarias .dtTable th:nth-child(4) { padding-left: 6px; white-space: nowrap; }
+.gdDiarias .dtTable td:nth-child(5), .gdDiarias .dtTable th:nth-child(5) { width: 100%; text-align: right; }
+.gdDiarias .dtTable td:nth-child(3), .gdDiarias .dtTable th:nth-child(3) { padding-right: 4px; width: 1%; white-space: nowrap; min-width: 0; }
+.gdDiarias .dtTable td:nth-child(4), .gdDiarias .dtTable th:nth-child(4) { padding-left: 4px; text-align: left; }
+.rvGavetaAcao.rvGavetaNaView.rvGavetaDiarias { width: min(460px, 100%); }
+.gdDiarias .dtTable td:nth-child(3) { white-space: nowrap !important; padding-right: 8px; }
+.gdDiarias .dtTable td:nth-child(4), .gdDiarias .dtTable th:nth-child(4) { padding-left: 8px; }
+/* Tabela do tamanho do conteúdo: o Remover fica colado ao valor */
+.gdDiarias .dtTable { width: auto; }
+.gdDiarias .dtTable td:nth-child(5), .gdDiarias .dtTable th:nth-child(5) { width: auto; padding-left: 8px !important; }
+/* Campos em cascata, um embaixo do outro */
+.rvGavetaAcao.rvGavetaNaView.rvGavetaDiarias { width: min(380px, 100%); }
+:is(.rvGavetaAcao, .rvEdicaoEmbutida) .gdLinha { grid-template-columns: minmax(0, 220px); align-items: start; }
+.gdDiarias .dtTable td:nth-child(2) { white-space: nowrap; }
+/* Gerenciar pagamentos: box 20% mais estreita que a view */
+.rvGavetaAcao.rvGavetaNaView.rvGavetaPagamentos { width: min(360px, 100%); }
+.slotDireita:has(.rvGavetaPag) .rvGavetaAcao.rvGavetaNaView.rvGavetaPagamentos:not(.rvGavetaPag) { width: min(360px, calc(100% - 352px)); }
+.rvGavetaPagamentos .rcActions { padding: 12px 18px 16px; }
+.rvGavetaAcao.rvGavetaNaView.rvGavetaPagamentos { width: min(470px, 100%); }
+.slotDireita:has(.rvGavetaPag) .rvGavetaAcao.rvGavetaNaView.rvGavetaPagamentos:not(.rvGavetaPag) { width: min(470px, calc(100% - 352px)); }
+.rvGaveta .rcBtnAuto { flex: 0 0 auto; width: auto; }
+/* Gerenciar preços dentro da view */
+.rvGavetaNaView > .janelaHead + .rvPainelCorpo:has(> [class*="stack"]) { padding: 16px 18px; }
+.dtForma .finPgIcon { width: auto; height: auto; border: none; border-radius: 0; background: none; box-shadow: none; }
+.gdSaz { display: block; } .gdSaz b { font-weight: 600; color: var(--l-fg); }
+.gdSaz {
+  position: relative; padding: 8px 10px 8px 32px; border-radius: 3px;
+  border: 1px solid color-mix(in oklch, oklch(0.75 0.15 75) 55%, transparent);
+  background: color-mix(in oklch, oklch(0.85 0.12 85) 22%, transparent);
+  color: oklch(0.42 0.09 65); font-size: 12px; line-height: 1.45;
+}
+.gdSaz b { color: oklch(0.35 0.09 60); }
+.gdSazIco { position: absolute; left: 10px; top: 9px; color: oklch(0.6 0.15 65); }
+.gdSaz { background: none; border: none; padding: 2px 0 2px 22px; } .gdSazIco { left: 0; top: 3px; }
+.janelaHead .rcCloseBtn { margin-left: auto; flex-shrink: 0; }
+.finProgLeg { font-size: 12.5px; }
+
+/* ── Nova reserva: padrão de design (cantos retos, sem laranja/roxo) ───────── */
+.rvGavetaCriar > .janelaHead .rcCloseBtn { margin-left: auto; }
+.rvGavetaCriar input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.rvGavetaCriar select, .rvGavetaCriar textarea { border-radius: 3px; }
+.rvGavetaCriar .comboTrigger, .rvGavetaCriar .dateCompact > div > div { border-radius: 3px !important; }
+.rvGavetaCriar input[type='checkbox'] { width: 15px; height: 15px; }
+/* passos */
+.rvGavetaCriar .stepBar { border-radius: 3px; background: transparent; }
+.rvGavetaCriar .stepActive { background: color-mix(in oklch, var(--l-primary) 8%, transparent); color: var(--l-fg); }
+.rvGavetaCriar .stepActive .stepDot { background: var(--l-primary); color: var(--l-primary-fg); }
+.rvGavetaCriar .stepDone { color: var(--l-muted-fg); }
+.rvGavetaCriar .stepDone .stepDot { background: var(--l-fg); color: var(--l-card); }
+/* cartões de escolha */
+.rvGavetaCriar .choiceCard { border-radius: 3px; }
+.rvGavetaCriar .choiceCard:hover { border-color: color-mix(in oklch, var(--l-fg) 35%, var(--border)); }
+.rvGavetaCriar .choiceCardOn { border-color: var(--l-primary); background: color-mix(in oklch, var(--l-primary) 5%, transparent); }
+.rvGavetaCriar .pagModoCheckBox { border-radius: 3px; }
+.rvGavetaCriar .pagModoCheckBoxOn { background: var(--l-primary); border-color: var(--l-primary); color: var(--l-primary-fg); }
+.rvGavetaCriar { width: min(506px, 100%); }
+/* Busca de pessoas: lista quadrada com título escuro */
+.searchResultsList { border-radius: 3px; }
+.buscaTitulo {
+  position: sticky; top: 0; z-index: 1;
+  padding: 7px 12px; background: oklch(0.27 0.02 260); color: #fff;
+  font-size: 11px; font-weight: 600; letter-spacing: .02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hospSearchWrap { border-radius: 3px !important; }
+
+/* ── Resumo da nova reserva no desenho da view ─────────────────────────────── */
+/* Período: faixa escura, igual à da view */
+.rvGavetaCriar .step3PeriodoCard { border-radius: 3px; border-color: var(--border); overflow: hidden; }
+.rvGavetaCriar .step3PeriodoHead { background: var(--l-hero); border-bottom: none; padding: 14px 16px; }
+.rvGavetaCriar .step3PeriodoHead .step3PeriodoBandLabel { color: var(--l-hero-mut); }
+.rvGavetaCriar .step3PeriodoHead .ovDateLabel  { color: var(--l-hero-mut); }
+.rvGavetaCriar .step3PeriodoHead .ovDateValue  { color: var(--l-hero-fg); }
+.rvGavetaCriar .step3PeriodoHead .ovDateArrow  { color: var(--l-hero-mut); }
+.rvGavetaCriar .step3PeriodoHead .ovNightsCell { border-left-color: var(--l-hero-ln); }
+.rvGavetaCriar .step3PeriodoHead .ovNightsNum  { color: var(--l-hero-fg); }
+.rvGavetaCriar .step3PeriodoHead .ovNightsLabel { color: var(--l-hero-mut); }
+/* Hóspedes: titular e tabela como na view */
+.rvGavetaCriar .step3RoomRow .rvTitular { padding: 4px 0 8px; }
+/* Resumo financeiro no topo */
+.rvGavetaCriar .finResumoCriar { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 3px; }
+.finCabBtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / .3); border-radius: 3px; background: transparent;
+  color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.finCabBtn:hover:not(:disabled) { background: rgb(255 255 255 / .12); }
+.finCabBtn:disabled { opacity: .5; cursor: not-allowed; }
+.finPagAcoes { display: inline-flex; align-items: center; gap: 10px; }
+/* Apartamentos e pessoas na paleta do sistema (sem laranja/roxo) */
+.hospedeChipRect {
+  background: color-mix(in oklch, var(--l-fg, var(--text)) 6%, transparent);
+  border-color: var(--border); border-radius: 3px;
+}
+.rvGavetaCriar .rcChip, .rvGavetaCriar .rvTitularNome .rcChip {
+  background: transparent; border: 1px solid var(--border); color: var(--l-muted-fg); border-radius: 3px;
+}
+.rvGavetaCriar .hospedeAvatar { border-radius: 3px; background: var(--l-hero); color: var(--l-hero-fg); }
+.rvGavetaCriar .roomBtn { border-radius: 3px; }
+.rvGavetaCriar .roomBtn:hover:not(:disabled) { border-color: var(--l-primary); color: var(--l-primary); }
+.rvGavetaCriar .roomBtnSel, .rvGavetaCriar .roomBtnSel:hover { background: var(--l-primary); border-color: var(--l-primary); color: var(--l-primary-fg); }
+.rvGavetaCriar .rcBtnWarn, .rvGavetaCriar .rcBtnWarnActive { color: var(--l-fg); }
+.finCabSec { color: #fff; }
+.rvSecBtn:disabled { opacity: .45; cursor: not-allowed; text-decoration: none; }
+.rvGavetaCriar .rcHeadActions { gap: 10px; }
+/* Gaveta de ação ao lado da criação (pagamento, desconto) */
+.rvGavetaCriar.gavetaLado {
+  right: calc(min(506px, 100%) + 12px); width: min(380px, calc(100% - 518px)); z-index: 4;
+}
+.gavetaLadoRodape { display: flex; justify-content: flex-end; gap: 8px; }
+@container direita (max-width: 860px) {
+  .rvGavetaCriar.gavetaLado { right: 0; width: min(506px, 100%); z-index: 5; }
+}
+.criarPagSec { margin: -4px 0 14px; padding: 0; border-bottom: none; }
+.hospTitChip { margin-left: 6px; vertical-align: middle; }
+
+/* ── Reservas em grupo ─────────────────────────────────────────────────────── */
+/* Períodos já adicionados */
+.rvGavetaCriar .periodoItem { border-radius: 3px; border-color: var(--border); background: transparent; align-items: flex-start; }
+.rvGavetaCriar .periodoItemEditing { border-color: var(--l-primary); background: color-mix(in oklch, var(--l-primary) 5%, transparent); }
+.periodoItemTit { font-size: 11px; font-weight: 600; color: var(--l-muted-fg, var(--text-2)); }
+.rvGavetaCriar .periodoItemRoomNum {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 6px;
+  border-radius: 3px; background: var(--l-hero); color: var(--l-hero-fg); font-size: 11.5px;
+}
+.periodoItemAcoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.periodoItemEditando { font-size: 12px; font-weight: 600; color: var(--l-primary); }
+/* Adicionar período à direita */
+.mpAcoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* Hóspedes: titular e acompanhantes em tabelas separadas, ocupando a largura toda */
+.hospTabelas { display: flex; flex-direction: column; gap: 10px; }
+.rvGavetaCriar .step3RoomRow .rcSection,
+.rvGavetaCriar .step3RoomRow .rcObsToggleLinha { margin: 0 16px; }
+.rcObsToggleLinha { padding: 4px 0 12px; }
+/* Responsável e registrar pagamento lado a lado */
+.respLinha { display: flex; align-items: flex-end; gap: 12px; }
+.respLinha > :first-child { flex: 1; min-width: 0; }
+.respLinha > .rvSecBtn { height: 34px; flex-shrink: 0; }
+.respSolo { margin-bottom: 14px; }
+/* Resumo financeiro por apartamento (pagamento individual) */
+.rvGavetaCriar .finResumoQuarto { margin: 4px 0 10px; border: 1px solid var(--border); border-radius: 3px; }
+.criarPagQuarto { margin-bottom: 8px; }
+.comboRodape {
+  position: sticky; bottom: -6px; z-index: 2; display: flex; justify-content: flex-end;
+  margin: 6px -6px -6px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface);
+}
+.finAcaoRodape { display: flex; justify-content: flex-end; margin-top: -4px; }
+
+.periodoQuartos { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.periodoQuarto { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 8px; }
+.periodoNomes { display: flex; flex-direction: column; gap: 2px; min-height: 22px; justify-content: center; }
+
+.rvGavetaGrupo { display: flex; flex-direction: column; }
+.rvGaveta.rvGavetaGrupo:not(.rvGavetaAcao) { width: min(480px, 100%); }
+.rvGavetaGrupo .rvPainelCorpo { flex: 1; min-height: 0; overflow-y: auto; }
+.rvGavetaGrupo .rvPainelRodape { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--l-card); border-radius: 0 0 var(--l-r-xl) var(--l-r-xl); }
+
+.rvGavetaGrupo .dtNum { width: auto; min-width: 28px; height: 22px; padding: 0 6px; border: none; border-radius: 3px; background: var(--l-hero); color: var(--l-hero-fg); }
+.grpPeriodo {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 8px 12px; border-radius: 3px;
+  background: var(--l-hero); color: var(--l-hero-mut); font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0;
+}
+.grpPeriodo b { color: var(--l-hero-fg); font-size: 13.5px; font-weight: 600; }
+.grpPeriodo > span:last-child { margin-left: auto; }
+.rvGavetaGrupo .rcSectionHead:has(.grpPeriodo) { margin-bottom: 8px; }
+.rvGavetaGrupo .rcSectionLabel:has(.grpPeriodo) { flex: 1; }
+
+/* Reserva aberta a partir do grupo: a view da reserva carrega ao lado do grupo */
+.slotDireita:has(.rvGavetaReserva) .rvGavetaLista.rvGavetaGrupo { display: flex; }
+.slotDireita:has(.rvGavetaGrupo):not(:has(.rvGavetaAcao:not(.rvGavetaDoGrupo))) .rvGavetaReserva:not(.rvGavetaAcao) { right: calc(min(480px, 100%) + 12px); }
+.slotDireita:has(.rvGavetaDoGrupo) .rvGavetaReserva { display: none; }
+.slotDireita:has(.rvGavetaAcao:not(.rvGavetaDoGrupo)) .rvGavetaLista.rvGavetaGrupo { display: none; }
+@container direita (max-width: 1040px) {
+  .slotDireita:has(.rvGavetaReserva) .rvGavetaLista.rvGavetaGrupo { display: none; }
+  .slotDireita:has(.rvGavetaGrupo) .rvGavetaReserva:not(.rvGavetaAcao) { right: 0; }
+}
+.dtTable .dtCentro { text-align: center; }
+.rvGavetaGrupo .dtQuebra { min-width: 0; }
+
+.dtTable td.dtSetaCel { width: 1%; padding-left: 0; padding-right: 8px; text-align: right; }
+.dtSeta {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+  border: none; border-radius: 3px; background: none; color: var(--l-muted-fg, var(--text-2)); cursor: pointer;
+}
+.dtSeta:focus-visible { outline: 2px solid var(--l-primary); outline-offset: 1px; }
+
+.barName { font-weight: 400; }
+.barSub {
+  font-size: 11px; font-weight: 400; line-height: 1.2; opacity: .85;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.barInfoTags {
+  position: absolute; bottom: -10px; left: 22px; z-index: 1;
+  display: flex; gap: 4px; max-width: calc(100% - 30px); overflow: hidden; pointer-events: none;
+}
+.barInfoTagsInline { left: 8px; }
+.barInfoTag {
+  display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+  color: #fff; border-radius: 4px; background: color-mix(in srgb, var(--bar-bg) 70%, #000); padding: 3px 7px;
+}
+.bar_cancelado .barInfoTag { background: color-mix(in srgb, var(--sit-cancelado) 70%, #000); }
+.bar_orcamento .barInfoTag { background: color-mix(in srgb, var(--sit-orcamento) 75%, #000); }
+.barStatusTag, .barStatusTagInline, .barInfoTag { font-weight: 500; }
+.barInfo {
+  flex-shrink: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 3px 6px; border-radius: 5px; background: var(--bar-soft);
+  font-size: 11px; font-weight: 500; line-height: 1.15; white-space: nowrap;
+}
+.barInfo > span { display: inline-flex; align-items: center; gap: 4px; }
+.barInfo { align-self: center; background: color-mix(in srgb, var(--bar-bg) 70%, #000); color: #fff; }
+.bar_cancelado .barInfo { background: color-mix(in srgb, var(--sit-cancelado) 70%, #000); }
+.bar_orcamento .barInfo { background: color-mix(in srgb, var(--sit-orcamento) 75%, #000); }
+.barInfo { position: absolute; top: 50%; left: 0; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; }
+.barInfoInline { left: 6px; transform: translateY(-50%); }
+.barContentInfo { padding-left: 30px; }
+.barContentInfoInline { padding-left: 60px; }

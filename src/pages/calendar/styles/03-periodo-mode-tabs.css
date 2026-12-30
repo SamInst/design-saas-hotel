@@ -1,0 +1,550 @@
+/* ── Período mode tabs ─────────────────────────────────────────────────────── */
+.periodoTabs { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.periodoTab { flex: 1; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border: none; cursor: pointer; transition: all 0.13s; border-right: 1px solid var(--border); opacity: 0.45; }
+.periodoTab:last-child { border-right: none; }
+.periodoTab:hover { opacity: 0.7; }
+.periodoTabActive { background: var(--violet); color: #fff; opacity: 1; }
+.periodoTabActive:hover { opacity: 1; }
+
+/* ── Múltiplos períodos form ───────────────────────────────────────────────── */
+.periodosList { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+.periodoItem {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.13s;
+}
+.periodoItemEditing {
+  border-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 4%, var(--surface-2));
+}
+.periodoItemInfo  { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.periodoItemRooms { font-size: 13px; font-weight: 600; color: var(--violet); }
+.periodoItemDates { font-size: 13px; font-weight: 600; color: var(--text); }
+.periodoItemRoomNum { font-size: 12px; font-weight: 700; color: var(--text-2); min-width: 32px; }
+.periodoEditBtn {
+  background: none; border: none; cursor: pointer; color: var(--text-2);
+  display: flex; align-items: center; padding: 2px; border-radius: 3px;
+  transition: color 0.12s;
+}
+.periodoEditBtn:hover { color: var(--violet); }
+.mpForm { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── Hóspede search ────────────────────────────────────────────────────────── */
+.hospSearchWrap { position: relative; display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); padding: 4px 8px 4px 30px; gap: 4px; flex-wrap: wrap; min-height: 36px; transition: border-color 0.15s; }
+.hospSearchWrap:focus-within { border-color: var(--violet); }
+.hospSearchIcon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-2); pointer-events: none; }
+.hospInputInner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.hospInlineInput { border: none; outline: none; background: transparent; font-size: 13px; color: var(--text); font-family: inherit; min-width: 80px; flex: 1; padding: 0; }
+.searchResultsList { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.searchResultItem {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; cursor: pointer;
+  border-bottom: 1px solid var(--border); transition: background 0.1s;
+}
+.searchResultItem:last-child { border-bottom: none; }
+.searchResultItem:not(.searchResultBlocked):hover { background: var(--surface-2); }
+.searchResultBlocked { opacity: 0.55; cursor: not-allowed; }
+.searchResultName { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+.addIcon { margin-left: auto; color: var(--violet); flex-shrink: 0; }
+/* Companion selection panel */
+.companionHeader { display: flex; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.companionBack { display: flex; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; font-size: 12px; color: var(--text-2); padding: 2px 0; font-family: inherit; }
+.companionBack:hover { color: var(--text); }
+.companionRow { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.companionRow:last-of-type { border-bottom: none; }
+.companionRowClickable { cursor: pointer; }
+.companionRowClickable:hover { background: var(--surface-2); }
+.companionCheck {
+  width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+}
+.companionChecked { background: var(--violet); border-color: var(--violet); color: #fff; }
+.companionInfo { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.companionName { font-size: 13px; font-weight: 500; color: var(--text); }
+.companionMeta { font-size: 11px; color: var(--text-2); }
+.companionActions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--border); }
+.companionBtnSecondary { padding: 5px 12px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; font-family: inherit; }
+.companionBtnSecondary:hover { background: var(--surface-2); }
+.companionBtnPrimary { padding: 5px 12px; border: none; border-radius: 3px; background: var(--violet); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.companionBtnPrimary:hover { opacity: 0.88; }
+.titularChip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--violet); padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--violet) 10%, transparent); flex-shrink: 0; }
+.companionCountChip { font-size: 10px; font-weight: 600; color: var(--text-2); padding: 1px 5px; border-radius: 4px; background: var(--surface-2); flex-shrink: 0; }
+.empresaModeToggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  cursor: pointer; user-select: none; flex-shrink: 0; white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .empresaModeToggle { flex-basis: 100%; justify-content: flex-start; }
+}
+.empresaModeToggle input[type="checkbox"] { width: 13px; height: 13px; accent-color: var(--violet); cursor: pointer; }
+.empresaModeToggle:hover { color: var(--violet); }
+
+.blockedChip {
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  color: #ef4444; padding: 1px 6px; border-radius: 4px;
+  background: color-mix(in srgb, #ef4444 12%, transparent); white-space: nowrap; flex-shrink: 0;
+}
+.selectedChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hospedeChip {
+  display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px;
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
+  border-radius: 999px; font-size: 12px; color: var(--text);
+}
+/* Rectangular chip — no avatar circle */
+/* Chips de apartamento e de hóspede — laranja, o mesmo acento das escolhas */
+.hospedeChipRect {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+  background: color-mix(in srgb, #f97316 10%, transparent);
+  border: 1px solid color-mix(in srgb, #f97316 25%, transparent);
+  border-radius: 5px; font-size: 12px; color: var(--text); font-weight: 500;
+}
+.chipRemove { background: none; border: none; cursor: pointer; color: var(--text-2); display: flex; align-items: center; padding: 1px; border-radius: 50%; transition: color 0.12s; }
+.chipRemove:hover { color: #ef4444; }
+.manualRow { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+
+/* ── Room combobox ─────────────────────────────────────────────────────────── */
+.comboWrap { position: relative; }
+.comboTrigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 10px; min-height: 36px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
+  cursor: pointer; text-align: left; box-sizing: border-box; transition: border-color 0.15s; flex-wrap: wrap;
+}
+.comboTrigger:focus, .comboTrigger:hover { border-color: var(--violet); outline: none; }
+.comboPlaceholder { color: var(--text-2); }
+.comboDropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.13); max-height: 260px; overflow-y: auto;
+  padding: 8px;
+}
+.comboGroup { margin-bottom: 8px; }
+.comboGroup:last-child { margin-bottom: 0; }
+.comboGroupLabel {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: rgba(255,255,255,0.7);
+  background: #1e293b;
+  padding: 5px 10px;
+  margin: 0 0 2px 0;
+  position: sticky; top: 0; z-index: 1;
+}
+.comboChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.comboChipsInline { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; align-items: center; }
+
+/* ── Room buttons ──────────────────────────────────────────────────────────── */
+.roomBtnRow { display: flex; flex-wrap: wrap; gap: 5px; }
+.roomBtn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; min-width: 46px; transition: all 0.13s; }
+.roomBtn:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+.roomBtnSel    { background: var(--violet); border-color: var(--violet); color: #fff; }
+.roomBtnSel:hover { background: var(--violet); }
+.roomBtnUnavail { opacity: 0.35; cursor: not-allowed; }
+.roomBtnTipo { font-size: 7px; font-weight: 600; color: inherit; opacity: 0.75; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ── Financial summary (step 3) ────────────────────────────────────────────── */
+.finSummaryGrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.finSummaryBox { display: flex; flex-direction: column; gap: 4px; padding: 11px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
+.finSummaryLabel { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+.finSummaryValue { font-size: 16px; font-weight: 800; color: var(--text); }
+
+/* ── Step 3 minimalist layout ───────────────────────────────────────────────── */
+/* Sem recuo lateral: os cards ficam alinhados com as abas e o resumo Tipo/Modo */
+.step3Root { display: flex; flex-direction: column; padding: 14px 0 16px; }
+.step3Section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.step3Section:last-child { border-bottom: none; }
+.step3SectionTitle {
+  display: block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-2); margin-bottom: 10px;
+}
+.step3SectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.step3SectionHeader .step3SectionTitle { margin-bottom: 0; }
+
+/* Period block in step 3 */
+.step3PeriodoBlock {
+  margin-bottom: 24px;
+}
+.step3PeriodoBlock:last-child { margin-bottom: 0; }
+
+.step3PeriodoBand {
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 12px;
+  background: #1e293b;
+  border-radius: 4px 4px 0 0;
+  margin-bottom: 12px;
+}
+.step3PeriodoBandTop {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px;
+  background: #1e293b;
+  margin-top: 12px;
+}
+.step3PeriodoBandLabel {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: rgba(255,255,255,0.55); flex-shrink: 0;
+}
+.step3PeriodoBandDates {
+  font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.9);
+}
+
+.step3PeriodoContent {
+  display: flex; flex-direction: column; gap: 0;
+}
+
+/* Período no resumo — o período e seus apartamentos vivem no mesmo card,
+   separados apenas por linhas. O cabeçalho fica fixo no topo ao rolar. */
+.step3PeriodoCard {
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.step3PeriodoHead {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--violet) 8%, var(--surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--violet) 30%, var(--border));
+  border-radius: 12px 12px 0 0;
+}
+.step3PeriodoHead .step3PeriodoBandLabel { color: var(--text-2); }
+/* Datas à esquerda; contadores (diárias · apartamentos) encostados na direita */
+.step3PeriodoHead .rcPeriodRow  { flex: 1; min-width: 0; }
+.step3PeriodoHead .ovDateCellRight + .ovNightsCell { margin-left: auto; }
+.step3PeriodoHead .ovNightsCell + .ovNightsCell { margin-left: 14px; }
+
+/* Apartamentos dentro do card do período — divididos só por uma linha */
+.step3PeriodoRooms { display: flex; flex-direction: column; }
+.step3RoomRow + .step3RoomRow { border-top: 1px solid var(--border); }
+.step3RoomRow .rcHead { border-bottom: none; }
+.step3RoomRowOpen .rcHead { border-bottom: 1px solid var(--border); }
+/* Conteúdo do apartamento recuado (como um "tab") e com as linhas sem encostar
+   nas bordas laterais do card do período. */
+.step3RoomRow .rcSection,
+.step3RoomRow .rcObsToggle {
+  margin: 0 16px 0 34px;
+  padding-left: 0; padding-right: 0;
+  width: auto;
+}
+.step3RoomRowOpen .rcHead { margin: 0 16px; padding-left: 0; padding-right: 0; }
+
+/* Room block in step 3 */
+.step3RoomBlock {
+  display: flex; flex-direction: column;
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+.step3RoomBlock:last-child { margin-bottom: 0; }
+
+/* Generic section inside room block */
+.step3RoomSection {
+  padding: 10px 0 4px;
+}
+
+/* Payment sub-section — darker tinted background */
+.step3PayArea { display: flex; flex-direction: column; gap: 0; padding: 6px 0 0; }
+.step3PayHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.step3AddPagBtn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 3px;
+  border: 1px solid #f97316; background: color-mix(in srgb, #f97316 10%, transparent);
+  color: #f97316; font-size: 11px; font-weight: 600; cursor: pointer;
+  font-family: inherit; transition: background 0.12s;
+}
+.step3AddPagBtn:hover { background: color-mix(in srgb, #f97316 18%, transparent); }
+.step3PagRow { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.step3PagRowTop { display: flex; align-items: center; gap: 8px; }
+.step3PagDesc { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+.step3PagVal { font-size: 13px; font-weight: 700; color: var(--emerald); }
+.step3PagMeta { font-size: 11px; color: var(--text-2); }
+
+/* Payment mode toggle */
+/* Payment-mode checklist (right of the "Modo" field) */
+.pagModoChecklist {
+  display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+}
+.pagModoCheckItem {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  user-select: none; transition: color .15s;
+}
+.pagModoCheckItem:hover { color: #f97316; }
+.pagModoCheckBox {
+  width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.pagModoCheckBoxOn { background: #f97316; border-color: #f97316; color: #fff; }
+
+/* Escolha em cards — uma opção por card, com descrição (passos "Tipo" e
+   "Modo de Pagamento" do assistente de nova reserva) */
+.choiceCards { display: flex; flex-direction: column; gap: 10px; }
+.choiceCard {
+  display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+  padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface);
+  user-select: none; transition: border-color .15s, background .15s;
+}
+.choiceCard:hover { border-color: color-mix(in srgb, #f97316 45%, var(--border)); }
+.choiceCardOn {
+  border-color: #f97316;
+  background: color-mix(in srgb, #f97316 7%, var(--surface));
+}
+.choiceCard .pagModoCheckBox { margin-top: 1px; }
+.choiceCardText { min-width: 0; }
+.choiceCardTitle { font-size: 13px; font-weight: 600; color: var(--text); }
+.choiceCardDesc { font-size: 12px; line-height: 1.45; color: var(--text-2); margin-top: 3px; }
+
+/* Payment label inside step 3 */
+.step3PagLabel {
+  font-size: 11px; font-weight: 700; color: #f97316;
+  text-transform: uppercase; letter-spacing: .05em;
+  padding: 10px 0 0;
+  border-bottom: 1px solid color-mix(in srgb, #f97316 20%, var(--border));
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+/* Room label inside step 3 */
+.step3RoomLabel {
+  font-size: 11px; font-weight: 700; color: var(--violet);
+  text-transform: uppercase; letter-spacing: .05em;
+  padding: 10px 0 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--violet) 20%, var(--border));
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+/* Step 3 price breakdown */
+.step3PriceBlock { padding: 6px 0 8px; display: flex; flex-direction: column; gap: 3px; }
+.step3PriceRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.step3PriceDesc { font-size: 12px; color: var(--text-2); }
+.step3PriceVal { font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.step3PriceTotal {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 2px;
+  font-size: 12px; font-weight: 700; color: var(--text);
+}
+.step3SazRow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.step3SazChip {
+  font-size: 10px; font-weight: 600; color: var(--violet); padding: 1px 6px;
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  border-radius: 4px; text-transform: uppercase; letter-spacing: .04em;
+}
+.step3SazChipInline {
+  font-size: 10px; font-weight: 600; color: var(--violet); padding: 1px 6px;
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  border-radius: 4px; text-transform: uppercase; letter-spacing: .04em;
+  white-space: nowrap;
+}
+.step3PriceLoading {
+  font-size: 11px; color: var(--text-2); display: flex; align-items: center;
+  gap: 5px; padding: 4px 0;
+}
+
+/* Summary bar extras */
+.summaryTotal { font-weight: 700; color: var(--emerald); margin-left: auto; }
+.summaryCalcLoader { margin-left: auto; display: flex; align-items: center; }
+
+/* ── Collapsible price card (Step 3) ───────────────────────────────────────── */
+.priceCard {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; background: var(--surface-2);
+}
+.priceCardHeader {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; background: none; border: none; cursor: pointer;
+  color: inherit; text-align: left;
+}
+.priceCardHeader:hover { background: color-mix(in srgb, var(--border) 30%, transparent); }
+.priceCardSummary { flex: 1; display: flex; align-items: center; gap: 0; }
+.priceCardChevron { color: var(--text-2); flex-shrink: 0; transition: transform .15s; }
+.priceCardChevronOpen { color: var(--text-2); flex-shrink: 0; transform: rotate(180deg); transition: transform .15s; }
+.priceCardBody { border-top: 1px solid var(--border); padding: 0 12px; display: flex; flex-direction: column; }
+.priceCardBodyInner { padding: 10px 12px; gap: 6px; }
+.priceCardRoom { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.priceCardRoom:last-child { border-bottom: none; }
+.priceCardRoomLabel { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.priceCardRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.priceCardRowRight { display: flex; align-items: center; gap: 8px; }
+.priceCardBase { font-size: 11px; color: var(--text-2); text-decoration: line-through; }
+.priceDetailItem { display: flex; flex-direction: column; gap: 2px; }
+.priceDetailSub { display: flex; gap: 8px; flex-wrap: wrap; }
+.priceDetailSub span { font-size: 11px; color: var(--text-2); }
+
+/* ── Edit comparison layout ─────────────────────────────────────────────────── */
+.editCompareGrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.editComparePanel {
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--surface-2); overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.editComparePanelNew { border-color: rgba(16,185,129,.35); background: rgba(16,185,129,.04); }
+
+/* Dark band */
+.editCompareBand {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.editCompareBandNew {
+  background: rgba(16,185,129,.1); border-bottom-color: rgba(16,185,129,.25);
+}
+.editCompareBandLabel {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-2); flex-shrink: 0;
+}
+.editCompareBandNew .editCompareBandLabel { color: #10b981; }
+.editCompareBandInfo {
+  font-size: 11px; font-weight: 500; color: var(--text); text-align: right;
+}
+.editCompareBandNew .editCompareBandInfo { color: #059669; }
+
+/* Body */
+.editCompareBody { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
+.editCompareRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.editCompareDesc { flex: 1; font-size: 12px; color: var(--text-2); min-width: 0; }
+.editCompareVal { font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.editComparePanelNew .editCompareVal { color: #10b981; }
+.editCompareTotalRow {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--border);
+  font-size: 12px; font-weight: 700; color: var(--text);
+}
+.editComparePanelNew .editCompareTotalRow { color: #10b981; border-top-color: rgba(16,185,129,.25); }
+.editCompareFinRow {
+  display: flex; gap: 12px; padding-top: 6px; margin-top: 2px;
+  border-top: 1px solid rgba(16,185,129,.2);
+}
+.editCompareFinItem { font-size: 11px; color: var(--text-2); }
+.editCompareFinItem b { margin-left: 3px; }
+.editCompareDiff { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 0; }
+.editCompareDiffUp { color: #f43f5e; }
+.editCompareDiffDown { color: #10b981; }
+.editCompareLoading { font-size: 11px; color: var(--text-2); display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+
+/* ── Edit: inline date-range calendar ───────────────────────────────────────── */
+.editCal { display: flex; flex-direction: column; gap: 10px; }
+
+.editCalTop { display: flex; align-items: center; justify-content: space-between; }
+.editCalTopLabel {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-2);
+}
+.editCalClear {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; color: var(--text-2);
+  background: transparent; border: none; cursor: pointer; padding: 2px 4px;
+  border-radius: 6px; transition: color 0.12s, background 0.12s;
+}
+.editCalClear:hover { color: #dc2626; background: rgba(220,38,38,0.08); }
+
+/* range summary band */
+.editCalSummary {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.editCalLeg { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.editCalLegRight { text-align: right; align-items: flex-end; }
+.editCalLegKey { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.editCalLeg b {
+  font-size: 14px; font-weight: 700; color: var(--text);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.editCalArrow {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--text-2);
+}
+.editCalNights {
+  font-size: 11px; font-weight: 700; color: var(--violet);
+  white-space: nowrap; letter-spacing: 0.01em;
+}
+
+/* legend under the calendar */
+/* Duas colunas preenchidas de cima para baixo: 3 itens à esquerda, 2 à direita */
+.editCalLegend {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 5px 14px;
+  padding-top: 2px;
+}
+.editCalLegendItem {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 500; color: var(--text-2);
+}
+.editCalLegendItem i { width: 11px; height: 11px; border-radius: 4px; flex-shrink: 0; }
+.lgSel  { background: rgba(16,185,129,0.22); border: 1.5px solid rgba(16,185,129,0.55); }
+.lgBlk  {
+  background:
+    repeating-linear-gradient(-45deg, rgba(220,38,38,0.85) 0 2px, rgba(220,38,38,0.18) 2px 4px);
+}
+.lgFree { background: var(--surface); border: 1.5px solid var(--card-border); }
+/* Mesmo destaque do dia de hoje no calendário (.tod do DatePicker) */
+.lgTod  { background: rgba(124,58,237,0.13); box-shadow: inset 0 0 0 1.5px rgba(124,58,237,0.45); }
+.lgHalf {
+  border: 1.5px solid var(--card-border);
+  background:
+    repeating-linear-gradient(-45deg, rgba(220,38,38,0.85) 0 2px, rgba(220,38,38,0.18) 2px 4px) right / 50% 100% no-repeat;
+}
+
+/* ── Edit: two-column layout (financial left, room+calendar right) ──────────── */
+/* Aba "Editar": valores no topo, formulário à esquerda e calendário à direita */
+.editDadosRoot { display: flex; flex-direction: column; gap: 14px; }
+.editDados { display: flex; flex-direction: column; gap: 14px; }
+.editDadosForm { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.editDadosCal  { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+/* O calendário embutido é o primeiro filho — o DatePicker tem CSS module próprio,
+   então o aperto vem por seletor estrutural. */
+.editDadosCal > div:first-child { padding: 10px 12px 12px; border-radius: 12px; }
+
+@media (min-width: 760px) {
+  .editDados {
+    display: grid;
+    /* O calendário é a coluna estreita: o formulário fica com a folga */
+    grid-template-columns: 1fr minmax(230px, 280px);
+    gap: 18px;
+    align-items: start;
+  }
+  .detailTabContent { height: 600px; }
+  /* Declarada aqui também: senão a linha acima, por vir depois, anula o auto */
+  .detailTabContentAuto { height: auto; max-height: min(600px, 70vh); }
+  /* A observação cresce para a base das duas colunas terminar junto */
+  .editDados { align-items: stretch; }
+  /* Legenda na coluna do calendário, em linha própria: alinha pela esquerda dele
+     sem entrar na altura da linha do formulário. */
+  .editCalLegend { grid-column: 2; }
+  .editObsGrow { flex: 1; display: flex; }
+  .editObsGrow > div { flex: 1; display: flex; flex-direction: column; }
+  .editObsGrow textarea { flex: 1; min-height: 64px; resize: none; }
+}
+
+/* price breakdown inside the Resumo Financeiro card */
+.rvFinBreakdown {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px 11px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Month picker ───────────────────────────────────────────────────────────── */
+.monthPickerCard {
+  position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 100; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+  padding: 12px; min-width: 220px;
+}
+.monthPickerYearRow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.monthPickerYear { font-size: 14px; font-weight: 700; color: var(--text); }
+.monthPickerArrow { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text-2); cursor: pointer; transition: background 0.12s; }
+.monthPickerArrow:hover { background: var(--bg); }
+.monthPickerGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.monthPickerCell { padding: 7px 4px; font-size: 12px; font-weight: 500; color: var(--text-2); border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+.monthPickerCell:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.monthPickerCellActive { background: var(--violet) !important; color: #fff !important; border-color: var(--violet) !important; font-weight: 700; }

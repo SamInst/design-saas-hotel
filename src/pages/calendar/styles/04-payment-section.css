@@ -1,0 +1,596 @@
+/* ── Payment section ───────────────────────────────────────────────────────── */
+.pagSectionHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pagEmpty { font-size: 12px; color: var(--text-2); padding: 6px 0 4px; font-style: italic; }
+.pagItem { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border); margin-top: 4px; font-size: 12px; }
+.pagDesc  { flex: 1; color: var(--text); font-weight: 500; }
+.pagForma { color: var(--text-2); font-size: 11px; }
+
+/* Payment card in step 3 */
+.pagCard2 {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 8px 10px; margin-top: 6px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.pagCard2Top {
+  display: flex; align-items: center; gap: 8px;
+}
+.pagCard2Desc {
+  font-size: 13px; font-weight: 600; color: var(--text); flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pagCard2Valor {
+  font-size: 13px; font-weight: 700; color: var(--emerald); white-space: nowrap;
+}
+.pagCard2Meta {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--text-2);
+}
+.pagCard2Pagador {
+  font-size: 12px; color: var(--text-2); margin-top: 1px;
+}
+
+/* ── Spinner ───────────────────────────────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.8s linear infinite; }
+
+/* ── Day Modal stats ─────────────────────────────────────────────────────── */
+/* ── Painel de métricas (DayModal / RoomModal) ────────────────────────────── */
+.dayMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.metricCard {
+  --mc: var(--violet);
+  position: relative;
+  overflow: hidden;
+  padding: 13px 14px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  transition: transform .2s cubic-bezier(.2, .7, .3, 1), box-shadow .2s ease, border-color .2s ease;
+  animation: metricIn .45s cubic-bezier(.2, .7, .3, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+/* Brilho de destaque no canto */
+.metricCard::before {
+  content: '';
+  position: absolute;
+  top: -45%; right: -30%;
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--mc) 0%, transparent 70%);
+  opacity: .15;
+  pointer-events: none;
+}
+/* Barra de acento à esquerda */
+.metricCard::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 13px; bottom: 13px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--mc);
+  opacity: .9;
+}
+.metricCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--mc) 45%, transparent);
+  border-color: color-mix(in srgb, var(--mc) 38%, var(--border));
+}
+.metricHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.metricIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mc) 15%, transparent);
+  color: var(--mc);
+  flex-shrink: 0;
+}
+.metricLabel {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.metricValueRow {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.metricValue {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.metricTotal {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.metricSub {
+  display: block;
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+.metricBar {
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mc) 15%, transparent);
+  overflow: hidden;
+}
+.metricBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mc) 70%, #fff 30%), var(--mc));
+  animation: metricBarGrow .7s cubic-bezier(.2, .7, .3, 1) .15s backwards;
+}
+/* Variante 2 colunas (RoomModal) e valor em texto (categoria) */
+.dayMetricsRoom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.metricValueText {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+.metricViolet  { --mc: #7c3aed; }
+.metricIndigo  { --mc: #4f46e5; }
+.metricAmber   { --mc: #f59e0b; }
+.metricEmerald { --mc: #10b981; }
+
+@keyframes metricIn {
+  from { opacity: 0; transform: translateY(9px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes metricBarGrow {
+  from { transform: scaleX(0); transform-origin: left; }
+  to   { transform: scaleX(1); transform-origin: left; }
+}
+@media (max-width: 560px) {
+  .dayMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.dayStats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.dayStatBox {
+  display: flex; flex-direction: column; gap: 3px; align-items: center;
+  padding: 8px 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); text-align: center;
+}
+.dayStatLabel { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
+.dayStatValue { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1; font-family: var(--font-mono), monospace; }
+.dayStatOf    { font-size: 13px; font-weight: 500; color: var(--text-2); }
+
+/* ── Step 2 side-by-side grid ────────────────────────────────────────────── */
+.step2Grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+/* Sem isto os campos crescem até o min-content e estouram a coluna */
+.step2Grid > * { min-width: 0; }
+
+/* Aba "Editar": campos de data no tamanho do conteúdo. O input do DatePicker é
+   flex:1 e empurrava o "×" para a borda — aqui ele fica do tamanho de dd/mm/aaaa,
+   com o botão logo ao lado. O apartamento acompanha a mesma largura. */
+.editDatesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 150px));
+  gap: 10px;
+  align-items: start;
+}
+.editDatesGrid > * { min-width: 0; }
+.editDatesGrid .dateCompact > div > div { gap: 6px !important; }
+.editDatesGrid .dateCompact > div > div > input { flex: 0 0 auto; width: 76px; }
+/* Apartamento e observação na mesma largura dos dois campos de data (150+10+150) */
+.editFieldCap { max-width: 310px; }
+
+/* ── DatePicker compact override (inside modal) ──────────────────────────── */
+.dateCompact > div > div {
+  padding: 7px 10px !important;
+  border-radius: 6px !important;
+  border-width: 1px !important;
+  font-size: 13px !important;
+}
+
+/* ── Room combobox — list style ──────────────────────────────────────────── */
+.comboSearchWrap {
+  position: relative; display: flex; align-items: center; margin-bottom: 8px;
+  border-bottom: 1px solid var(--border); padding-bottom: 8px;
+}
+.comboSearchIcon { position: absolute; left: 8px; color: var(--text-2); pointer-events: none; flex-shrink: 0; }
+.comboSearchInput {
+  width: 100%; padding: 6px 8px 6px 28px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface-2); color: var(--text); font-size: 12px; font-family: inherit;
+  outline: none; box-sizing: border-box; transition: border-color 0.15s;
+}
+.comboSearchInput:focus { border-color: var(--violet); }
+.comboItem {
+  display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px;
+  cursor: pointer; transition: background 0.1s; margin-bottom: 2px;
+}
+.comboItem:hover:not(.comboItemUnavail) { background: color-mix(in srgb, var(--violet) 8%, transparent); }
+.comboItemSel    { background: color-mix(in srgb, #f97316 10%, transparent); }
+.comboItemUnavail { opacity: 0.45; cursor: not-allowed; }
+.comboCheck {
+  width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700;
+  flex-shrink: 0; color: transparent; transition: all 0.12s; background: var(--surface);
+}
+.comboCheckSel { background: #f97316; border-color: #f97316; color: #fff; }
+.comboItemNum   { font-size: 13px; font-weight: 400; color: var(--text); font-family: var(--font-mono), monospace; min-width: 72px; }
+.comboItemTipo  { font-size: 10px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.comboItemPreco { font-size: 11px; color: var(--text-2); margin-left: auto; }
+.comboItemOcupado {
+  font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+  background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.25);
+}
+
+
+/* ── Floating action panel ─────────────────────────────────────────────────── */
+.floatPanel {
+  position: fixed;
+  right: 18px;
+  bottom: 24px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.14);
+  padding: 8px 6px;
+  min-width: 148px;
+}
+.floatBtnWrap { position: relative; }
+.floatBtn {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; padding: 8px 12px;
+  border: none; background: none;
+  border-radius: 3px;
+  color: var(--text-2); font-size: 12px; font-weight: 500;
+  cursor: pointer; text-align: left;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+.floatBtn:hover { background: var(--surface-2); color: var(--text); }
+.floatBtnActive { color: var(--violet) !important; background: color-mix(in srgb, var(--violet) 8%, transparent) !important; }
+.floatBtnPrimary { background: var(--violet); color: #fff !important; font-weight: 600; }
+.floatBtnPrimary:hover { background: color-mix(in srgb, var(--violet) 85%, #000) !important; color: #fff !important; }
+.floatBadge {
+  margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: #ef4444; color: #fff;
+  font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.floatDivider { height: 1px; background: var(--border); margin: 2px 0; }
+
+/* ── Multi-payment selection panel ──────────────────────────── */
+.selectionPanel {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.22);
+  padding: 10px 18px;
+  white-space: nowrap;
+}
+.selectionCount { font-size: 13px; color: var(--text); }
+.selectionCountSub { font-size: 12px; color: var(--text-2); font-weight: 400; }
+.selectionBtnPrimary {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border: none; border-radius: 3px;
+  background: var(--violet); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.selectionBtnPrimary:not(:disabled):hover { background: color-mix(in srgb, var(--violet) 85%, #000); }
+.selectionBtnPrimary:disabled { opacity: 0.5; cursor: not-allowed; }
+.selectionBtnCancel {
+  display: flex; align-items: center; gap: 5px;
+  padding: 7px 11px; border: none; border-radius: 3px;
+  background: none; color: var(--text-2); font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.selectionBtnCancel:hover { background: var(--surface-2); color: var(--text); }
+
+.floatToggleMobile { display: none; }
+.floatSecondary { display: contents; }
+.floatSecondaryOpen { display: contents; }
+.statusDot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* Filter dropdown */
+.floatFilterDrop {
+  position: absolute;
+  right: calc(100% + 8px);
+  bottom: 0;
+  min-width: 170px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.13);
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.floatFilterRow {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 10px; border-radius: 8px; border: none; background: none;
+  font-size: 12px; color: var(--text); font-family: inherit;
+  cursor: pointer; user-select: none; text-align: left;
+  transition: background 0.12s;
+}
+.floatFilterRow:hover { background: var(--surface-2); }
+
+/* Pagination buttons */
+.pageBtn {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 28px; height: 28px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 3px;
+  background: var(--surface); color: var(--text-2);
+  font-size: 12px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: background 0.12s, color 0.12s;
+}
+.pageBtn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.pageBtn:disabled { opacity: 0.35; cursor: default; }
+.pageBtnActive { background: var(--violet) !important; color: #fff !important; border-color: var(--violet) !important; }
+
+/* ── ReservaModal View Mode (rv* prefix) ────────────────────────────────────── */
+
+/* Header */
+.rvHeader {
+  position: relative;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  padding: 16px 52px 16px 16px;
+  flex-shrink: 0;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rvRoomCard {
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+}
+.rvRoomCardNum {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+.rvRoomCardLabel {
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.45);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-top: 3px;
+  text-align: center;
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rvHeaderContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rvHeaderTopRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.rvHeaderNum {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.45);
+  font-family: var(--font-mono, monospace);
+  letter-spacing: .04em;
+}
+.rvHeaderDot { font-size: 11px; color: rgba(255,255,255,0.25); }
+.rvHeaderStatus {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+/* Status badge colors */
+.rvStatus_confirmada { background: color-mix(in srgb, var(--sit-reservado) 18%, transparent); color: color-mix(in srgb, var(--sit-reservado) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-reservado) 35%, transparent); }
+.rvStatus_solicitada { background: color-mix(in srgb, var(--sit-solicitada) 18%, transparent); color: color-mix(in srgb, var(--sit-solicitada) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-solicitada) 35%, transparent); }
+.rvStatus_hospedado { background: color-mix(in srgb, var(--sit-hospedado) 18%, transparent); color: color-mix(in srgb, var(--sit-hospedado) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-hospedado) 35%, transparent); }
+.rvStatus_finalizado { background: color-mix(in srgb, var(--sit-finalizado) 18%, transparent); color: color-mix(in srgb, var(--sit-finalizado) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-finalizado) 35%, transparent); }
+.rvStatus_cancelado { background: color-mix(in srgb, var(--sit-cancelado) 18%, transparent); color: color-mix(in srgb, var(--sit-cancelado) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-cancelado) 35%, transparent); }
+.rvStatus_orcamento { background: color-mix(in srgb, var(--sit-orcamento) 18%, transparent); color: color-mix(in srgb, var(--sit-orcamento) 75%, var(--ink)); border: 1px solid color-mix(in srgb, var(--sit-orcamento) 35%, transparent); }
+
+.rvHeaderTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+.rvHeaderSub {
+  font-size: 11px;
+  color: rgba(255,255,255,0.45);
+  margin-top: 3px;
+}
+.rvCloseBtn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.65);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.rvCloseBtn:hover { background: rgba(239,68,68,0.25); color: #f87171; border-color: rgba(239,68,68,0.3); }
+
+/* Scrollable body */
+.rvBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Two-column layout inside body */
+.rvTwoCol {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+.rvLeft {
+  width: clamp(200px, 36vw, 260px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(12px, 2vw, 16px) clamp(10px, 1.5vw, 14px) clamp(12px, 2vw, 16px) clamp(14px, 2.5vw, 20px);
+  border-right: 1px solid var(--border);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+.rvLeftFull {
+  width: 100%;
+  border-right: none;
+}
+.rvRight {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 16px 16px;
+  overflow-y: auto;
+}
+.rvRight .rvDatesRow { margin-bottom: 12px; }
+.rvRight .rvFinCard { margin-top: 0; margin-bottom: 10px; }
+
+/* Room info line above dates */
+.rvRoomLine {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+
+/* Dates row */
+.rvDatesRow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.rvDateCell {
+  flex: 1;
+  padding: 12px 14px;
+}
+.rvDateCellRight {
+  border-left: 1px solid var(--border);
+  text-align: right;
+}
+.rvDateCellNights {
+  border-left: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  flex-shrink: 0;
+}
+.rvNightsNum {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1;
+}
+:root[data-theme="dark"] .rvNightsNum { color: #e2e8f0; }
+.rvNightsLabel {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-top: 3px;
+}
+.rvDateArrow {
+  color: var(--text-2);
+  padding: 0 4px;
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+.rvDateLabel {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: 3px;
+}
+.rvDateValue {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.rvDateTime {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-top: 2px;
+}

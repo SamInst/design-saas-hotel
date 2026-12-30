@@ -1,5 +1,5 @@
-import { nomeHotel } from '../../constants/hotel';
-import { tr, locale } from '../../i18n';
+import { nomeHotel } from '../../../constants/hotel';
+import { tr, locale } from '../../../i18n';
 
 // Prefixo da linha de observação gerada ao ajustar o preço ("Gerenciar Preços").
 // É um registro interno e NÃO deve ser impresso no voucher.

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { gerarVoucherReserva } from '../gerarVoucherReserva';
+import { gerarVoucherReserva } from '../shared/gerarVoucherReserva';
 import { reservaApi, quartoApi, quartoCategoriApi, enumApi, userStorage, orcamentoApi, hospedagemApi } from '../../../services/api';
 import { useCalendarSocket } from '../../../hooks/useCalendarSocket';
 import styles from '../BookingCalendar.module.css';

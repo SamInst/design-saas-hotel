@@ -1,0 +1,553 @@
+/* ── Status badges ─────────────────────────────────────────────────────────── */
+.statusBadge   { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; width: fit-content; }
+.statusBadgeSm { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; white-space: nowrap; }
+.status_confirmada { background: var(--sit-reservado); }
+.status_solicitada { background: var(--sit-solicitada); }
+.status_hospedado { background: var(--sit-hospedado); }
+.status_finalizado { background: var(--sit-finalizado); }
+.status_cancelado { background: var(--sit-cancelado); }
+.status_orcamento { background: var(--sit-orcamento); }
+.status_ausente { background: var(--sit-ausente); }
+.status_pernoite_cancelado { background: #dc2626; }
+.status_pagamento_pendente { background: #eab308; }
+
+/* ── Hóspede list ──────────────────────────────────────────────────────────── */
+.hospedeList { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.hospedeRow  { display: flex; align-items: center; gap: 8px; }
+.hospedeAvatar { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, #10b981 20%, transparent); color: #047857; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+:root[data-theme="dark"] .hospedeAvatar { color: #34d399; }
+.hospedeName { font-size: 13px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.hospedeCpf  { font-size: 11px; color: var(--text-2); }
+
+/* ── Tab search bar ────────────────────────────────────────────────────────── */
+.tabSearchRow { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.tabSearchIcon { color: var(--text-2); flex-shrink: 0; }
+.tabSearchInput { flex: 1; background: none; border: none; outline: none; font-size: 13px; color: var(--text); }
+.tabSearchInput::placeholder { color: var(--text-2); }
+
+/* ── Pessoa card (tab Pessoas) ─────────────────────────────────────────────── */
+.pessoaCard { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border); }
+.pessoaCardHeader { display: flex; align-items: center; gap: 10px; }
+.pessoaCardInfo { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.pessoaCardActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
+.titularBadge { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--violet) 15%, transparent); color: var(--violet); white-space: nowrap; }
+.pessoaCardDetails { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+.pessoaDetailRow { display: flex; align-items: baseline; gap: 8px; }
+.pessoaDetailVal { font-size: 12px; color: var(--text); }
+
+/* ── Remove / action icon button ───────────────────────────────────────────── */
+.removeIconBtn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; flex-shrink: 0; transition: background 0.1s, color 0.1s, border-color 0.1s; }
+.removeIconBtn:hover { background: #fef2f2; border-color: #fecaca; color: #ef4444; }
+
+.makeTitularBtn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; flex-shrink: 0; transition: background 0.1s, color 0.1s, border-color 0.1s; }
+.makeTitularBtn:hover { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+
+/* ── Inline add-pessoa search ──────────────────────────────────────────────── */
+.addInlineBox { display: flex; flex-direction: column; gap: 4px; }
+.addInlineRow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--surface-2); border: 1px solid var(--violet); border-radius: var(--radius); }
+.addInlineInput { flex: 1; background: none; border: none; outline: none; font-size: 13px; color: var(--text); }
+.addInlineInput::placeholder { color: var(--text-2); }
+
+/* ── Add link button ───────────────────────────────────────────────────────── */
+
+/* ── Motivo cancelamento ───────────────────────────────────────────────────── */
+.motivoTextarea { width: 100%; resize: vertical; padding: 8px 10px; font-size: 13px; font-family: var(--font); color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; outline: none; box-sizing: border-box; transition: border-color 0.15s; }
+.motivoTextarea:focus { border-color: var(--violet); }
+.motivoTextarea::placeholder { color: var(--text-2); }
+
+/* ── Pagamento card (tab Pagamentos) ───────────────────────────────────────── */
+.finStrip {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px 12px; background: var(--surface-2);
+  border-radius: var(--radius); border: 1px solid var(--border);
+}
+.finStripItem { flex: 1; text-align: center; font-size: 12px; color: var(--text-2); }
+.finStripItem b { font-weight: 600; color: var(--text); margin-left: 4px; }
+.finStripDivider { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
+.finSummary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 10px 12px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border); }
+.finSummaryBox { display: flex; flex-direction: column; gap: 3px; }
+.pagCard { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--surface-2); border-radius: var(--radius); border: 1px solid var(--border); }
+.pagCardClickable { cursor: pointer; transition: background 0.12s, border-color 0.12s, opacity 0.12s; }
+.pagCard.pagCardClickable:not(.pagCardCancelado):hover { background: color-mix(in srgb, var(--violet) 5%, var(--surface-2)); border-color: color-mix(in srgb, var(--violet) 30%, var(--border)); }
+.pagCardCancelado { opacity: 0.45; filter: grayscale(1); }
+.pagCardCancelado.pagCardClickable { pointer-events: auto; cursor: pointer; }
+.pagCardTop { display: flex; align-items: center; justify-content: space-between; }
+.pagCardMethod { font-size: 13px; font-weight: 600; color: var(--text); }
+.pagCardValor { font-size: 15px; font-weight: 700; color: var(--emerald); }
+.pagCardValorCancelado { font-size: 15px; font-weight: 700; color: var(--text-2); text-decoration: line-through; }
+.pagCardRow { display: flex; align-items: baseline; gap: 6px; }
+.pagCardVal { font-size: 12px; color: var(--text); }
+.pagCardCanceladoBadge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text-2) 12%, transparent); width: fit-content; }
+/* Flat pessoa row */
+.pessoaRow { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.pessoaRow:last-child { border-bottom: none; }
+
+/* Flat payment row (no background) */
+/* ── Payment detail view ───────────────────────────────────────────────────── */
+.kvDetailRoot { display: flex; flex-direction: column; gap: 0; }
+
+/* Dados da Reserva – minimal room header */
+.dadosHeader { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.dadosRoomPill {
+  font-size: 11px; font-weight: 700; color: var(--violet);
+  text-transform: uppercase; letter-spacing: .05em;
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  border-radius: 5px; padding: 3px 10px; white-space: nowrap;
+}
+.dadosRoomCat { font-size: 13px; color: var(--text-2); flex: 1; }
+.dadosRegistrado {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+}
+
+/* Cancellation reason block */
+.cancelMotivBlock {
+  display: flex; flex-direction: column; gap: 4px;
+  margin-top: 12px; padding: 10px 14px;
+  background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.25);
+  border-left: 4px solid #ef4444; border-radius: 8px;
+}
+.cancelMotivHeader {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: #ef4444;
+}
+.cancelMotivText {
+  font-size: 13px; font-weight: 500; color: var(--text); white-space: pre-wrap;
+}
+.cancelMotivMeta { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+.kvMeta { color: var(--text-2); font-size: 12px; }
+
+.kvSectionDivider {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--brand-hover); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em;
+  margin: 14px 0 8px;
+}
+.kvSectionDivider::before {
+  content: ''; width: 3px; height: 14px;
+  background: var(--brand-hover); border-radius: 2px; flex-shrink: 0;
+}
+.kvSectionDivider::after {
+  content: ''; flex: 1; height: 1px;
+  background: rgba(29, 78, 216, 0.2);
+}
+.kvSectionDivider:first-child { margin-top: 0; }
+
+.kvSectionDividerCancel {
+  display: flex; align-items: center; gap: 8px;
+  color: #ef4444; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em;
+  margin: 14px 0 8px;
+}
+.kvSectionDividerCancel::before {
+  content: ''; width: 3px; height: 14px;
+  background: #ef4444; border-radius: 2px; flex-shrink: 0;
+}
+.kvSectionDividerCancel::after {
+  content: ''; flex: 1; height: 1px;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.kvList { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.kvListCancel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 12px; background: color-mix(in srgb, #ef4444 5%, var(--surface-2)); border: 1px solid color-mix(in srgb, #ef4444 20%, var(--border)); border-radius: var(--radius); }
+.kvRow { display: flex; flex-direction: column; gap: 2px; }
+.kvRowFull { grid-column: 1 / -1; }
+.kvRowDates { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 6px 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.kvDateCell { display: flex; flex-direction: column; gap: 2px; }
+.kvDateArrow { color: var(--text-2); font-size: 13px; flex-shrink: 0; }
+/* Resumo (último passo): Tipo · Modo · Pagamento na mesma linha em telas grandes */
+.summaryKv {
+  /* Recuo igual ao do conteúdo dos cards, para as colunas ficarem alinhadas */
+  flex: 1; min-width: 0; padding: 0 16px 10px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px 16px;
+}
+@media (max-width: 600px) {
+  .summaryKv { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+}
+.kvLabel { font-size: 10px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.kvVal { font-size: 13px; color: var(--text); font-weight: 500; }
+.pagStatusAtivo { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--emerald) 15%, transparent); color: var(--emerald); width: fit-content; }
+
+/* ── Initials circles ──────────────────────────────────────────────────────── */
+.initialsCircle   { width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.initialsCircleSm { width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--violet) 15%, transparent); color: var(--violet); font-size: 9px;  font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* ── Gerenciar Pessoas — busca flutuante + lista estilo Cadastros ── */
+.gpSearchSticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -16px;                /* expande até as bordas do container (padding 16px) */
+  padding: 8px 16px;
+  background: var(--surface);
+}
+.gpSearchClear {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+  border: none; background: none; color: var(--text-2); cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.gpSearchClear:hover { background: var(--surface); color: var(--text); }
+
+/* ── Financial values ──────────────────────────────────────────────────────── */
+.finRow      { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); padding: 2px 0; }
+.finTotal    { color: var(--text); font-weight: 700; }
+.finPago     { color: var(--emerald); font-weight: 600; }
+.finPendente { color: #f59e0b; font-weight: 600; }
+
+/* ── Modal footers ─────────────────────────────────────────────────────────── */
+.footerSpread { display: flex; justify-content: space-between; width: 100%; gap: 8px; align-items: center; }
+.footerRight  { display: flex; justify-content: flex-end; gap: 8px; }
+.footerInfo   { font-size: 12px; color: var(--text-2); }
+
+/* ── Empty state ───────────────────────────────────────────────────────────── */
+.emptyState { padding: 32px 0; text-align: center; font-size: 13px; color: var(--text-2); }
+
+/* ── Day Modal ──────────────────────────────────────────────────────────────── */
+.dayRoomList { display: flex; flex-direction: column; }
+.dayRoomRow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; transition: background 0.1s; cursor: pointer; }
+/* Traço só quando existe um resumo logo abaixo, separando a lista dos totais.
+   No painel de grupo os pagamentos entram entre a lista e os totais, então o
+   traço acompanha quem estiver imediatamente acima do resumo. */
+.dayRoomList + .rcResumoList,
+.step3PagRow + .rcResumoList { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); padding-top: 6px; margin-top: 4px; }
+/* Separa a lista de apartamentos do bloco de pagamentos que vem abaixo */
+.dayRoomList + .rcSectionHead { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.dayRoomRow:hover { background: var(--surface-2); }
+/* PERNOITE_FINALIZADO: mesmo cinza do ATIVO, porém mais esmaecido (concluído) */
+.dayRoomDone { opacity: .6; }
+.dayRoomDone:hover { opacity: .82; }
+.dayRoomDone .dayRoomBadge { background: rgba(55, 65, 81, 0.12); color: #374151; }
+.dayRoomBadge { min-width: 32px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; flex-shrink: 0; font-family: var(--font-mono), monospace; }
+.dayRoomBadge_confirmada { color: var(--sit-reservado); }
+.dayRoomBadge_solicitada { color: var(--sit-solicitada); }
+.dayRoomBadge_hospedado { color: var(--sit-hospedado); }
+.dayRoomBadge_finalizado { color: var(--sit-finalizado); }
+.dayRoomBadge_cancelado { color: var(--sit-cancelado); }
+.dayRoomBadge_orcamento { color: var(--sit-orcamento); }
+.dayRoomInfo     { flex: 1; min-width: 0; }
+.dayRoomTitular  { font-size: 14px; font-weight: 600; color: var(--text); }
+.dayRoomDates    { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+.dayRoomHospedes { display: flex; align-items: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+
+/* ── Room Modal ──────────────────────────────────────────────────────────────── */
+.roomHistoryList { display: flex; flex-direction: column; }
+.roomHistoryRow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); transition: background 0.1s; }
+.roomHistoryRow:last-child { border-bottom: none; }
+.roomHistoryRow:hover { background: var(--surface-2); }
+.roomHistoryLeft    { flex: 1; min-width: 0; }
+.roomHistoryDates   { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.roomHistoryDate    { font-size: 13px; font-weight: 600; color: var(--text); }
+.roomHistoryArrow   { font-size: 11px; color: var(--text-2); }
+.roomHistoryNights  { font-size: 11px; color: var(--text-2); margin-left: 2px; }
+.roomHistoryTitle   { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 2px; }
+.roomHistoryMeta    { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+.roomHistoryHospedes { display: flex; align-items: center; gap: 4px; }
+.orcDownloadBtn {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 3px; border: 1px solid #ef4444;
+  background: color-mix(in srgb, #ef4444 12%, transparent); color: #ef4444; cursor: pointer; flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.orcDownloadBtn:hover { background: color-mix(in srgb, #ef4444 22%, transparent); color: #ef4444; border-color: #ef4444; }
+
+.orcHospedeList { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.orcHospedeRow  { display: flex; align-items: center; gap: 8px; }
+
+/* ── Orçamentos Modal — lista com expand ──────────────────────────────────── */
+.orcListRoot  { display: flex; flex-direction: column; }
+.orcListGroup { border-bottom: 1px solid var(--border); }
+.orcListGroup:last-child { border-bottom: none; }
+
+/* Orçamento cancelado — apagado */
+.orcListGroupCancelado {
+  opacity: 0.45;
+  filter: grayscale(1);
+  pointer-events: auto; /* mantém o expand funcionando */
+}
+.orcListGroupCancelado .orcListRow { cursor: default; }
+.orcListGroupCancelado .orcHospItem { cursor: default; }
+
+/* Orçamento vencido — check-out já passou, não pode ser aprovado */
+.orcListGroupExpired { box-shadow: inset 3px 0 0 0 #f59e0b; background: color-mix(in srgb, #f59e0b 4%, transparent); }
+.orcListGroupExpired .orcListName { color: var(--text-2); }
+
+/* Pills de status no cabeçalho */
+.orcListNameRow { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.orcStatusPill {
+  display: inline-flex; align-items: center;
+  padding: 1px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase;
+  flex-shrink: 0;
+}
+.orcStatusPillVencido   { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #b45309; }
+.orcStatusPillCancelado { background: color-mix(in srgb, #ef4444 16%, transparent); color: #b91c1c; }
+
+/* Row wrapper: expander + action buttons side by side */
+.orcListRowWrap {
+  display: flex; align-items: center;
+  border-bottom: none;
+}
+
+.orcListRow {
+  display: flex; align-items: center; gap: 12px;
+  flex: 1; min-width: 0; padding: 12px 16px;
+  background: none; border: none; cursor: pointer;
+  text-align: left; transition: background 0.13s;
+}
+.orcListRow:hover { background: var(--surface-2); }
+
+.orcListInfo  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.orcListName  { font-size: 13px; font-weight: 600; color: var(--text); }
+.orcListMeta  { font-size: 11px; color: var(--text-2); }
+
+/* FAB trigger per orçamento row */
+.orcMenuWrap {
+  position: relative; flex-shrink: 0; padding: 0 10px 0 0;
+}
+.orcMenuTrigger {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-2); cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.orcMenuTrigger:hover { background: var(--surface-2); color: var(--text); border-color: var(--violet); }
+.orcMenuTriggerActive { color: var(--violet) !important; border-color: var(--violet) !important; background: color-mix(in srgb, var(--violet) 8%, var(--surface)) !important; }
+
+/* Dropdown — expands upward */
+.orcMenuDrop {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% + 6px);
+  min-width: 172px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.08);
+  padding: 4px;
+  z-index: 300;
+  display: flex; flex-direction: column;
+  animation: orcMenuIn 0.12s ease;
+}
+@keyframes orcMenuIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)  scale(1); }
+}
+
+.orcMenuItem {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  border: none; background: none; border-radius: 7px;
+  font-size: 12px; font-weight: 500; color: var(--text);
+  cursor: pointer; text-align: left; width: 100%;
+  font-family: inherit;
+  transition: background 0.1s, color 0.1s;
+}
+.orcMenuItem:hover { background: var(--surface-2); }
+.orcMenuItem:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.orcMenuItemApprove { color: #10b981; }
+.orcMenuItemApprove:hover { background: color-mix(in srgb, #10b981 8%, transparent); }
+
+.orcMenuItemDanger { color: #ef4444; }
+.orcMenuItemDanger:hover { background: color-mix(in srgb, #ef4444 8%, transparent); }
+
+.orcMenuDivider { height: 1px; background: var(--border); margin: 3px 0; }
+
+/* Legacy action btn classes — kept for safety */
+.orcListActions { display: flex; align-items: center; gap: 4px; padding: 0 10px 0 0; flex-shrink: 0; }
+.orcActionBtn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; flex-shrink: 0; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+.orcActionBtn:hover { background: var(--surface-2); color: var(--violet); border-color: var(--violet); }
+.orcActionBtnDanger:hover { background: color-mix(in srgb, #ef4444 10%, var(--surface)); color: #ef4444; border-color: #ef4444; }
+
+/* Hospedagens expandidas */
+.orcHospList { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 12px; background: var(--surface-2); }
+
+.orcHospItem {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  cursor: pointer; transition: border-color 0.13s;
+}
+.orcHospItem:hover { border-color: var(--violet); }
+.orcHospItemCancelado { opacity: 0.65; }
+
+/* Dark period band header */
+.orcHospBand {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px;
+  background: #1e293b;
+  flex-shrink: 0;
+}
+.orcHospBandPeriod {
+  font-size: 13px; font-weight: 700;
+  color: rgba(255,255,255,0.92);
+  letter-spacing: 0.01em;
+}
+.orcHospBandDiarias {
+  font-size: 11px; font-weight: 500;
+  color: rgba(255,255,255,0.55);
+  white-space: nowrap;
+}
+
+/* Room label below the band */
+.orcHospRoomLabel {
+  padding: 7px 12px 0;
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text-2);
+}
+
+/* Pessoas — vertical list, no chips */
+.orcHospPessoasList {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 6px 12px 0;
+}
+.orcHospPessoaRow {
+  display: flex; align-items: baseline; gap: 6px;
+}
+.orcHospPessoaNome {
+  font-size: 13px; font-weight: 500; color: var(--text);
+}
+.orcHospPessoaAge { font-size: 11px; color: var(--text-2); }
+
+.orcHospFooter { display: flex; align-items: center; padding: 8px 12px 10px; }
+.orcHospValor  { font-size: 13px; font-weight: 700; color: var(--text); }
+.orcHospObs    { font-size: 11px; color: var(--text-2); font-style: italic; padding: 0 12px 8px; }
+.orcHospCancelReason {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: #f87171;
+  background: rgba(239,68,68,0.08);
+  padding: 4px 12px 8px;
+}
+
+/* Legacy — kept for compatibility if referenced elsewhere */
+.orcHospDates {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; color: var(--text);
+}
+.orcHospDiarias {
+  margin-left: 4px; font-size: 11px; font-weight: 400;
+  color: var(--text-2); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px;
+}
+.orcHospPessoas { display: flex; flex-wrap: wrap; gap: 5px; }
+.orcHospPessoaChip {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 9px;
+}
+
+/* Orcamento detail room card (matches PDF aesthetic) */
+.orcRoomCard {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.orcRoomCard:last-child { margin-bottom: 0; }
+.orcRoomCardLabel {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.orcRoomCardBody { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* ── Create Modal — step bar ───────────────────────────────────────────────── */
+.stepBar { display: flex; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); flex-shrink: 0; }
+/* Só a aba ativa mostra o texto; as demais ficam só com o número. */
+.stepItem { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 12px; font-size: 12px; font-weight: 500; color: var(--text-2); border-right: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+.stepItem:last-child { border-right: none; }
+.stepActive { flex: 1; justify-content: flex-start; background: color-mix(in srgb, var(--violet) 10%, transparent); color: var(--violet); font-weight: 700; }
+.stepDone   { color: var(--emerald); }
+.stepDot { width: 20px; height: 20px; border-radius: 50%; background: var(--border); color: var(--text-2); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s, color 0.15s; }
+.stepActive .stepDot { background: var(--violet); color: #fff; }
+.stepDone   .stepDot { background: var(--emerald); color: #fff; }
+.stepLabel  { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stepActive .stepLabel { display: block; }
+
+/* ── Summary bar ───────────────────────────────────────────────────────────── */
+.summaryBar {
+  display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+  background: color-mix(in srgb, var(--violet) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--violet) 20%, transparent);
+  border-radius: var(--radius); font-size: 12px; color: var(--text-2); margin-bottom: 14px; flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.summaryTotal   { font-weight: 700; color: var(--text); margin-left: auto; }
+.orcamentoBadge { background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+
+/* ── Form helpers ──────────────────────────────────────────────────────────── */
+.formStack { display: flex; flex-direction: column; gap: 14px; }
+
+/* Standard text input — same as Financial page */
+.formInput {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+/* Campo travado (ex.: grupo já definido pelo painel de grupos) */
+.formInput:disabled { opacity: .6; cursor: not-allowed; background: var(--surface-2); }
+.formInput:focus { border-color: var(--violet); }
+
+/* Standard select */
+.formSelect {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+.formSelect:focus { border-color: var(--violet); }
+
+/* Observations textarea */
+.obsTextarea {
+  width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit;
+  outline: none; resize: vertical; box-sizing: border-box; transition: border-color 0.15s;
+}
+.obsTextarea:focus { border-color: var(--violet); }
+
+/* ── Tipo pills ────────────────────────────────────────────────────────────── */
+.tipoRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.tipoBtn { padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.13s; }
+.tipoBtn:hover  { border-color: var(--violet); }
+.tipoBtnActive  { background: var(--violet); border-color: var(--violet); color: #fff; }
+.tipoBtnActive:hover { color: #fff; }
+
+/* Orçamento toggle */
+.orcamentoToggle {
+  display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2);
+  cursor: pointer; user-select: none;
+}
+.orcamentoToggle input { cursor: pointer; accent-color: var(--violet); }
+
+/* Sem Cadastro Hospedes Picker */
+.semCadastroAddRow { display: flex; align-items: center; gap: 8px; }
+.addOrcGuestBtn {
+  flex-shrink: 0; height: 36px; padding: 0 12px; border-radius: 3px;
+  border: 1px solid var(--violet); background: var(--surface); color: var(--violet);
+  display: flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+  font-size: 12px; font-weight: 600;
+  transition: background 0.13s, border-color 0.13s;
+}
+.addOrcGuestBtn:hover:not(:disabled) { background: color-mix(in srgb, var(--violet) 8%, transparent); border-color: var(--violet); }
+.addOrcGuestBtn:disabled { opacity: 0.4; cursor: not-allowed; }
