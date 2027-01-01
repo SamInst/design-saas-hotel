@@ -28,8 +28,6 @@
 .quadro .qBusca input:focus { border-color: var(--q-acao); box-shadow: 0 0 0 3px var(--q-acao-suave); }
 .quadro .qBusca .qLimpar { position: absolute; top: 4px; right: 4px; width: 32px; min-height: 32px; }
 .quadro .qResultados { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; width: max(100%, 320px); max-width: calc(100vw - 16px); max-height: 60vh; overflow-y: auto; padding: 8px; border: 1px solid var(--q-linha); border-radius: 14px; background: var(--q-folha); box-shadow: var(--q-sombra); }
-.quadro .qResultados .searchDropItem { width: 100%; border: 0; border-radius: 10px; background: none; color: var(--q-tinta); font: inherit; text-align: left; cursor: pointer; }
-.quadro .qResultados .searchDropItem:hover { background: var(--q-acao-suave); }
 .quadro .qVazio { margin: 0; padding: 12px; color: var(--q-tinta-2); }
 .quadro .qSeg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--q-linha); }
 .quadro .qSeg .qBtn { min-height: 34px; padding: 0 16px; border-color: transparent; border-radius: 999px; background: transparent; box-shadow: none; }
@@ -50,14 +48,11 @@
 
 .quadro .qChips { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
 .quadro .qChips .qBtn:not(.qBtnTexto) { min-height: 32px; border-radius: 999px; background: var(--q-acao-suave); color: var(--q-acao); box-shadow: none; }
-.quadro .qResumo { display: grid; flex-shrink: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
-.quadro .qStat { display: flex; flex-direction: column; align-items: flex-start; min-height: 56px; padding: 6px 12px; border: 0; border-left: 1px solid var(--q-linha); border-radius: 0; background: none; color: var(--q-tinta-2); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
-.quadro .qStat b { color: var(--q-tinta); font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.03em; }
 .quadro .qAlerta { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding: 12px 16px; border: 0; border-left: 3px solid var(--q-perigo); border-radius: 10px; background: var(--q-folha); color: var(--q-perigo); font-weight: 500; }
 
-:global(#root) .page.quadro .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+:global(#root) .page.quadro .split { grid-template-columns: minmax(0, 1fr); }
 
-:global(#root) .page.quadro .card { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; min-height: 0; }
+:global(#root) .page.quadro .card { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 .quadro .qGradeWrap { --hdr-h: 72px; position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid transparent; border-radius: 16px; background: var(--q-folha); box-shadow: 0 1px 3px rgb(22 27 51 / 0.07); }
 :global([data-theme='dark']) .quadro .qGradeWrap { border-color: var(--q-linha); }
 .quadro .qGrade { flex: 1; min-height: 0; overflow: auto; scroll-padding: var(--hdr-h) 0 0 var(--left-w); }
@@ -68,11 +63,11 @@
   display: flex; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center;
   height: var(--hdr-h); padding: 0 4px; border: 0; background: var(--q-folha); color: var(--q-tinta); font: inherit; line-height: 16px; cursor: pointer; overflow: hidden; white-space: nowrap;
 }
-.quadro .qDia > span:first-child { color: var(--q-tinta-2); font-size: 12px; font-weight: 600; }
+.quadro .qDia > span:first-child { color: var(--q-tinta-2); font-weight: 600; }
 .quadro .qDiaData { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 4px; }
-.quadro .qDiaData b { font-size: 26px; line-height: 30px; font-weight: 500; letter-spacing: -0.03em; }
-.quadro .qDiaData i { color: var(--q-tinta-2); font-size: 12px; font-style: normal; font-weight: 500; }
-.quadro .qDia small { color: var(--q-tinta-2); font-size: 12px; line-height: 16px; font-weight: 500; }
+.quadro .qDiaData b { font-weight: 500; letter-spacing: -0.03em; }
+.quadro .qDiaData i { color: var(--q-tinta-2); font-style: normal; font-weight: 500; }
+.quadro .qDia small { color: var(--q-tinta-2); line-height: 16px; font-weight: 500; }
 .quadro .qDia[data-lotado] small { color: var(--q-alerta); font-weight: 600; }
 .quadro .qDia:hover:not(:disabled) { background: var(--q-acao-suave); }
 .quadro .qDia.qFds { background: var(--q-fds); }
@@ -82,19 +77,18 @@
 .quadro:has(.qDia.qMarcado) .qDia.qHoje:not(.qMarcado)::before { background: transparent; box-shadow: inset 0 0 0 2px var(--q-acao); }
 .quadro:has(.qDia.qMarcado) .qDia.qHoje:not(.qMarcado) :is(span, b, i, small) { color: var(--q-tinta); }
 .quadro .qDia:disabled { cursor: not-allowed; }
-.quadro .qCat { display: flex; height: 36px; padding: 0; border: 0; border-bottom: 1px solid var(--q-linha); background: var(--q-fds); color: var(--q-tinta); font: inherit; font-size: 13px; line-height: 18px; font-weight: 650; text-align: left; cursor: pointer; }
+.quadro .qCat { display: flex; padding: 0; border: 0; border-bottom: 1px solid var(--q-linha); font: inherit; line-height: 18px; text-align: left; cursor: pointer; }
 .quadro .qCat:disabled { cursor: not-allowed; }
 .quadro .qCat > span { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap; }
 .quadro .qCat small { color: var(--q-tinta-2); font-size: 12px; font-weight: 500; }
-.quadro .qCat svg { transition: transform 0.12s; }
 .quadro .qCat[aria-expanded='false'] svg { transform: rotate(-90deg); }
 .quadro .qLinha { display: flex; border-bottom: 1px solid var(--q-linha); }
 .quadro .qQuarto { position: sticky; left: 0; z-index: 20; display: flex; min-width: 0; flex-shrink: 0; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 14px; border: 0; border-right: 2px solid var(--q-divisor); background: var(--q-folha-2); box-shadow: 6px 0 12px -10px rgb(22 27 51 / 0.35); color: var(--q-tinta); font: inherit; text-align: left; cursor: pointer; }
-.quadro .qQuarto b { font-size: 15px; line-height: 18px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
-.quadro .qQuarto small { max-width: 100%; overflow: hidden; color: var(--q-tinta-2); font-size: 12px; line-height: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.quadro .qQuarto b { line-height: 18px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; }
+.quadro .qQuarto small { max-width: 100%; overflow: hidden; color: var(--q-tinta-2); line-height: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .quadro .qQuarto:hover:not(:disabled) { background: var(--q-acao-suave); }
 .quadro .qCelulas { position: relative; display: flex; flex: 1; user-select: none; }
-.quadro .qCel { position: relative; flex-shrink: 0; border-right: 1px solid color-mix(in srgb, var(--q-linha) 70%, transparent); cursor: pointer; scroll-margin: var(--hdr-h) 0 0 72px; touch-action: manipulation; }
+.quadro .qCel { position: relative; flex-shrink: 0; border-right: 1px solid color-mix(in srgb, var(--q-linha) 70%, transparent); cursor: pointer; touch-action: manipulation; }
 .quadro .qCel.qFds { background-color: var(--q-fds); }
 .quadro .qCel.qHoje { background-color: color-mix(in srgb, var(--q-acao) 5%, var(--q-folha)); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--q-acao) 35%, transparent), inset -1px 0 0 color-mix(in srgb, var(--q-acao) 35%, transparent); }
 :global([data-theme='dark']) .quadro .qCel.qHoje { background-color: color-mix(in srgb, var(--q-acao) 9%, var(--q-folha)); }
@@ -131,15 +125,14 @@
 .quadro .qBar.qMarcada { outline: 2px solid var(--q-acao); outline-offset: 2px; }
 .quadro .qBar.qFantasma { z-index: 20; cursor: grabbing; }
 .quadro .qBar.qFantasma::before { border: 2px solid var(--q-acao); box-shadow: var(--q-sombra); }
-.quadro .qBar.bar[data-realce='nao'], .quadro .qBar[data-realce='nao'] { opacity: 0.3; }
+.quadro .qBar[data-realce='nao'] { opacity: 0.3; }
 .quadro .qBar[data-realce='sim']::before { box-shadow: inset 0 0 0 2px var(--f-tx); }
 .quadro .qTexto { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; padding: 0 10px; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 16px; }
 .quadro .qTexto svg { flex-shrink: 0; }
 .quadro .qNome { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .quadro .qExtra { display: inline-flex; flex: 1 1 0; align-items: center; gap: 4px; min-width: 0; overflow: hidden; font-size: 12px; font-weight: 500; }
-.quadro .qTipo { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
 .quadro .qFaixa { position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; border-radius: 2px; pointer-events: none; }
-@container (max-width: 119px) { .quadro .qExtra, .quadro .qTipo { display: none; } }
+@container (max-width: 119px) { .quadro .qExtra { display: none; } }
 @container (max-width: 55px) {
   .quadro .qTexto { justify-content: center; padding: 0; }
   .quadro .qTexto.qTemIcone .qNome { display: none; }
@@ -164,11 +157,9 @@
 .quadro .skGradeCat { height: 36px; background: var(--q-fds); }
 :global(#root) .page.quadro :is(.skGrade .sk) { border-radius: 999px; background: linear-gradient(90deg, var(--q-linha), var(--q-folha-2), var(--q-linha)) 0 0 / 200% 100%; }
 :global(#root) .page.quadro .skGrade .skBarra { height: 36px; top: 10px; transform: skewX(20deg); border-radius: 7px; }
-
-.quadro .selHintWrap { padding: 0 0 8px; }
 :global(#root) .page.quadro .selHint.selHintMulti { border: 1px solid var(--q-borda); border-radius: 10px; background: var(--q-folha); outline: 0; box-shadow: none; }
 
-:global(#root) .page.quadro .card .mesWrap { padding: 0; border: 1px solid var(--q-linha); border-radius: 16px; outline: 0; background: var(--q-folha); box-shadow: 0 1px 3px rgb(22 27 51 / 0.07); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:global(#root) .page.quadro .card .mesWrap { padding: 0; outline: 0; background: var(--q-folha); box-shadow: 0 1px 3px rgb(22 27 51 / 0.07); backdrop-filter: none; -webkit-backdrop-filter: none; }
 :global(#root) .page.quadro .mesSemana { gap: 1px; padding: 10px 0; border-bottom: 1px solid var(--q-divisor); }
 :global(#root) .page.quadro .mesSemana span { color: var(--q-tinta-2); padding-left: 10px; }
 :global(#root) .page.quadro .mesGrade { gap: 1px; background: var(--q-linha); }
@@ -205,7 +196,6 @@
   .quadro .qTopo { gap: 4px; }
   .quadro .qPeriodo { font-size: 19px; line-height: 26px; padding: 0 4px; }
   .quadro .qDiaData b { font-size: 21px; line-height: 24px; }
-  .quadro .qStat b { font-size: 22px; line-height: 26px; }
   .quadro .qGradeWrap { border-radius: 12px; }
   .quadro .qBusca { flex-basis: 100%; max-width: none; }
   .quadro .qQuarto { padding: 0 8px; }
@@ -219,7 +209,6 @@
   .quadro .qCat { height: 44px; }
 }
 @media (max-height: 499px) {
-  .quadro .qResumo { display: none; }
   .quadro .qGradeWrap { --hdr-h: 44px; }
   .quadro .qDia { flex-direction: row; gap: 6px; }
   .quadro .qDiaData b { font-size: 16px; line-height: 20px; }
@@ -227,7 +216,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .quadro .qNovaFaixa { animation: none; }
-  .quadro :is(.qBtn, .qStat, .qPeriodo, .qQuarto, .qCat, .qCat svg, .qDia, .qBaixo button) { transition: none; }
+  .quadro :is(.qBtn, .qPeriodo, .qQuarto, .qCat, .qCat svg, .qDia, .qBaixo button) { transition: none; }
 }
 
 .quadro .qContents { display: contents; }
@@ -238,8 +227,8 @@
 .quadro .qCat:hover:not(:disabled) { background: var(--q-acao-suave); }
 .quadro .qBaixo button:not([aria-current='page']):hover { background: var(--q-folha-2); color: var(--q-tinta); }
 .quadro .qBtn.qBtnPrim:hover:not(:disabled), .quadro .qSeg .qBtn[aria-pressed='true']:hover, .quadro .qBtnLigado:hover:not(:disabled) { filter: brightness(1.1); }
-.quadro :is(.qStat, .qPeriodo, .qQuarto, .qCat, .qDia, .qBaixo button) { transition: background-color 0.12s, color 0.12s; }
-.quadro :is(.qBtn, .qStat, .qPeriodo, .qQuarto, .qCat, .qDia, .qBaixo button):active:not(:disabled) { filter: brightness(0.94); }
+.quadro :is(.qPeriodo, .qQuarto, .qCat, .qDia, .qBaixo button) { transition: background-color 0.12s, color 0.12s; }
+.quadro :is(.qBtn, .qPeriodo, .qQuarto, .qCat, .qDia, .qBaixo button):active:not(:disabled) { filter: brightness(0.94); }
 .quadro :is(.qResultados, .qFiltroPainel, .qDesfazer), :global(body[data-quadro]) .qPrevia { animation: qSurge 0.14s ease-out; }
 @keyframes qSurge { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

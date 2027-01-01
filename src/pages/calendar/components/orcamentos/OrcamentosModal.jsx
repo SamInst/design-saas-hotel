@@ -18,7 +18,7 @@ import { CreateModal } from '../../shared/CreateModal/CreateModal';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Orçamentos Modal ─────────────────────────────────────────────────────────
-export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reservas = [], roomDescMap = {}, onSave, onSelectReserva, onNotify, onAlterado, naAba = false, onCount, buscaExterna }) {
+export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [], reservas = [], roomDescMap = {}, onSave, onSelectReserva, onNotify, onAlterado, naAba = false, buscaExterna }) {
   const [search,      setSearch]      = useState('');
   const [orcamentos,  setOrcamentos]  = useState([]);
   const [loading,     setLoading]     = useState(true);
@@ -31,7 +31,6 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
   const [showCreate,    setShowCreate]    = useState(false); // abre CreateModal como Novo Orçamento
   const [cancelOrc,     setCancelOrc]     = useState(null);  // orçamento a cancelar
   const [cancelAnchor,  setCancelAnchor]  = useState(null);  // com âncora: confirma no balão
-  const [cancelMotivo,  setCancelMotivo]  = useState('');
   const [cancelSaving,  setCancelSaving]  = useState(false);
   const [openMenuId,    setOpenMenuId]    = useState(null);  // id do orçamento com menu aberto
   const [orcAberto,     setOrcAberto]     = useState(null);
@@ -78,14 +77,6 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
 
   // Busca inicial
   useEffect(() => { fetchOrcamentos(); }, []); // eslint-disable-line
-  useEffect(() => { if (!loading && !search.trim()) {
-    const hoje = formatDate(new Date());
-    onCount?.(orcamentos.filter((o) => {
-      const hs = o.hospedagens ?? [];
-      const canc = o.status != null ? (o.status + '').toUpperCase() === 'ORCAMENTO_CANCELADO' : hs.length > 0 && hs.every((h) => mapStatus(h) === 'cancelado');
-      return !canc && !hs.some((h) => { const co = parseBrDate(h.data_hora_checkout); return co && co < hoje; });
-    }).length);
-  } }, [orcamentos, loading]); // eslint-disable-line
 
   const handleSearch = (val) => {
     setSearch(val);
@@ -210,9 +201,8 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
     e.stopPropagation();
     setCancelOrc(orc);
     setCancelAnchor(anchor);
-    setCancelMotivo('');
   };
-  const fecharCancelOrc = () => { setCancelOrc(null); setCancelAnchor(null); setCancelMotivo(''); };
+  const fecharCancelOrc = () => { setCancelOrc(null); setCancelAnchor(null); };
 
   // Excluir: apaga o orçamento de vez (só cotação), depois da confirmação no balão.
   const handleConfirmCancel = async () => {
@@ -517,8 +507,6 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
         : hospedagens.length > 0 && hospedagens.every((h) => mapStatus(h) === 'cancelado'));
       const todayISO  = formatDate(new Date());
       const isExpired = !isCancelado && hospedagens.some((h) => { const co = parseBrDate(h.data_hora_checkout); return co && co < todayISO; });
-      const inicios   = hospedagens.map((h) => parseBrDate(h.data_hora_checkin)).filter(Boolean).sort();
-      const fins      = hospedagens.map((h) => parseBrDate(h.data_hora_checkout)).filter(Boolean).sort();
       const nPessoas  = hospedagens.reduce((s, h) => s + (h.pessoas_orcamento ?? []).length, 0);
       const ev = { stopPropagation() {} };
       return (
@@ -536,8 +524,7 @@ export function OrcamentosModal({ onClose, categorias = [], tiposPagamento = [],
                 (acc[k] ??= { inicio: ci, fim: co, itens: [] }).itens.push(h);
                 return acc;
               }, {})).sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : a.fim < b.fim ? -1 : 1));
-              const multi = blocos.length > 1;
-              const ini = blocos[0]?.inicio; const fim = blocos[0]?.fim;
+               
               const ativos = hospedagens.filter((h) => mapStatus(h) !== 'cancelado');
               const qid = (h) => h.quarto_id ?? h.quarto?.id ?? null;
               const par = (a, b) => (

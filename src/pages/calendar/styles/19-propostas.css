@@ -4,10 +4,6 @@
 .quadro .qSwatch { width: 16px; height: 10px; border: var(--f-larg) var(--f-estilo) var(--f-borda); border-radius: 3px; background: var(--f); }
 .quadro kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 16px; text-align: center; opacity: 0.8; }
 
-.quadro .qStat:hover:not(:disabled), .quadro .qStat[aria-expanded='true'] { border-radius: 10px; background: var(--q-acao-suave); }
-.quadro .qStat[data-tipo='devem'] b { color: var(--q-alerta); }
-.quadro .qStat:disabled { cursor: default; }
-
 :global(body[data-quadro]) .qPrevia { position: fixed; z-index: 99000; display: flex; width: 260px; max-width: calc(100vw - 16px); flex-direction: column; gap: 2px; padding: 12px 16px; transform: translateX(-50%); border: 1px solid var(--q-linha); border-radius: 14px; background: var(--q-folha); box-shadow: var(--q-sombra); color: var(--q-tinta); font-size: 13px; line-height: 18px; }
 :global(body[data-quadro]) .qPrevia b { font-size: 15px; font-weight: 650; }
 :global(body[data-quadro]) .qPrevia strong { font-size: 18px; line-height: 24px; font-weight: 600; }
@@ -24,19 +20,12 @@
 .bkResumoTopo > strong { flex: 1 1 100%; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .bkResumoTopo > strong[data-saldo='devendo'] { color: var(--q-alerta, #b45309); }
 .bkResumoTopo > strong[data-saldo='quitado'] { color: var(--q-ok, #0f7b5f); }
-.bkDatas { display: flex; flex: 1 1 100%; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
-.bkDatas > span { display: flex; flex-direction: column; }
-.bkDatas small { font-size: 12px; opacity: 0.75; }
-.bkDatas b { font-size: 18px; line-height: 24px; font-weight: 600; }
-.bkDatas i { display: flex; flex: 1; align-items: center; gap: 8px; font-size: 12px; font-style: normal; white-space: nowrap; }
-.bkDatas i::before, .bkDatas i::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: 0.2; }
 
 @media (max-width: 1023px) {
   .quadro .qDesfazer { bottom: calc(136px + env(safe-area-inset-bottom)); }
-  .quadro .qLegenda .qAtalhos { display: none; }
 }
 @media (pointer: coarse) {
-  .quadro kbd, .quadro .qLegenda .qAtalhos { display: none; }
+  .quadro kbd { display: none; }
 }
 @media (max-height: 499px) {
   .quadro .qDia small, .quadro .qLegenda { display: none; }
@@ -46,9 +35,9 @@
 @media (pointer: coarse) {
   :global(#root) .page.quadro .bkFolha .bkTopo button.bkRedondoP,
   :global(#root) .page.quadro .bkFolha .bkRedondo { width: 44px; height: 44px; flex-shrink: 0; }
-  :global(#root) .page.quadro .bkFolha :is(.opcoesTxt.opcoesTxt, .rvAcoesItem, .bkSalvar, .bkAcao .bkBtn) { min-height: 44px; }
-  :global(#root) .page.quadro :is(.qDialogo, .qCamada, .slotDireita, .slotLista, .qPainel) :is(input:not([type='checkbox'], [type='radio']), select, textarea),
-  :global(body[data-quadro]) .balao :is(input, textarea) { font-size: 16px !important; }
+  :global(#root) .page.quadro .bkFolha :is(.opcoesTxt.opcoesTxt, .rvAcoesItem, .bkSalvar) { min-height: 44px; }
+  :global(#root) .page.quadro :is(.qDialogo, .qCamada, .slotDireita, .slotLista) :is(input:not([type='checkbox'], [type='radio']), select, textarea),
+:global(body[data-quadro]) .balao :is(input, textarea) { font-size: 16px !important; }
   :global(#root) .page.quadro .bkFolha :is(.bkBtn, .bkRedondo, .bkRedondoP, .opcoesTxt, .rvAcoesItem, .bkAbas button, .bkSalvar):active:not(:disabled),
   .quadro .qBar:active,
   :global(body[data-quadro]) .balao :is(.balaoBtn, .qMenu button):active:not(:disabled) { filter: brightness(0.92); }

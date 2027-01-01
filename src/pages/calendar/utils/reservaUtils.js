@@ -2,7 +2,7 @@ import styles from '../BookingCalendar.module.css';
 import { tr } from '../../../i18n';
 import { parseBrDate, formatDate, idadeEm, isoDeBR } from './dateUtils';
 import { fmtBRL, ocupacaoTexto, descricaoHospedes, rotuloTipo } from './formatters';
-import { TIPOS_HOSPEDAGEM, TIPO_POR_PESSOAS, COR_TIPO } from '../constants/calendarConstants';
+import { TIPOS_HOSPEDAGEM, TIPO_POR_PESSOAS } from '../constants/calendarConstants';
 
 // ─── Status mapping (backend enums → frontend keys) ───────────────────────────
 export const mapStatus = (r) => {
@@ -229,13 +229,6 @@ export const groupDiarias = (detalhes, valorDe) => {
   return grupos;
 };
 
-/** Sazonalidade com o valor de antes: "Natal · R$ 150,00 → R$ 190,00 (+R$ 40,00)". */
-export const sazTexto = (saz, valor, acr, qtd = 1) => {
-  if (!saz) return '';
-  if (acr == null || valor == null) return tr('Sazonalidade aplicada: {{saz}}', { saz });
-  return `${tr('Sazonalidade aplicada: {{saz}}', { saz })} (${acr > 0 ? '+' : '−'}${fmtBRL(Math.abs(acr * qtd))})`;
-};
-
 /** "2 Adulto(s)" → "2 Adultos"; "1 Adulto(s)" → "1 Adulto". */
 export const normalizaAdultos = (txt) =>
   txt.replace(/adulto\(s\)|adult\(s\)/gi, parseInt(txt, 10) === 1 ? tr('Adulto') : tr('Adultos'));
@@ -304,12 +297,6 @@ export const tiposDoQuarto = (categorias, q) =>
 
 export const sugerirTipo = (n) => (n > 0 ? TIPO_POR_PESSOAS[Math.min(n, 6)] : undefined);
 
-export const corTipo = (tipo, pessoas) => {
-  const chave = tipo || TIPO_POR_PESSOAS[Math.min(Math.max(pessoas || 1, 1), TIPO_POR_PESSOAS.length - 1)];
-  const cores = Object.values(COR_TIPO);
-  return COR_TIPO[chave] ?? cores[[...String(chave)].reduce((t, c) => t + c.charCodeAt(0), 0) % cores.length];
-};
-
 /** Tipos com preço base na categoria (linhas antigas sem tipo viram o tipo da capacidade). */
 export const tiposDaCategoria = (c) => [...new Set((c?.modelos_ocupacao ?? [])
   .filter((m) => !m.sazonalidade)
@@ -352,15 +339,3 @@ export const sazonalidadeDoDia = (lista, ds) => {
 // cortado por tabelas com rolagem. Fecha ao clicar fora ou com Esc.
 export const alvoDe = (x) => x?.currentTarget ?? (x instanceof Element ? x : null);
 
-export function resumoDoDia(lista, categorias) {
-  const ocupados = new Set(lista.map((r) => r.quarto));
-  const quartos  = categorias.flatMap((c) => c.quartos);
-  const livres   = quartos.filter((q) => !ocupados.has(q)).length;
-  const pessoas  = lista.reduce((s, r) => s + (r.hospedes?.length || (1 + (r.quantidadeAcompanhantes || 0))), 0);
-  return [
-    [`${ocupados.size}/${quartos.length}`, tr('Ocupados')],
-    [lista.length, lista.length === 1 ? tr('Reserva') : tr('Reservas')],
-    [pessoas, pessoas === 1 ? tr('Pessoa') : tr('Pessoas')],
-    [livres, livres === 1 ? tr('Livre') : tr('Livres')],
-  ];
-}

@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { totalComConsumo } from '../utils/saldo';
-import { gerarVoucherReserva } from '../shared/gerarVoucherReserva';
-import { reservaApi, quartoApi, quartoCategoriApi, enumApi, userStorage, orcamentoApi, hospedagemApi } from '../../../services/api';
+import { reservaApi, quartoApi, quartoCategoriApi, enumApi, orcamentoApi, hospedagemApi } from '../../../services/api';
 import { useCalendarSocket } from '../../../hooks/useCalendarSocket';
 import styles from '../BookingCalendar.module.css';
 import { tr, locale } from '../../../i18n';
@@ -19,9 +18,9 @@ export function useCalendarPage() {
   const gavetas = useGavetas();
   const desfazer = useDesfazerMovimento();
   const {
-    selectedReserva, setSelectedReserva, showCreateModal, setShowCreateModal, createInit, setCreateInit,
-    showSolicitacoes, setShowSolicitacoes, showGrupos, setShowGrupos, showOrcamentos, setGrupoInicial,
-    dayModal, setDayModal, setRoomModal, setStatusModalFilter, abrirCriacao, trocarAba, pedirAprovacao,
+    setSelectedReserva, 
+    setShowSolicitacoes, showGrupos, 
+    dayModal, abrirCriacao, trocarAba, pedirAprovacao,
   } = gavetas;
 
   const [reservas,       setReservas]       = useState([]);
@@ -60,11 +59,6 @@ export function useCalendarPage() {
   const [pagQuartoAlvo,        setPagQuartoAlvo]        = useState(null); // reserva escolhida (por quarto)
   const [winWide,              setWinWide]              = useState(typeof window !== 'undefined' ? window.innerWidth >= 1080 : true);
   const [slotDir, setSlotDir] = useState(null);
-  const [slotEsq, setSlotEsq] = useState(null);
-  const [orcCount, setOrcCount] = useState(null);
-  useEffect(() => {
-    orcamentoApi.buscar({}).then((d) => setOrcCount(Array.isArray(d) ? d.length : 0)).catch(() => {});
-  }, []);
   const gridScrollRef = useRef(null);
   const [gridW, setGridW] = useState(0);
   const gridRoRef = useRef(null);
@@ -101,7 +95,7 @@ export function useCalendarPage() {
   const [selHover,  setSelHover]  = useState(null);
   // Seleção múltipla: cada par de cliques (entrada → saída) vira um quarto/período da reserva em grupo.
   const [multiSel,  setMultiSel]  = useState(false);
-  const [veuHint, setVeuHint] = useState(null);
+  const [veuHint] = useState(null);
   const [veuGrade, setVeuGrade] = useState(null);
   const [selAncora, setSelAncora] = useState(null);
   const [multiAncora, setMultiAncora] = useState(null);
@@ -184,17 +178,6 @@ export function useCalendarPage() {
     }).catch(() => {}).finally(() => setCarregandoQuartos(false));
   }, []);
 
-  const flattenReservas = (data) => {
-    const groups = Array.isArray(data) ? data : [];
-    const seenIds = new Set();
-    const flat = [];
-    for (const group of groups) {
-      for (const r of (group.reservas ?? [])) {
-        if (!seenIds.has(r.id)) { seenIds.add(r.id); flat.push(r); }
-      }
-    }
-    return flat.map(normalizeReserva).filter((r) => r.dataInicio);
-  };
 
   const flatAndNorm = (arr) => {
     const items = Array.isArray(arr) ? arr : [];
@@ -228,7 +211,7 @@ export function useCalendarPage() {
         setErroCarga(false);
         if (showGrupos) setGruposRefreshKey((k) => k + 1);
       }
-    } catch (_) {
+    } catch {
       if (pedido === pedidoCarga.current) setErroCarga(true);
     } finally {
       if (pedido === pedidoCarga.current) setLoading(false);
@@ -243,7 +226,7 @@ export function useCalendarPage() {
         if (!seen.has(r.id)) { seen.add(r.id); deduped.push(normalizeReserva(r)); }
       }
       if (pedido === pedidoCarga.current) setSolicitacoes(deduped.filter((r) => r.dataInicio));
-    } catch (_) {
+    } catch {
       // ignore solicitacoes load failures here
     }
   };
@@ -258,14 +241,6 @@ export function useCalendarPage() {
 
   // ── Reload reservations when month/year changes ───────────────────────────
   useEffect(() => {
-    const mes = viewDate.getMonth() + 1;
-    const ano = viewDate.getFullYear();
-
-    // The 31-day window almost always spans into the next month, so fetch both
-    const nextMonthDate = new Date(ano, mes, 1);
-    const nextMes = nextMonthDate.getMonth() + 1;
-    const nextAno = nextMonthDate.getFullYear();
-
     // Main calendar: RESERVA_ATIVA por mês/ano
     loadReservas({ esqueleto: true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -353,16 +328,6 @@ export function useCalendarPage() {
   const searchNorm = normalizeStr(searchTerm.trim());
 
   // Calendar always shows all reservations regardless of search
-  const [showStatusFilter,   setShowStatusFilter]   = useState(false);
-  const statusFilterRef = useRef(null);
-  const [floatExpanded,      setFloatExpanded]      = useState(false);
-
-  useEffect(() => {
-    const h = (e) => { if (statusFilterRef.current && !statusFilterRef.current.contains(e.target)) setShowStatusFilter(false); };
-    document.addEventListener('mousedown', h);
-    return () => document.removeEventListener('mousedown', h);
-  }, []);
-
   const allReservas = [...reservas, ...solicitacoes];
 
   // Responsável do grupo (grupo_reserva.descricao) só vem em GET /hospedagem/grupos.
@@ -404,7 +369,6 @@ export function useCalendarPage() {
   };
 
   const solicitadasCount = solicitacoes.length;
-  const allRooms         = categorias.flatMap((c) => c.quartos);
 
   const { pagMultiploValorTotal, pagMultiploValorPago, pagMultiploLastPayer } = useMemo(() => {
     if (reservasSelecionadas.size === 0) return { pagMultiploValorTotal: 0, pagMultiploValorPago: 0, pagMultiploLastPayer: null };
@@ -559,54 +523,6 @@ export function useCalendarPage() {
     notify(orcamentoId ? tr('Orçamento cancelado.') : tr('Reserva cancelada.'));
   };
 
-  // Gera um voucher PDF completo com todas as reservas do grupo
-  const handleGroupVoucher = async (members) => {
-    const _u = userStorage.get();
-
-    // O responsável do grupo é grupo_reserva.descricao, que não vem junto das
-    // hospedagens — só em GET /hospedagem/grupos. Sem ele, o voucher cai no
-    // titular da primeira reserva.
-    const grupoId = members[0]?.grupoId ?? members[0]?.grupo_id ?? null;
-    let responsavel = '';
-    if (grupoId != null) {
-      try {
-        const grupos = await hospedagemApi.listarGrupos();
-        responsavel = (Array.isArray(grupos) ? grupos : [])
-          .find((g) => g.grupo_id === grupoId)?.descricao ?? '';
-      } catch { /* mantém o fallback */ }
-    }
-    const displayPeriodos = members.map((r) => ({
-      checkin: r.dataInicio,
-      checkout: r.dataFim,
-      rooms: [String(r.quarto)],
-      roomHospedes: { [String(r.quarto)]: r.hospedes ?? [] },
-    }));
-    const precosCalc = {};
-    const quartosObs = {};
-    members.forEach((r, i) => {
-      precosCalc[`${r.quarto}_${i}`] = { valor_total: r.valorTotal ?? 0, detalhes: [], sazonalidades_aplicadas: [] };
-      if (r.observacao) quartosObs[`${r.quarto}_${i}`] = r.observacao;
-    });
-    // Pagamentos do grupo deduplicados por UUID (um pagamento único pode estar em várias reservas)
-    const seen = new Map();
-    members.forEach((r) => (r.pagamentos ?? []).forEach((p) => {
-      if (!p.cancelado && !seen.has(p.id)) seen.set(p.id, p);
-    }));
-    gerarVoucherReserva({
-      tipo: 'grupo',
-      periodoMode: 'multiplos',
-      displayPeriodos,
-      precosCalc,
-      quartosObs,
-      roomDescMap,
-      userName: _u?.pessoa?.nome ?? _u?.nome ?? '',
-      solicitante: {
-        nome: responsavel || members[0]?.titularNome || '',
-        cpf:  members[0]?.hospedes?.[0]?.cpf ?? '',
-      },
-      pagamentos: Array.from(seen.values()),
-    });
-  };
 
   const handleMoverPernoite = async (id) => {
     try {
@@ -736,14 +652,14 @@ export function useCalendarPage() {
     setRemoteSearchResults, remoteSearchLoading, gruposRefreshKey, setGruposRefreshKey, grupoNomes,
     pagamentoModoAtivo, reservasSelecionadas, setReservasSelecionadas, showPagMultiploModal,
     setShowPagMultiploModal, pagMultiploSaving, showPagQuartoPicker, pagQuartoAlvo, setPagQuartoAlvo,
-    winWide, slotDir, setSlotDir, slotEsq, setSlotEsq, orcCount, setOrcCount, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
-    winMobile, escolhaGrupo, setEscolhaGrupo, diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, setVeuHint, veuGrade,
+    winWide, slotDir, setSlotDir, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
+    winMobile, escolhaGrupo, setEscolhaGrupo, diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, veuGrade,
     setVeuGrade, selAncora, setSelAncora, multiAncora, setMultiAncora, sairMulti, selecoes, setSelecoes,
     limparSel, alternarMulti, criarGrupoSelecao, fecharGavetaPorFora, dragState, ghostDrag, notif,
     lastHoverRef, searchRef, monthPickerRef, dragJustHappenedRef, dragEditValues, setDragEditValues,
     notify, loadReservas, days, daysStr, firstDayStr, lastDayStr, shiftMonth, goToToday, shiftDay,
-    monthLabel, showStatusFilter, setShowStatusFilter,
-    statusFilterRef, floatExpanded, setFloatExpanded, allReservas, filteredReservas, searchResults,
+    monthLabel, 
+    allReservas, filteredReservas, searchResults,
     remoteSearchByMonth, navigateToReserva, solicitadasCount, pagMultiploValorTotal,
     pagMultiploValorPago, pagMultiploLastPayer, handleApproveSolicitacao, handleRejectSolicitacao,
     handleCellClick, isCellSelected, handleBarMouseDown, handleResizeMouseDown, handleDragHover,

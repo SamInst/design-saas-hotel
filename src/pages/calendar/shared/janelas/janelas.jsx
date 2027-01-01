@@ -1,12 +1,9 @@
 import { useState, useRef, Fragment, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, X, CalendarDays } from 'lucide-react';
+import { ChevronLeft, ChevronDown, X } from 'lucide-react';
 import { Modal } from '../../../../components/ui/Modal';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
-import { diffDays, fmtDateBR, fmtDiaMes } from '../../utils/dateUtils';
-import { fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo } from '../../utils/formatters';
-import { STATUS_LABEL } from '../../constants/calendarConstants';
 import { BalaoTopo } from '../comum';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
@@ -136,31 +133,6 @@ export function CabecalhoGaveta({ titulo, chips = [], meta, onClose }) {
   );
 }
 
-export function FaixaPeriodo({ inicio, fim, celulas = [], opcoes = null }) {
-  return (
-    <div className={[styles.rcSection, styles.rvDestaque].join(' ')}>
-      <div className={[styles.rcPeriodRow, styles.rvPeriodRowFull].join(' ')}>
-        <div className={styles.ovDateCell}>
-          <div className={styles.ovDateLabel}>{tr('Check-in')}</div>
-          <div className={styles.ovDateValue}>{inicio ? fmtDateBR(inicio) : '—'}</div>
-        </div>
-        <div className={styles.ovDateArrow}><ChevronRight size={16} /></div>
-        <div className={[styles.ovDateCell, styles.ovDateCellRight].join(' ')}>
-          <div className={styles.ovDateLabel}>{tr('Check-out')}</div>
-          <div className={styles.ovDateValue}>{fim ? fmtDateBR(fim) : '—'}</div>
-        </div>
-        {celulas.map(([n, rot], i) => (
-          <div key={i} className={styles.ovNightsCell}>
-            <div className={styles.ovNightsNum}>{n}</div>
-            <div className={styles.ovNightsLabel}>{rot}</div>
-          </div>
-        ))}
-        {opcoes}
-      </div>
-    </div>
-  );
-}
-
 // Opções no rodapé da gaveta, no desenho do rodapé da view da reserva.
 export function RodapeOpcoes({ itens }) {
   const [aberto, setAberto] = useState(false);
@@ -191,82 +163,6 @@ export function RodapeOpcoes({ itens }) {
           data-menu="" aria-expanded={aberto}>
           {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
         </CalendarButton>
-      </div>
-    </div>
-  );
-}
-
-export function MenuOpcoes({ itens }) {
-  const [aberto, setAberto] = useState(false);
-  const lista = itens.filter(Boolean);
-  if (lista.length === 0) return null;
-  return (
-    <div className={styles.rvOpcoesCell}>
-      <div className={styles.rvAcoesWrap}>
-        {aberto && (
-          <>
-            <div className={styles.rvAcoesBackdrop} onClick={() => setAberto(false)} />
-            <div className={styles.rvAcoesMenu}>
-              <div className={styles.rvAcoesTit}>{tr('Opções')}</div>
-              {lista.map((a, i) => (
-                <Fragment key={i}>
-                  {a.divider && <div className={styles.rvAcoesDiv} />}
-                  <CalendarButton variant={a.primary ? 'primary' : a.danger ? 'destructive' : 'ghost'} type="button" disabled={a.disabled} title={a.title}
-                    className={[styles.rvAcoesItem, a.primary ? styles.rvAcoesItemPrimary : '', a.danger ? styles.rvAcoesItemDanger : ''].join(' ')}
-                    onClick={(e) => { setAberto(false); a.onClick(e); }}>
-                    {a.icon} {a.label}
-                  </CalendarButton>
-                </Fragment>
-              ))}
-            </div>
-          </>
-        )}
-        <CalendarButton variant="ghost" type="button" className={styles.opcoesTxt} onClick={() => setAberto((v) => !v)}>
-          {tr('Opções')} <ChevronDown size={15} className={aberto ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />
-        </CalendarButton>
-      </div>
-    </div>
-  );
-}
-
-export function LinhaReserva({ r, onClick, mostrarQuarto = true, corGrupo = null, numUniforme = false }) {
-  const dias     = diffDays(r.dataInicio, r.dataFim);
-  const nPessoas = r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0));
-  return (
-    <button type="button" className={[styles.lstRow, r.status === 'finalizado' ? styles.lstRowFeito : ''].join(' ')} onClick={onClick}>
-      {corGrupo && <i className={styles.lstGrpDot} style={{ background: corGrupo }} aria-hidden="true" />}
-      {mostrarQuarto && (numUniforme
-        ? <span className={[styles.lstNum, styles.lstNumUni].join(' ')}><b>{fmtRoom(r.quarto)}</b><small>{tr('quarto')}</small></span>
-        : <span className={styles.lstNum} style={corGrupo ? { color: corGrupo, borderColor: corGrupo } : undefined}>{fmtRoom(r.quarto)}</span>)}
-      <span className={styles.lstTxt}>
-        <b>{r.titularNome}</b>
-        {numUniforme
-          ? <small>{['hospedado', 'finalizado'].includes(r.status) ? rotuloHospedagemTipo(r.tipoHospedagem, nPessoas) : rotuloReservaTipo(r.tipoHospedagem, nPessoas)}</small>
-          : <small>{fmtDiaMes(r.dataInicio)} → {fmtDiaMes(r.dataFim)} · <span className={styles.lstDiarias} title={diariasTxt(dias)}><CalendarDays size={12} strokeWidth={2} aria-hidden="true" />{dias}</span> · {['hospedado', 'finalizado'].includes(r.status) ? rotuloHospedagemTipo(r.tipoHospedagem, nPessoas) : rotuloReservaTipo(r.tipoHospedagem, nPessoas)}</small>}
-      </span>
-      {r.status !== 'confirmada' && <span className={[styles.dtStatus, styles[`dtStatus_${r.status}`]].join(' ')}>{STATUS_LABEL[r.status] ?? r.status}</span>}
-      <ChevronRight size={15} className={styles.sideSeta} />
-    </button>
-  );
-}
-
-export function SecaoTabela({ titulo, colunas, vazio, children, temLinhas }) {
-  return (
-    <div className={styles.rcSection}>
-      <div className={styles.rcSectionHead}>
-        <span className={styles.rcSectionLabel}>{titulo}</span>
-      </div>
-      <div className={styles.dtScroll}>
-        <table className={styles.dtTable}>
-          <thead><tr>
-            {colunas.map(([c, dir], i) => <th key={i} className={dir === 'centro' ? styles.dtCentro : dir ? styles.dtDir : undefined}>{c}</th>)}
-          </tr></thead>
-          <tbody>
-            {temLinhas ? children : (
-              <tr><td colSpan={colunas.length} className={styles.dtVazio}>{vazio}</td></tr>
-            )}
-          </tbody>
-        </table>
       </div>
     </div>
   );
@@ -335,8 +231,6 @@ export function PainelReserva({ folha = false, inline, acao = false, pag = false
     slot,
   );
 }
-
-export const PainelAcaoReserva = (props) => <PainelReserva inline acao {...props} />;
 
 export const CabFolhaCtx = createContext(null);
 

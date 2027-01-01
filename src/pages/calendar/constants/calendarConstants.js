@@ -18,8 +18,6 @@ export const VISIBLE_DAYS = 31;
 
 export const DIAS_NA_TELA = 5;
 
-export const HALF         = DAY_CELL_W / 2;
-
 export const TIPOS_HOSPEDAGEM = [
   ['INDIVIDUAL', tr('Individual')], ['CASAL', tr('Casal')], ['DUPLO', tr('Duplo')], ['TRIPLO', tr('Triplo')],
   ['QUADRUPLO', tr('Quádruplo')], ['QUINTUPLO', tr('Quíntuplo')], ['SEXTUPLO', tr('Sêxtuplo')],
@@ -27,11 +25,7 @@ export const TIPOS_HOSPEDAGEM = [
 
 export const TIPO_HOSPEDAGEM_LABEL = Object.fromEntries(TIPOS_HOSPEDAGEM);
 
-export const PESSOAS_POR_TIPO = { INDIVIDUAL: 1, CASAL: 2, DUPLO: 2, TRIPLO: 3, QUADRUPLO: 4, QUINTUPLO: 5, SEXTUPLO: 6 };
-
 export const TIPO_POR_PESSOAS = [null, 'INDIVIDUAL', 'DUPLO', 'TRIPLO', 'QUADRUPLO', 'QUINTUPLO', 'SEXTUPLO'];
-
-export const COR_TIPO = { INDIVIDUAL: '#0e7490', CASAL: '#be185d', DUPLO: '#6d28d9', TRIPLO: '#b45309', QUADRUPLO: '#4d7c0f', QUINTUPLO: '#9f1239', SEXTUPLO: '#334155' };
 
 export const STATUS_LABEL = {
   hospedado: tr('Hospedado'), confirmada: tr('Reservado'),

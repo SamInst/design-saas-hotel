@@ -1,19 +1,4 @@
 /* Box esquerda: todo título em faixa escura */
-.sideGrupoTitEscuro {
-  display: block; padding: 10px 12px; margin-bottom: 8px; border-radius: var(--l-r-lg);
-  background: var(--l-hero); color: var(--l-hero-fg);
-}
-.diaTopo { padding: 8px 10px; border-radius: var(--l-r-lg); background: var(--l-hero); }
-.diaTopoTxt .sideGrupoTit { color: var(--l-hero-fg); }
-.diaTopoTxt small { color: var(--l-hero-mut); }
-.slotEsq .janelaHead {
-  margin-bottom: 12px; padding: 8px 10px; border-radius: var(--l-r-lg);
-  background: var(--l-hero); color: var(--l-hero-fg);
-}
-.slotEsq .janelaTit, .slotEsq .janelaTit svg { color: var(--l-hero-fg); }
-.slotEsq .janelaVoltar { width: 30px; height: 30px; background: var(--danger); color: #fff; }
-.slotEsq .janelaVoltar:hover { background: color-mix(in oklch, var(--danger) 85%, black); }
-.slotEsq .janelaHead .janelaChip { background: color-mix(in oklch, var(--l-hero-fg) 16%, transparent); color: var(--l-hero-fg); }
 
 .dayRoomRowAtivo { background: color-mix(in oklch, var(--l-accent, var(--surface-2)) 55%, transparent); }
 .searchDropName .orcStatusPill { margin-left: 6px; vertical-align: middle; }
@@ -29,8 +14,6 @@
 .rvGavetaComRodape { display: flex; flex-direction: column; }
 .rvGavetaComRodape .rvPainelCorpo { flex: 1; min-height: 0; overflow-y: auto; }
 .rvGavetaComRodape .rvPainelRodape { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--l-card); border-radius: 0 0 var(--l-r-xl) var(--l-r-xl); }
-.barEmpresa { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; opacity: 1; text-transform: uppercase; letter-spacing: .02em; }
-.barEmpresa svg { flex-shrink: 0; }
 
 /* Abas da view da reserva — mesmo desenho das abas da ficha de cadastro */
 .rvTabs {
@@ -54,31 +37,12 @@
 }
 .rvTab:focus-visible { outline: 2px solid var(--l-ring, var(--l-primary)); outline-offset: 2px; border-radius: 4px; }
 .rvTabs + .rcSection { border-bottom: none; }
-
-/* Aba Resumo: pares "rótulo: valor", com o resumo financeiro abaixo */
-.rvKvCol { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rvKvCol p { margin: 0; font-size: 13px; line-height: 20px; color: var(--l-muted-fg, var(--text-2)); overflow-wrap: anywhere; }
-.rvKvCol b { font-weight: 500; color: var(--l-fg, var(--text)); }
-.rvGaveta .rvResumoFin .finResumo { margin: 0 18px 14px; }
 /* Aba Hóspedes: lista simples, uma pessoa por linha */
-.rvHospLista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.rvHospItem { padding: 10px 2px; }
-.rvHospItem + .rvHospItem { border-top: 1px solid var(--border); }
-.rvHospLinha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rvHospInfo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rvHospNome { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 500; color: var(--l-fg, var(--text)); overflow-wrap: anywhere; }
-.rvHospMeta { font-size: 12px; color: var(--l-muted-fg, var(--text-2)); font-variant-numeric: tabular-nums; }
-.rvHospAcoes { margin-top: 6px; display: flex; justify-content: flex-end; }
 .balaoContatos { display: flex; flex-direction: column; gap: 2px; margin: -2px 0 10px; font-size: 12px; color: var(--l-muted-fg, var(--text-2)); overflow-wrap: anywhere; }
 .balaoContatos b { font-weight: 500; color: var(--l-fg, var(--text)); }
 /* Edição aberta dentro da aba da view */
 .rvEdicaoEmbutida { display: flex; flex-direction: column; min-width: 0; }
 .rvEdicaoDiarias { min-width: 0; }
-.rvHospTag {
-  padding: 0 5px; border: 1px solid currentColor; border-radius: 2px; background: none;
-  font-size: 10px; line-height: 15px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--violet);
-}
 /* Diárias dentro da aba: apartamento, check-in e check-out na mesma linha */
 .rvEdicaoEmbutida.rvEdicaoDiarias .gdLinha {
   grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end;
@@ -122,26 +86,9 @@
   & .rvTab            { font-size: 14px; }
   & .rcSectionLabel   { font-size: 14px; }
   & .rvSecBtn         { font-size: 12px; }
-  & .rvKvCol p        { font-size: 14px; }
-  & .rvHospNome       { font-size: 14px; }
-  & .rvHospMeta       { font-size: 12px; }
-  & .rvHospTag        { font-size: 10px; }
-  & .finTit           { font-size: 14px; }
-  & .finLinha         { font-size: 14px; }
-  & .finSub           { font-size: 11px; }
-  & .finTotal, & .finTotal b { font-size: 14px; }
-  & .finTotal b       { font-size: 18px; }
-  & .finProgLeg       { font-size: 11px; }
-  & .finQuitado       { font-size: 14px; }
-  & .finPendGrande > span { font-size: 12px; }
-  & .finPendGrande > b    { font-size: 24px; }
-  & .finPgTit         { font-size: 14px; }
-  & .finPgTit span, & .finPgSub { font-size: 12px; }
-  & .finPgValor b     { font-size: 14px; }
-  & .finPgValor small { font-size: 11px; }
   & .dtTable          { font-size: 14px; }
   & .dtCelTit         { font-size: 14px; }
-  & .dtCelSub, & .dtDataHora small { font-size: 12px; }
+  & .dtCelSub { font-size: 12px; }
   & .rvObsText        { font-size: 14px; }
   & .rvRodapeBtn      { font-size: 14px; height: 44px; }
   & .rvRodapeMenu .rvAcoesItem { font-size: 14px; }
@@ -175,7 +122,6 @@
   font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .pagArquivoLink:hover { background: var(--l-accent); }
-.pagMono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 400 !important; }
 
 /* Detalhes do lançamento — mesmo desenho da gaveta do Financeiro */
 .dlPainel { display: flex; flex-direction: column; flex: 1 1 auto; height: 100%; min-height: 0; }
@@ -210,152 +156,6 @@
 .dlHist > small { font-size: 11.5px; color: var(--l-muted-fg); }
 .dlVazio { margin: 6px 0 0; font-size: 12px; color: var(--l-muted-fg); }
 .dlSk { display: block; height: 12px; margin: 2px 0; border-radius: 3px; background: var(--l-secondary, rgba(0,0,0,0.06)); }
-
-/* Meio ticket: ícone + "Meia diária" e a hora de saída embaixo */
-.barHalf { gap: 5px; padding: 0 8px 0 6px; justify-content: flex-start; overflow: hidden; }
-.barHalf > svg { flex-shrink: 0; }
-.barHalfTxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; white-space: nowrap; }
-.barHalfTxt b { font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.barHalfTxt small { font-size: 10.5px; opacity: .9; overflow: hidden; text-overflow: ellipsis; }
-
-/* Caixa de pessoas/diárias no fluxo da faixa: o nome vem logo depois, sem vão fixo */
-.barInfo.barInfoInline { position: relative; top: auto; left: auto; transform: none; margin-left: 6px; align-self: center; }
-.barContent.barContentInfoInline { padding-left: 8px; }
-
-/* Reserva simples (individual, dupla, casal...): faixa clara com texto cinza escuro */
-.bar.barSimples {
-  --bar-bg: color-mix(in srgb, var(--sit-reservado) 16%, var(--surface));
-  --bar-fg: oklch(0.36 0.012 250);
-  --bar-soft: color-mix(in srgb, var(--sit-reservado) 30%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sit-reservado) 30%, transparent), 0 1px 2px rgba(15,23,42,0.06);
-}
-.barSimples .barInfo { background: color-mix(in srgb, var(--sit-reservado) 28%, var(--surface)); color: oklch(0.32 0.012 250); }
-.barSimples .barHalf { opacity: 1; background: color-mix(in srgb, var(--sit-reservado) 8%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sit-reservado) 28%, transparent); }
-:root[data-theme="dark"] .bar.barSimples {
-  --bar-bg: color-mix(in srgb, var(--sit-reservado) 34%, #17202b);
-  --bar-fg: oklch(0.92 0.01 250);
-  --bar-soft: color-mix(in srgb, var(--sit-reservado) 48%, #17202b);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sit-reservado) 55%, transparent);
-}
-:root[data-theme="dark"] .barSimples .barInfo,
-:root[data-theme="dark"] .barSimples .barHalf { background: color-mix(in srgb, var(--sit-reservado) 26%, #17202b); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sit-reservado) 45%, transparent); }
-
-/* Box esquerda: topo (Nova reserva, busca e filtro) no grafite do menu; o resto continua branco */
-.sidePanel > .sideTopo {
-  --st-bg: #2a2a2e; --st-campo: #34343a; --st-txt: #d9d9de; --st-mudo: #9a9aa3;
-  padding: 16px 16px 14px; background: var(--st-bg); border-bottom: none; color: var(--st-txt);
-}
-.sideTopo .searchInput { background: var(--st-campo); border-color: transparent; color: var(--st-txt); }
-.sideTopo .searchInput::placeholder { color: var(--st-mudo); }
-.sideTopo .searchInput:focus { border-color: var(--brand-claro); }
-.sideTopo .searchIcon, .sideTopo .clearSearch { color: var(--st-mudo); }
-.sideTopo .clearSearch:hover { color: #fff; }
-.sideTopo .sideFiltroBtn { background: var(--st-campo); color: var(--st-mudo); border-color: transparent; border-radius: var(--l-r-lg); }
-.sideTopo .sideFiltroBtn:hover { background: #3d3d44; color: #fff; }
-.sideTopo .sideFiltroBtnOn { color: var(--brand-claro); box-shadow: inset 0 0 0 1.5px var(--brand-claro); }
-.sideTopo .sideFiltroPop { color: var(--l-fg); }
-
-/* ── Box esquerda em duas caixas: grafite (topo + serviços) e branca (reservas de hoje) ── */
-.page .sidePanel { padding: 0; gap: 0; background: transparent; border: none; box-shadow: none; border-radius: 0; }
-.page .sidePanel > .sideTopo { margin: 0; border-radius: var(--l-r-xl) var(--l-r-xl) 0 0; }
-.page .sidePanel > .sideGrupo { margin: 0; padding: 0 0 2px; gap: 0; }
-
-/* Serviços no grafite, continuando o topo */
-.sidePanel > .sideGrupo > .sideGrupoTit:not(.sideGrupoTitEscuro) {
-  margin: 0; padding: 6px 26px 8px; background: #2a2a2e; color: #9a9aa3;
-}
-.sidePanel > .sideGrupo > .sideItens {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 0 16px 14px; background: #2a2a2e; border-radius: 0 0 var(--l-r-xl) var(--l-r-xl);
-}
-.sideItens .sideItem { color: #e4e4e8; }
-.sideItens .sideItem:hover { background: rgba(255, 255, 255, 0.06); }
-.sideItens .sideItem:focus-visible { outline: 2px solid var(--brand-claro); outline-offset: 1px; }
-.sideItens .sideIco { background: #34343a; color: var(--brand-claro); }
-.sideItens .sideTxt small { color: #9a9aa3; }
-.sideItens .sideSeta { color: #7c7c85; }
-
-/* Reservas de hoje: caixa branca à parte */
-.sidePanel .sideHoje {
-  margin-top: 12px; padding: 16px;
-  background: var(--l-card); border: 1px solid var(--border); border-radius: var(--l-r-xl); box-shadow: var(--l-shadow);
-}
-
-/* Serviço aberto ou busca: o topo fecha sozinho e o conteúdo vira caixa branca */
-.sidePanel:has(.slotEsq:not(:empty)) > .sideTopo,
-.sidePanel:has(.sideResultados, .sideVazio) > .sideTopo { border-radius: var(--l-r-xl); }
-.sidePanel .slotEsq:not(:empty) {
-  margin-top: 12px; padding: 16px;
-  background: var(--l-card); border: 1px solid var(--border); border-radius: var(--l-r-xl); box-shadow: var(--l-shadow);
-}
-.page .sidePanel > .sideGrupo:has(> .sideResultados, > .sideVazio) {
-  margin-top: 12px; padding: 16px;
-  background: var(--l-card); border: 1px solid var(--border); border-radius: var(--l-r-xl); box-shadow: var(--l-shadow);
-  flex: 0 1 auto;
-}
-
-/* ── Cabeçalho do calendário no grafite do menu, com os serviços à direita ── */
-.page .card > .tableHeader {
-  --th-campo: #34343a; --th-txt: #d9d9de; --th-mudo: #9a9aa3;
-  background: #2a2a2e; border-bottom: none; color: var(--th-txt);
-}
-.tableHeader .navGroup { border-color: transparent; background: var(--th-campo); }
-.tableHeader .navBtn { color: var(--th-mudo); }
-.tableHeader .navBtn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-.tableHeader .monthLabel { color: #fff; }
-.tableHeader .monthLabel:hover { color: var(--brand-claro); }
-.tableHeader .todayBtn { background: var(--th-campo); color: var(--th-txt); }
-.tableHeader .todayBtn:hover { background: #3d3d44; color: #fff; }
-.tableHeader .monthPickerCard { color: var(--l-fg); }
-.tableHeader .searchInput { background: var(--th-campo); border-color: transparent; color: var(--th-txt); }
-.tableHeader .searchInput::placeholder { color: var(--th-mudo); }
-.tableHeader .searchIcon { color: var(--th-mudo); }
-.hdrServicos { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.hdrServico {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
-  border: none; border-radius: var(--l-r-lg); background: var(--th-campo, #34343a); color: var(--th-txt, #d9d9de);
-  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color .15s, color .15s;
-}
-.hdrServico svg { color: var(--brand-claro); flex-shrink: 0; }
-.hdrServico:hover { background: #3d3d44; color: #fff; }
-.hdrServico:focus-visible { outline: 2px solid var(--brand-claro); outline-offset: 1px; }
-.hdrServico .sideBadge { min-width: 18px; height: 18px; font-size: 10.5px; }
-
-/* ── Resumo do dia na box da esquerda, no grafite ── */
-.sidePanel > .sideGrupo > .sideResumo {
-  padding: 0 16px 16px; background: #2a2a2e; border-radius: 0 0 var(--l-r-xl) var(--l-r-xl);
-}
-.sideResumo .lstStats { background: #34343a; color: #fff; }
-.sideResumo .lstStat + .lstStat { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08); }
-.sideResumo .lstStat span { color: #9a9aa3; }
-.slotEsq:not(:empty) ~ .sideResumo { display: none; }
-
-/* Resumo do dia sobre a lista (hoje e dia escolhido); o topo grafite fecha sozinho */
-.page .sidePanel > .sideTopo { border-radius: var(--l-r-xl); }
-.sidePanel .sideHoje { gap: 12px; }
-.sidePanel .lstStats { background: #2a2a2e; color: #fff; }
-.sidePanel .lstStat + .lstStat { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08); }
-.sidePanel .lstStat span { color: #9a9aa3; }
-
-.page .cornerCell {
-  background: var(--surface); color: var(--text-2);
-  border-right-color: var(--border); box-shadow: inset 0 -1px 0 var(--border);
-}
-.page .roomLabel {
-  background: #2a2a2e;
-  border-right-color: rgba(255, 255, 255, 0.07); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
-}
-.page .roomLabel:hover { background: #34343a; }
-.page .roomLabel .roomNum { color: #fff; }
-.page .roomLabel .roomPax { color: #9a9aa3; }
-.page .catLabel, .page .catRow:hover .catLabel { background: #34343a; color: #d9d9de; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07); }
-.page .catRow, .page .catRow:hover { background: #34343a; }
-.page .catRow:hover .catLabel, .page .catRow:hover { background: #3d3d44; }
-.page .catLabel .chevronIcon { color: #9a9aa3; }
-
-.page .hdrServico { background: #f4f4f6; color: #2a2a2e; border-color: transparent; }
-.page .hdrServico svg { color: var(--brand); }
-.page .hdrServico:hover { background: #fff; color: #18181b; }
 
 /* Calendário do mês */
 .mesWrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 10px 12px 12px; background: var(--surface); }
@@ -409,136 +209,6 @@
   --hc-bg: #24262c; --hc-linha: rgba(255, 255, 255, 0.07); --hc-campo: #2f3239; --hc-borda: rgba(255, 255, 255, 0.1);
   --hc-txt: #e4e6eb; --hc-mudo: #9aa1ad; --hc-hover: #363a42; --hc-acento: var(--brand-claro);
 }
-.page .sidePanel > .sideTopo {
-  --st-bg: var(--hc-bg); --st-campo: var(--hc-campo); --st-txt: var(--hc-txt); --st-mudo: var(--hc-mudo);
-  background: var(--hc-bg); color: var(--hc-txt); box-shadow: inset 0 0 0 1px var(--hc-linha);
-}
-.page .sideTopo .searchInput { background: var(--hc-campo); border: 1px solid var(--hc-borda); color: var(--hc-txt); }
-.page .sideTopo .searchInput:focus { border-color: var(--hc-acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hc-acento) 18%, transparent); }
-.page .sideTopo .clearSearch:hover { color: var(--hc-txt); }
-.page .sideTopo .sideFiltroBtn { background: var(--hc-campo); color: var(--hc-mudo); border: 1px solid var(--hc-borda); }
-.page .sideTopo .sideFiltroBtn:hover { background: var(--hc-hover); color: var(--hc-txt); }
-.page .sideTopo .sideFiltroBtnOn { color: var(--hc-acento); border-color: var(--hc-acento); box-shadow: none; }
-.page .sideTopo .btnPrimary { background: #2a2a2e; border-color: #2a2a2e; color: #fff; }
-.page .sideTopo .btnPrimary:hover { background: #3d3d44; border-color: #3d3d44; }
-[data-theme='dark'] .page .sideTopo .btnPrimary { background: var(--brand); border-color: var(--brand); }
-[data-theme='dark'] .page .sideTopo .btnPrimary:hover { background: var(--brand); border-color: var(--brand); }
-
-.page .card > .tableHeader {
-  --th-campo: var(--hc-campo); --th-txt: var(--hc-txt); --th-mudo: var(--hc-mudo);
-  background: var(--hc-bg); color: var(--hc-txt); border-bottom: 1px solid var(--hc-linha);
-}
-.page .tableHeader .navGroup { background: var(--hc-campo); border: 1px solid var(--hc-borda); }
-.page .tableHeader .navBtn { color: var(--hc-mudo); }
-.page .tableHeader .navBtn:hover { background: var(--hc-hover); color: var(--hc-txt); }
-.page .tableHeader .monthLabel { color: var(--hc-txt); }
-.page .tableHeader .monthLabel:hover { color: var(--hc-acento); }
-.page .tableHeader .todayBtn { background: var(--hc-campo); color: var(--hc-txt); border: 1px solid var(--hc-borda); }
-.page .tableHeader .todayBtn:hover { background: var(--hc-hover); color: var(--hc-txt); }
-.page .tableHeader .searchInput { background: var(--hc-campo); border: 1px solid var(--hc-borda); color: var(--hc-txt); }
-.page .tableHeader .searchIcon { color: var(--hc-mudo); }
-.page .hdrServico { background: var(--hc-campo); color: var(--hc-txt); box-shadow: inset 0 0 0 1px var(--hc-borda); }
-.page .hdrServico svg { color: var(--hc-acento); }
-.page .hdrServico:hover { background: var(--hc-hover); color: var(--hc-txt); }
-
-/* Teste: cabeçalhos sem fundo, botões coloridos, topo da esquerda em linha */
-@media (min-width: 1024px) { .split { grid-template-columns: 440px minmax(0, 1fr); } }
-.page .sidePanel > .sideTopo {
-  flex-direction: row; align-items: center; gap: 8px; padding: 0 0 12px;
-  background: transparent; box-shadow: none;
-}
-.page .sidePanel > .sideTopo > .btnPrimary { flex-shrink: 0; white-space: nowrap; }
-.page .sidePanel > .sideTopo > .sideBusca { flex: 1; min-width: 0; }
-
-.page .card > .tableHeader { background: transparent; border-bottom: 1px solid var(--border); }
-.page .tableHeader .navGroup { background: var(--brand-suave); border-color: transparent; }
-.page .tableHeader .navBtn { color: var(--brand-hover); }
-.page .tableHeader .navBtn:hover { background: var(--brand-suave-2); color: var(--brand-hover); }
-.page .tableHeader .todayBtn { background: var(--brand); border-color: var(--brand); color: #fff; }
-.page .tableHeader .todayBtn:hover { background: var(--brand-hover); color: #fff; }
-.page .hdrServico { box-shadow: none; }
-.page .hdrServico_grupos { background: var(--brand-suave); color: var(--brand-hover); }
-.page .hdrServico_grupos svg { color: var(--brand); }
-.page .hdrServico_grupos:hover { background: var(--brand-suave-2); color: var(--brand-hover); }
-.page .hdrServico_orc { background: #e3f5ec; color: #14532d; }
-.page .hdrServico_orc svg { color: #16a34a; }
-.page .hdrServico_orc:hover { background: #cfeedd; color: #14532d; }
-.page .hdrServico_sol { background: #fdf1dc; color: #78350f; }
-.page .hdrServico_sol svg { color: #d97706; }
-.page .hdrServico_sol:hover { background: #fae3b8; color: #78350f; }
-[data-theme='dark'] .page .tableHeader .navGroup,
-[data-theme='dark'] .page .hdrServico_grupos { background: color-mix(in oklch, var(--brand) 16%, transparent); color: var(--brand-claro); }
-[data-theme='dark'] .page .tableHeader .navBtn { color: var(--brand-claro); }
-[data-theme='dark'] .page .hdrServico_orc { background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
-[data-theme='dark'] .page .hdrServico_sol { background: rgba(245, 158, 11, 0.16); color: #fde68a; }
-
-.page .hdrServico, .page .hdrServico:hover, .page .hdrServico svg { color: #fff; }
-.page .hdrServico_grupos, [data-theme='dark'] .page .hdrServico_grupos { background: var(--brand); color: #fff; }
-.page .hdrServico_grupos:hover { background: var(--brand-hover); }
-.page .hdrServico_orc, [data-theme='dark'] .page .hdrServico_orc { background: #16a34a; color: #fff; }
-.page .hdrServico_orc:hover { background: #15803d; }
-.page .hdrServico_sol, [data-theme='dark'] .page .hdrServico_sol { background: #d97706; color: #fff; }
-.page .hdrServico_sol:hover { background: #b45309; }
-.page .hdrServico_grupos svg, .page .hdrServico_orc svg, .page .hdrServico_sol svg { color: #fff; }
-.page .hdrServico .sideBadge { background: #fff; color: #b45309; }
-.page .sidePanel > .sideTopo > .btnPrimary { width: auto; flex: 0 0 auto; }
-.page .sidePanel > .sideTopo > .sideBusca { flex: 1 1 0; display: flex; }
-.page .sidePanel > .sideTopo .sideFiltroWrap { flex-shrink: 0; }
-
-.page .hdrServico,
-.page .hdrServico_grupos, .page .hdrServico_orc, .page .hdrServico_sol,
-[data-theme='dark'] .page .hdrServico_grupos, [data-theme='dark'] .page .hdrServico_orc, [data-theme='dark'] .page .hdrServico_sol {
-  height: 40px; padding: 0 14px; gap: 6px; border: 1px solid transparent; border-radius: 3px;
-  font-size: 13px; font-weight: 600; background: var(--l-primary); color: var(--l-primary-fg); box-shadow: none;
-}
-.page .hdrServico:hover,
-.page .hdrServico_grupos:hover, .page .hdrServico_orc:hover, .page .hdrServico_sol:hover {
-  background: color-mix(in oklch, var(--l-primary) 88%, black); color: var(--l-primary-fg);
-}
-.page .hdrServico svg, .page .hdrServico_grupos svg, .page .hdrServico_orc svg, .page .hdrServico_sol svg { color: var(--l-primary-fg); }
-.page .hdrServico .sideBadge { background: #fff; color: var(--l-primary); }
-
-.page .hdrServico.hdrServico_orc { background: #ea580c; color: #fff; }
-.page .hdrServico.hdrServico_orc:hover { background: #c2410c; color: #fff; }
-.page .hdrServico.hdrServico_sol { background: #fff; color: var(--l-fg); border-color: var(--border); }
-.page .hdrServico.hdrServico_sol:hover { background: #f3f4f6; color: var(--l-fg); }
-.page .hdrServico.hdrServico_sol svg { color: var(--l-primary); }
-.page .hdrServico.hdrServico_sol .sideBadge { background: var(--l-primary); color: #fff; }
-
-/* Topo da esquerda dentro da mesma caixa branca */
-.page .sidePanel {
-  padding: 16px; background: var(--l-card); border: 1px solid var(--border);
-  border-radius: var(--l-r-xl); box-shadow: var(--l-shadow);
-}
-.page .sidePanel > .sideTopo { padding: 0 0 14px; border-bottom: 1px solid var(--border); border-radius: 0; }
-.page .sidePanel .sideHoje,
-.page .sidePanel .slotEsq:not(:empty) {
-  margin-top: 14px; padding: 0; background: transparent; border: none; border-radius: 0; box-shadow: none;
-}
-.page .sidePanel > .sideGrupo:has(> .sideResultados, > .sideVazio) {
-  margin: 0 -16px -16px; padding: 14px 16px 16px; background: transparent; border: none; border-radius: 0; box-shadow: none;
-}
-
-/* Data do cabeçalho sem fundo, um pouco maior */
-.page .tableHeader .navGroup,
-[data-theme='dark'] .page .tableHeader .navGroup { background: transparent; border-color: transparent; }
-.page .tableHeader .monthLabel { font-size: 16px; }
-
-/* Estatísticas do dia em tom claro */
-.page .sidePanel .lstStats { background: #eef2f8; color: var(--l-fg); }
-.page .sidePanel .lstStat + .lstStat { box-shadow: inset 1px 0 0 #dde4ef; }
-.page .sidePanel .lstStat span { color: var(--l-muted-fg); }
-[data-theme='dark'] .page .sidePanel .lstStats { background: color-mix(in oklch, var(--l-fg) 7%, transparent); }
-[data-theme='dark'] .page .sidePanel .lstStat + .lstStat { box-shadow: inset 1px 0 0 var(--border); }
-
-.page .sideTopo .btnPrimary, [data-theme='dark'] .page .sideTopo .btnPrimary { background: var(--l-primary); border-color: var(--l-primary); color: var(--l-primary-fg); }
-.page .sideTopo .btnPrimary:hover, [data-theme='dark'] .page .sideTopo .btnPrimary:hover { background: color-mix(in oklch, var(--l-primary) 88%, black); border-color: transparent; }
-
-
-
-
-
-
 
 /* Seletor de mês no padrão novo */
 .page .monthPickerCard {

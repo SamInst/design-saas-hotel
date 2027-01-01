@@ -1,117 +1,3 @@
-/* Meta line */
-.rvMetaRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.rvMetaText {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.rvMetaPipe {
-  font-size: 12px;
-  color: var(--text-2);
-  opacity: 0.35;
-}
-
-/* Section divider */
-.rvSectionDivider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 10px;
-}
-.rvSectionDividerLine {
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-.rvSectionDividerLabel {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-2);
-  text-transform: uppercase;
-  letter-spacing: .07em;
-  white-space: nowrap;
-}
-
-/* Guest table */
-.rvGuestTable {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.rvGuestRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-.rvGuestRow:last-child { border-bottom: none; }
-.rvGuestSectionHeader {
-  padding: 5px 12px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .07em;
-  color: rgba(255,255,255,0.75);
-  background: #1e293b;
-  border-bottom: 1px solid var(--border);
-}
-:root[data-theme="dark"] .rvGuestSectionHeader {
-  background: #0f172a;
-  color: rgba(255,255,255,0.6);
-}
-.rvGuestAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-}
-.rvGuestInfo { flex: 1; min-width: 0; }
-.rvGuestName { font-size: 12px; font-weight: 600; color: var(--text); }
-.rvGuestMeta { font-size: 11px; color: var(--text-2); margin-top: 1px; }
-
-.rvGuestContacts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-/* Ícone em PNG (WhatsApp) dentro do botão de contato */
-.rvContactIcon { width: 14px; height: 14px; object-fit: contain; display: block; flex-shrink: 0; }
-.rvContato { display: flex; align-items: center; gap: 6px; color: var(--l-fg, var(--text)); text-decoration: none; }
-.rvContato + .rvContato { margin-top: 2px; color: var(--l-muted-fg, var(--text-2)); }
-a.rvContato:hover span { text-decoration: underline; }
-/* Titular em destaque, com os contatos; acompanhantes vão para a tabela abaixo */
-.rvTitular {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
-  padding: 12px 14px; margin-bottom: 8px;
-  border: 1px solid var(--border); border-radius: 3px;
-}
-.rvTitularChip {
-  padding: 1px 6px; border: 1px solid currentColor; border-radius: 2px;
-  font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-  color: oklch(0.5 0.12 158);
-}
-.rvTitularInfo { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.rvTitularNome { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13.5px; font-weight: 400; color: var(--l-fg, var(--text)); }
-.rvTitularMeta { font-size: 12px; color: var(--l-muted-fg, var(--text-2)); font-variant-numeric: tabular-nums; }
-.rvTitularContatos { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; min-width: 0; }
-.rvTitularContatos .rvContato > span { overflow-wrap: anywhere; }
-.rvObsEdit { display: flex; flex-direction: column; gap: 8px; }
-.rvObsEdit .motivoTextarea { background: none; }
 /* Botão simples no cabeçalho de cada tópico da view */
 .rvSecBtn {
   padding: 2px 4px; border: none; background: none; border-radius: 3px;
@@ -121,263 +7,23 @@ a.rvContato:hover span { text-decoration: underline; }
 .rvSecBtn:hover { text-decoration: underline; }
 .rvSecBtn:focus-visible { outline: 2px solid var(--l-primary, var(--brand)); outline-offset: 1px; }
 
-/* Empty state */
-.rvEmptyState {
-  font-size: 12px;
-  color: var(--text-2);
-  text-align: center;
-  padding: 12px 0 6px;
-  opacity: 0.7;
-}
-
-/* Payment summary strip */
-.rvPaySummary {
-  margin-top: 16px;
-  display: flex;
-  gap: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 8px;
-}
-.rvPaySumItem {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 9px 8px;
-  background: var(--surface-2);
-  border-right: 1px solid var(--border);
-}
-.rvPaySumItem:last-child { border-right: none; }
-.rvPaySumLabel {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-2);
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  margin-bottom: 3px;
-}
-.rvPaySumValue { font-size: 13px; font-weight: 700; color: var(--text); }
-.rvPaySumPending { color: #ef4444; }
-.rvPaySumPaid { color: #10b981; }
-.rvPaySumTotal { color: #1e293b; }
-:root[data-theme="dark"] .rvPaySumTotal { color: #e2e8f0; }
-
-/* Financial summary card */
-.rvFinCard {
-  margin-top: 14px;
-  margin-bottom: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-.rvFinHeader {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-.rvFinIcon { color: #d97706; flex-shrink: 0; }
-.rvFinTitle {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--text);
-}
-.rvFinRow {
-  display: flex;
-  gap: 0;
-}
-.rvFinItem {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 10px 8px;
-  border-right: 1px solid var(--border);
-}
-.rvFinItem:last-child { border-right: none; }
-.rvFinLabel {
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-  color: var(--text-2);
-  margin-bottom: 4px;
-}
-.rvFinValue { font-size: 14px; font-weight: 700; color: var(--text); }
-.rvFinPending { color: #d97706; }
-.rvFinPaid { color: #10b981; }
-.rvFinProgress {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 9px 12px 10px;
-  border-top: 1px solid var(--border);
-}
-.rvFinProgressMeta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-2);
-  text-transform: uppercase;
-  letter-spacing: .04em;
-}
-.rvFinBar {
-  width: 100%;
-  height: 6px;
-  border-radius: 99px;
-  background: var(--border);
-  overflow: hidden;
-}
-.rvFinBarFill {
-  height: 100%;
-  border-radius: 99px;
-  background: #10b981;
-  transition: width 0.3s ease;
-}
-
 /* Payment list items */
-.rvPayList { display: flex; flex-direction: column; }
-.rvPayItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  transition: background 0.1s;
-}
-.rvPayList .rvPayItem:last-child { border-bottom: none; }
-.rvPayItem:hover { background: var(--surface-2); border-radius: 6px; }
 .rvPayItemCancelado { opacity: 0.45; }
-.rvPayInfo { flex: 1; min-width: 0; }
-.rvPayDesc { font-size: 12px; font-weight: 700; color: var(--text); }
-.rvPayPayer { font-size: 12px; font-weight: 500; color: var(--text); margin-top: 2px; }
-.rvPayMeta { font-size: 11px; color: var(--text-2); margin-top: 2px; }
-.rvPayFunc { font-size: 10px; color: var(--text-2); margin-top: 1px; opacity: 0.75; }
-.rvPayAmount { font-size: 13px; font-weight: 700; color: #10b981; white-space: nowrap; align-self: center; }
-.rvPayAmountCancelado { font-size: 13px; font-weight: 600; color: var(--text-2); text-decoration: line-through; white-space: nowrap; align-self: center; }
-
-/* ── Estilo "overnight" — espelha o modal de pernoite da Recepção ────────────── */
-.ovPeriodDark { background: #1e293b; border-radius: 12px; }
-.ovPeriodDark .ovDatesRow {
-  background: rgba(255,255,255,0.05);
-  border-color: rgba(255,255,255,0.08);
-  border-radius: 12px;
-}
-.ovPeriodDark .ovDateLabel  { color: rgba(255,255,255,0.45); }
-.ovPeriodDark .ovDateValue  { color: #fff; }
-.ovPeriodDark .ovDateTime   { color: rgba(255,255,255,0.5); }
-.ovPeriodDark .ovDateArrow  { color: rgba(255,255,255,0.3); }
-.ovPeriodDark .ovNightsCell { border-color: rgba(255,255,255,0.12); }
-.ovPeriodDark .ovNightsNum  { color: #fff; }
-.ovPeriodDark .ovNightsLabel { color: rgba(255,255,255,0.45); }
-
-.ovDatesRow {
-  display: flex; align-items: stretch; gap: 0;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: 12px; padding: 14px 16px; flex-shrink: 0;
-}
-/* Check-in e check-out ficam juntos; as diárias é que vão para a direita. */
-.ovDateCell { display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; min-width: 0; }
-.ovDateCellRight { text-align: left; }
-.ovDateLabel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-2); }
-.ovDateValue { font-size: 14px; font-weight: 700; color: var(--text); }
-.ovDateTime  { font-size: 11px; color: var(--text-2); }
-.ovDateArrow { display: flex; align-items: center; color: var(--text-2); padding: 0 10px; flex-shrink: 0; }
-/* Contador de diárias à direita do período. */
-.ovNightsCell { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 0 0 14px; border-left: 1px solid var(--border); margin-left: 14px; min-width: 56px; }
-.ovNightsNum   { font-size: 18px; font-weight: 800; color: var(--text); line-height: 1; }
-.ovNightsLabel { font-size: 10px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
-
-.ovFinCard { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 0; }
-.ovFinRow    { display: flex; gap: 10px; justify-content: space-between; padding: 0 4px; }
-.ovFinItem   { display: flex; flex-direction: column; gap: 2px; }
-.ovFinItem:nth-child(2) { align-items: center; }
-.ovFinItem:last-child   { align-items: flex-end; }
-.ovFinLabel  { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
-.ovFinValue  { font-size: 16px; font-weight: 700; color: var(--text); white-space: nowrap; }
-.ovFinPending { color: #d97706; }
-.ovFinPaid    { color: #059669; }
-:root[data-theme="dark"] .ovFinPending { color: #fbbf24; }
-:root[data-theme="dark"] .ovFinPaid    { color: #34d399; }
-.ovFinProgress { display: flex; flex-direction: column; gap: 5px; padding: 0 4px; }
-.ovFinProgressMeta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); }
-.ovFinBar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-.ovFinBarFill { height: 100%; background: #059669; border-radius: 3px; transition: width 0.3s ease; }
-:root[data-theme="dark"] .ovFinBarFill { background: #34d399; }
-
-/* Card de grupo no card de preço — total/pago/pendente somados do grupo */
-.ovGroupCard {
-  margin: 0 4px;
-  border: 1px solid color-mix(in srgb, var(--violet) 30%, var(--border));
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--violet) 7%, transparent);
-  overflow: hidden;
-}
-.ovGroupHeader {
-  display: flex; align-items: center; gap: 5px;
-  padding: 6px 10px;
-  font-size: 11px; font-weight: 700; color: var(--violet);
-  border-bottom: 1px solid color-mix(in srgb, var(--violet) 18%, var(--border));
-}
-.ovGroupTotals { display: flex; }
-.ovGroupTotalItem {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: 7px 4px;
-}
-.ovGroupTotalItem:not(:last-child) { border-right: 1px solid color-mix(in srgb, var(--violet) 14%, var(--border)); }
-.ovGroupTLabel { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); }
-.ovGroupTVal   { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
-
-.ovPriceInline { display: flex; flex-direction: column; gap: 12px; }
-.ovDiariasCard { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 4px; }
-.ovDiariasCard .ovPriceConsumoTotal { border-top: 1px solid var(--border); font-weight: 600; }
-.ovPriceCardRow { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 7px 12px; }
-.ovPriceConsumoTotal { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 12px 6px; font-size: 12px; font-weight: 600; color: var(--text); }
-.ovDiariaDesc { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
-.ovDiariaNum  { font-size: 12px; font-weight: 600; color: var(--text); }
-.ovDiariaDate { font-size: 11px; color: var(--text-2); }
 
 /* Observação box */
-.rvObsBox {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  margin-top: 12px;
-  margin-bottom: 12px;
-}
-.rvObsLabel {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-2);
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  margin-bottom: 4px;
-}
 .rvObsText { font-size: 12px; color: var(--text); line-height: 1.5; }
 
 /* Reserva cancelada — o card inteiro perde destaque, menos o motivo. A opacidade
    fica em cada seção (e não no card) para o motivo poder voltar ao normal: opacidade
    no pai criaria um contexto que o filho não consegue desfazer. */
 .rvCancelado > .rcSection,
-.rvCancelado > .rcStats,
 .rvCancelado > .rcActions { opacity: .5; filter: grayscale(0.8); }
 .rvCancelado > .rvCancelSection { opacity: 1; filter: none; }
 /* No cabeçalho o apagado vai item a item: a etiqueta "Cancelada" precisa manter o
    vermelho, e opacidade/filtro no cabeçalho inteiro apagariam ela junto. */
 .rvCancelado > .rcHead .rcTitle,
 .rvCancelado > .rcHead .rcHeadMeta,
-.rvCancelado > .rcHead .rcChip:not(.rcChipRed),
-.rvCancelado > .rcHead .rcHeadTotal { opacity: .5; filter: grayscale(0.8); }
+.rvCancelado > .rcHead .rcChip:not(.rcChipRed) { opacity: .5; filter: grayscale(0.8); }
 .rvCancelado .rcTitle {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--text-2) 60%, transparent);
@@ -391,17 +37,6 @@ a.rvContato:hover span { text-decoration: underline; }
 .rvCancelMeta { font-size: 11px; color: var(--text-2); margin-top: 4px; }
 
 /* Footer actions */
-.rvFooter {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-2);
-  border-radius: 0 0 16px 16px;
-  flex-shrink: 0;
-}
 .rvBtn {
   display: inline-flex;
   align-items: center;
@@ -421,24 +56,13 @@ a.rvContato:hover span { text-decoration: underline; }
 
 /* ── Botão único "Ações" + menu (padrão Recepção) ── */
 .rvAcoesWrap { position: relative; margin-left: auto; }
-.rvAcoesBtn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 20px; border-radius: 3px; border: none;
-  font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
-  color: #fff; background: #0f172a;
-  transition: background 0.12s;
-}
-.rvAcoesBtn:hover:not(:disabled) { background: #1e293b; }
-.rvAcoesBtn:disabled { opacity: 0.45; cursor: default; }
 .rvAcoesBtnChevron { transition: transform 0.2s; }
 .rvAcoesBtnChevronOpen { transform: rotate(180deg); transition: transform 0.2s; }
 .rvAcoesBackdrop { position: fixed; inset: 0; z-index: 9; }
 .rvAcoesMenu {
   position: absolute; bottom: calc(100% + 8px); right: 0;
   min-width: 220px; padding: 6px;
-  background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 -8px 32px rgba(0,0,0,0.14), 0 -2px 8px rgba(0,0,0,0.06);
   display: flex; flex-direction: column; gap: 1px; z-index: 10;
   animation: rvAcoesIn 0.15s ease-out;
 }
@@ -468,13 +92,6 @@ a.rvContato:hover span { text-decoration: underline; }
   border-color: #0f172a;
 }
 .rvBtnPrimary:hover:not(:disabled) { background: #1e293b; }
-.rvBtnGreen {
-  background: rgba(16,185,129,0.12);
-  color: #047857;
-  border-color: rgba(16,185,129,0.32);
-}
-.rvBtnGreen:hover:not(:disabled) { background: rgba(16,185,129,0.2); }
-:root[data-theme="dark"] .rvBtnGreen { color: #34d399; }
 .rvBtnGold {
   background: rgba(245,158,11,0.12);
   color: #b45309;
@@ -482,12 +99,6 @@ a.rvContato:hover span { text-decoration: underline; }
 }
 .rvBtnGold:hover:not(:disabled) { background: rgba(245,158,11,0.2); }
 :root[data-theme="dark"] .rvBtnGold { color: #fbbf24; }
-.rvBtnGhost {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
-}
-.rvBtnGhost:hover:not(:disabled) { background: var(--surface-2); }
 .rvBtnDanger {
   background: rgba(239,68,68,0.10);
   color: #ef4444;
@@ -497,73 +108,13 @@ a.rvContato:hover span { text-decoration: underline; }
 :root[data-theme="dark"] .rvBtnDanger { color: #f87171; }
 .rvBtnSm { padding: 8px 10px; font-size: 12px; }
 
-/* ── Calendar header + float panel mobile ────────────────────────────────────── */
-@media (max-width: 600px) {
-  /* Coluna de quartos: só "Apt. 11" e a lotação — a descrição não cabe */
-  .roomDesc   { display: none; }
-  .roomLabel  { padding: 0 10px; gap: 3px; }
-  .roomTitle  { font-size: 13px; }
-  .cornerCell { padding: 0 10px; font-size: 12px; }
-
-  .tableHeader { padding: 10px 12px; gap: 8px; }
-  .tableTools  { gap: 6px; }
-  /* Mês ocupa a primeira linha inteira; Hoje e Grupos dividem a segunda */
-  .navGroup   { flex: 1 0 100%; justify-content: space-between; }
-  .monthLabel { flex: 1; min-width: 0; font-size: 12px; padding: 6px 8px; }
-  .todayBtn, .groupsBtn {
-    flex: 1 1 0; min-width: 0;
-    justify-content: center; text-align: center;
-  }
-  .searchWrap {
-    flex-basis: 100%;
-    min-width: 0;
-    max-width: none;
-    width: 100%;
-  }
-
-  /* Search dropdown bounded to viewport */
-  .searchDropdown { min-width: unset; max-width: 100%; }
-
-  /* Float panel: show toggle, hide secondary until expanded */
-  .floatPanel        { right: 12px; bottom: 14px; padding: 6px; min-width: 148px; gap: 2px; }
-  .floatToggleMobile { display: flex; }
-  .floatSecondary    { display: none; }
-  .floatSecondaryOpen{ display: contents; }
-  .floatFilterDrop   { right: 0; bottom: calc(100% + 8px); left: auto; }
-}
-
 /* ── CreateModal mobile responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
-  /* Step 2: single-column layout for dates + rooms */
-  .step2Grid { grid-template-columns: 1fr; gap: 10px; }
-
-  /* Prevent any formStack child from overflowing horizontally */
-  .formStack { overflow-x: hidden; max-width: 100%; }
-
-  /* Periodo tabs fill width */
-  .periodoTabs { width: 100%; }
-  .periodoTab  { flex: 1; text-align: center; }
-
-  /* Room buttons grid wraps tightly */
-  .roomBtnRow { gap: 4px; }
-  .roomBtn    { min-width: 40px; padding: 4px 5px; font-size: 11px; }
-
-  /* Summary bar wraps cleanly */
-  .summaryBar { font-size: 11px; padding: 6px 10px; }
 
   /* Step 3 */
-  .step3Root  { padding: 10px 0 14px; }
-  .rcHead, .rcActions, .rcSection, .rcObsToggle { padding-left: 12px; padding-right: 12px; }
-  .rcStat     { padding: 10px 12px; }
-  .rcStatVal  { font-size: 16px; }
+  .rcHead, .rcActions, .rcSection { padding-left: 12px; padding-right: 12px; }
   .rcBtn      { min-width: 0; flex-basis: 100%; }
   .rcHeadMeta { display: none; }
   /* No cabeçalho os botões continuam compactos, lado a lado */
   .rcHead     { flex-wrap: wrap; }
-  .rcHeadActions .rcBtn { flex-basis: auto; }
-  /* Mantém o recuo do conteúdo do apartamento (linhas sem encostar nas bordas) */
-  .step3RoomRow .rcSection,
-  .step3RoomRow .rcObsToggle { margin: 0 12px 0 26px; padding-left: 0; padding-right: 0; }
-  .step3RoomRowOpen .rcHead  { margin: 0 12px; padding-left: 0; padding-right: 0; }
-  .rcPeriodRow     { align-self: stretch; }
 }

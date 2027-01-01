@@ -20,7 +20,6 @@
 @media (max-width: 600px) {
   :global(#root) .page.quadro .listaFundo > .slotLista.slotLista { width: 100%; }
   :global(#root) .page.quadro .slotDireita :is(.rvGaveta.rvGaveta, .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar, .janela.janela, .bkFolha.bkFolha) { width: 100%; }
-  :global(#root) .page.quadro .rvGavetaCriar.gavetaLado.gavetaLado { width: 100%; }
   :global(#root) .page.quadro :is(.rvPainelRodape, .criarRodape, .janelaRodape, .bkPe) { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 
   :global(#root) .page.quadro .mesGrade { grid-template-rows: none !important; grid-auto-rows: minmax(68px, 1fr); }
@@ -34,12 +33,10 @@
 :global(#root) .page.quadro :is(button, input, select, textarea, a, [role='button'], [role='tab'], [tabindex]):not([role='dialog']):focus-visible { outline: 2px solid var(--q-acao) !important; outline-offset: 2px !important; }
 :global(#root) .page.quadro :is(.qCel, .qQuarto, .qCat, .qDia):focus-visible { outline-offset: -2px !important; }
 :global(body[data-quadro]) .balao :is(button, input, textarea):focus-visible { outline: 2px solid var(--q-acao) !important; outline-offset: 2px !important; }
-:global(#root) .page.quadro :is(.qResultados, .qFiltroPainel, .qGrade, .mesWrap, .criarCorpo, .rvPainelCorpo, .bkConteudo, .janela, .bkFolha, .rvGaveta, .rvGavetaCriar, .slotLista, .sidePanel) { overscroll-behavior: contain; }
+:global(#root) .page.quadro :is(.qResultados, .qFiltroPainel, .qGrade, .mesWrap, .criarCorpo, .rvPainelCorpo, .bkConteudo, .janela, .bkFolha, .rvGaveta, .rvGavetaCriar, .slotLista) { overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) {
-  :global(#root) .page.quadro :is(.slotDireita, .slotLista, .listaFundo, .sidePanel) *:not(.spin):not(.sk) { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  :global(#root) .page.quadro :is(.slotDireita, .slotLista, .listaFundo) *:not(.spin):not(.sk) { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
-
-.status_solicitada { color: #16212c; }
 :global(#root) .page.quadro .mesSaz { color: var(--q-alerta); }
 :global(#root) .page.quadro .mesOcup_baixa .mesOcupTxt { color: var(--q-ok); }
 :global(#root) .page.quadro .mesOcup_media .mesOcupTxt { color: var(--q-alerta); }
@@ -65,7 +62,7 @@
 :global(#root) .page.quadro .bkEtiqueta { border: var(--f-larg) var(--f-estilo) var(--f-borda); background: var(--f); color: var(--f-tx); font-size: 12px; }
 :global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) :is(.glDatas, .nrResumo > .glDatas, .bkCartao.bkCartao.bkCartao) { padding-right: 0; padding-left: 0; border-radius: 0; background: none; box-shadow: none; }
 :global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) :is(.glDatas, .bkCartao.bkCartao.bkCartao) { border-top: 1px solid var(--q-linha); }
-:global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) .glDatas > :is(.nrRotulo, .glDica, .glExtra, .glTotal) { padding-right: 0; padding-left: 0; }
+:global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) .glDatas > :is(.nrRotulo, .glExtra, .glTotal) { padding-right: 0; padding-left: 0; }
 :global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) .glDatas > .nrRotulo > span { color: var(--q-tinta-2); font-size: 14px; }
 :global(#root) .page.quadro :is(.slotDireita, .slotLista, .qCamada, .qDialogo) :is(.rvGavetaCriar, .rvGaveta) :is(input:not([type='checkbox'], [type='radio']), select, textarea):not(.glDatas *) { min-height: 44px; border: 1px solid var(--q-borda); border-radius: 10px; }
 :global(#root) .page.quadro :is(.bkPe, .rvPainelRodape, .criarRodape) { padding: 16px 24px; border-top: 1px solid var(--q-linha); border-radius: 0; background: var(--q-folha); }
@@ -93,23 +90,7 @@
 :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar { --nr-fg: var(--q-tinta); --nr-mut: var(--q-tinta-2); --nr-pri: var(--q-acao); --nr-campo: var(--q-borda); --nr-ln: var(--q-linha); --nr-cab: var(--q-folha); --nr-trilho: var(--q-linha); --nr-fundo: var(--q-folha); background: var(--q-folha); color: var(--q-tinta); border-radius: 0; }
 :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .janelaHead.janelaHead { padding: 24px 16px 16px 24px; border-bottom: 1px solid var(--q-linha); }
 :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTitulo b { font-size: 24px; line-height: 30px; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrEtapas { padding: 16px 24px 0; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrLinha { height: 4px; background: var(--q-linha); box-shadow: none; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrLinha > i { background: var(--q-acao); box-shadow: none; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrCorpo { gap: 12px; padding: 24px; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrSecTit { min-height: 24px; font-size: 15px; font-weight: 650; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrSecTitEspaco { margin-top: 12px; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTiles .nrOpcao.nrOpcao { min-height: 56px; padding: 16px; border: 1px solid var(--q-linha); border-radius: 14px; background: var(--q-folha); box-shadow: none; color: var(--q-tinta); translate: none; scale: none; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTiles .nrOpcao.nrOpcao:hover { border-color: var(--q-borda); background: var(--q-folha-2); }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTiles .nrOpcao.nrOpcaoOn.nrOpcaoOn { border-color: var(--q-acao); background: var(--q-acao-suave); box-shadow: inset 0 0 0 1px var(--q-acao); }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTiles .nrOpcao.nrOpcaoOn.nrOpcaoOn b { color: var(--q-acao); }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrTiles .nrOpcao.nrOpcaoOn.nrOpcaoOn small { color: var(--q-tinta-2); }
 :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .glCab { padding: 0; font-size: 15px; font-weight: 650; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrKv span { color: var(--q-tinta-2); }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrRodape button { height: 48px; min-height: 48px; border-radius: 10px; translate: none; scale: none; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrRodape .nrVoltar { border-color: transparent; background: transparent; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrRodape .nrContinuar:not(:disabled) { background: var(--q-acao); box-shadow: none; color: var(--q-acao-tx); font-weight: 600; }
-:global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrRodape .nrContinuar:disabled { background: var(--q-folha-2); box-shadow: none; color: var(--q-tinta-2); }
 
 .quadro :is(.sideVazio, .bkVazio, .pagEmpty, .dlVazio) { padding-top: 16px; padding-bottom: 16px; color: var(--q-tinta-2); font-size: 14px; font-style: normal; text-align: center; }
 .quadro :is(.sideVazio, .bkVazio, .pagEmpty, .dlVazio)::before, .quadro .qGrade .qVazio::before {
@@ -119,15 +100,13 @@
 }
 
 @media (pointer: coarse) {
-  .quadro .qSeg .qBtn, .quadro .qNova > .qBtn, .quadro .qChips .qBtn:not(.qBtnTexto), .quadro .qPeriodo, .quadro .qHojeLista button { min-height: 44px; }
+  .quadro .qSeg .qBtn, .quadro .qNova > .qBtn, .quadro .qChips .qBtn:not(.qBtnTexto), .quadro .qPeriodo { min-height: 44px; }
   .quadro .qBusca .qLimpar { top: 0; right: 0; width: 44px; min-height: 40px; }
   :global(#root) .page.quadro .bkFolha.bkFolha .bkAbas button { min-height: 44px; }
 }
 @media (max-width: 600px) {
   :global(#root) .page.quadro .rvGaveta.rvGaveta.rvGaveta .rvPainelCorpo.rvPainelCorpo { padding: 16px !important; }
   :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .janelaHead.janelaHead { padding: 16px; }
-  :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrEtapas { padding: 12px 16px 0; }
-  :global(#root) .page.quadro .rvGavetaCriar.rvGavetaCriar.rvGavetaCriar .nrCorpo { padding: 16px; }
 }
 
 .quadro .qDialogo { position: fixed; inset: 0; z-index: 94; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgb(13 16 32 / 0.5); container: direita / inline-size; }
@@ -157,11 +136,6 @@
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkResumoTopo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 12px; margin: 0; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkResumoTopo > b { flex: 1 1 100%; font-size: 20px; line-height: 28px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkResumoTopo > span { flex: 0 0 auto; font-size: 14px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkResumoTopo > .bkDatas { display: flex; flex: 0 0 auto; gap: 8px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkDatas > span { flex-direction: row; align-items: baseline; gap: 4px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkDatas b { font-size: 14px; line-height: 20px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkDatas i { flex: 0 0 auto; color: var(--q-tinta-2); }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkDatas i::before, :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkDatas i::after { display: none; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha, .slotDireita.slotDireita .bkFolha:where(.bkFolhaGrupo)) .bkTopo .bkResumoTopo > strong { flex: 0 0 auto; margin-left: auto; font-size: 15px; line-height: 20px; }
 @media (min-width: 720px) {
   :global(#root) .page.quadro :is(.qDialogo.qDialogo, .slotDireita.slotDireita:where(:has(> .bkFolhaGrupo))) .bkConteudo:has(> .bkResumo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 12px 16px; }

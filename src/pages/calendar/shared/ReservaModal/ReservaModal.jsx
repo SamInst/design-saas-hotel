@@ -220,7 +220,6 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   const roomDesc = roomDescMap[reserva.quarto] || roomDescMap[String(reserva.quarto)] || '';
   const catNome = cat?.nome || reserva.categoria || '';
   const displayTotal = reserva.valorTotal;
-  const displayPendente = Math.max(0, displayTotal + totalConsumo(reserva) - totalPago);
   const checkinTime = reserva.chegadaPrevista?.split(' ')[1]?.slice(0, 5) || '12:00';
   const checkoutTime = reserva.saidaPrevista?.split(' ')[1]?.slice(0, 5) || '12:00';
 
@@ -259,19 +258,12 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
 
   // Cabeçalho do card: descrição do apartamento (ou categoria) como chip.
   const headChip   = roomDesc || catNome;
-  // Sem saldo em aberto o bloco "Pendente" some e as colunas se reajustam.
-  const temPendente = displayPendente > 0.005;
 
   // ── Valores no mesmo desenho do passo "Resumo & Pagamento" ────────────────
   // Valor da diária no modo "Por diária" (o ajuste substitui o valor original).
   const diariaAdjValor = isDiariaAdj
     ? (adjResult?.diarias?.[0]?.valor ?? Math.max(0, Math.round((Number(priceAdj.value) || 0) * 100) / 100))
     : null;
-  // Uma diária só que já vale o total: a linha da diária repete o valor e o "Total" some.
-  const valorUnicoDiaria = effectiveDetalhes.length === 1
-    ? (isDiariaAdj ? diariaAdjValor : (effectiveDetalhes[0].valor_final ?? 0))
-    : null;
-  const totalRedundante = valorUnicoDiaria !== null && Math.abs(cardTotal - valorUnicoDiaria) < 0.005;
   // Quitado: as diárias ficam verdes e ganham o selo "(pago 100%)".
   // Pagamento único do grupo: o lançamento cobre todas as reservas e pertence ao
   // grupo, não a este apartamento. Aqui ficam só as diárias — lista de pagamentos,
@@ -342,8 +334,6 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   Object.assign(c, { obsEl, resumoViewEl, folha });
   const rodapeEl = rodapeView(c);
   const travado = !!(folha && !edicao && pagInline && !quitado);
-  const iniciais = (nome) => String(nome).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase();
-  const editarAba = (aba, tipo, pagar = false) => { setAcoesOpen(false); setAbaView(aba); setEditActiveTab(tipo); setEditing(true); if (pagar) setShowPayModal(true); };
   const rodapeFolha = () => {
     if (temOpcoes || soVoucher || doGrupo) return rodapeEl;
     const botoes = [

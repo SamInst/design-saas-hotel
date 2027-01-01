@@ -5,7 +5,6 @@
 :global(#root) .page.quadro .qGrade { border-radius: 0; background: var(--q-folha); }
 .quadro .qCat { background: var(--q-folha-2); color: var(--q-tinta); font-weight: 600; }
 .quadro .qBar { border-radius: 10px; font-weight: 600; box-shadow: 0 1px 3px rgb(22 27 51 / 0.18); }
-.quadro .qQuarto b { font-size: 15px; }
 
 @media (max-width: 1023px) {
   :global(#root) .page.quadro > .split .qTopo { padding-inline: 8px; }
@@ -95,7 +94,7 @@
 :global([data-theme='dark']) .quadro [role='rowgroup'] .qCat em { color: #e3c987; }
 .quadro [role='rowgroup'] .qQuarto { box-shadow: inset 4px 0 0 var(--faixa-cat); }
 
-.quadro .qQuartoCel { --sit: transparent; --sit-tx: var(--q-tinta-2); --sit-f: transparent; position: sticky; left: 0; z-index: 20; display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 6px 10px 6px 16px; overflow: hidden; border-right: 2px solid var(--q-divisor); background: var(--q-folha); box-shadow: inset 4px 0 0 var(--sit); }
+.quadro .qQuartoCel { --sit: transparent; --sit-tx: var(--q-tinta-2); --sit-f: transparent; position: sticky; left: 0; z-index: 20; display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 6px 10px 6px 16px; overflow: hidden; border-right: 2px solid var(--q-divisor); background: var(--q-folha); }
 .quadro .qQuartoCel > .qQuarto.qQuarto { position: static; width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .quadro .qQuartoCel .qQuarto b { color: var(--q-tinta); font-size: 16px; line-height: 20px; }
 .quadro .qQuartoCel .qQuarto small { display: block; max-width: 100%; overflow: hidden; color: var(--q-tinta-2); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
@@ -106,8 +105,8 @@
 .quadro :is(.qQuartoCel, .qStatusResumo button)[data-situacao='manutencao'], .quadro .qQuartoCel:has([data-situacao='manutencao']) { --sit: var(--q-perigo); --sit-tx: var(--q-perigo); --sit-f: color-mix(in srgb, var(--q-perigo) 12%, var(--q-folha)); }
 .quadro :is(.qStatusResumo button)[data-situacao='fora'], .quadro .qQuartoCel:has([data-situacao='fora']) { --sit: var(--q-borda); --sit-tx: var(--q-tinta-2); --sit-f: var(--q-folha-2); }
 .quadro .qStatusChip.qStatusChip { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; max-width: 100%; height: 20px; margin: 0 0 0 -6px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--sit-f); box-shadow: none; color: var(--sit-tx); font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.quadro .qStatusResumo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 0 auto; }
-.quadro .qStatusResumo button { --sit: var(--q-borda); display: inline-flex; align-items: center; gap: 5px; color: var(--q-tinta-2); font-size: 12px; }
+.quadro .qStatusResumo { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 0 auto; }
+.quadro .qStatusResumo button { --sit: var(--q-borda); display: inline-flex; align-items: center; gap: 5px; color: var(--q-tinta-2); }
 .quadro .qStatusResumo button svg { color: var(--sit); }
 .quadro .qStatusResumo b { color: var(--q-tinta); }
 
@@ -118,8 +117,7 @@
 .quadro .qQuartoCel:has([data-situacao='limpeza']) { --pilula: #ffb000; --pilula-tx: #231700; --sit: #ffb000; }
 .quadro .qQuartoCel:has([data-situacao='manutencao']) { --pilula: #d92d20; --pilula-tx: #ffffff; --sit: #d92d20; }
 .quadro .qQuartoCel:has([data-situacao='fora']) { --pilula: #667085; --pilula-tx: #ffffff; --sit: #667085; }
-.quadro .qQuartoCel .qStatusChip.qStatusChip { height: 22px; margin: 0; padding: 0 9px; border-radius: 999px; background: var(--pilula); color: var(--pilula-tx); font-weight: 700; }
-.quadro .qStatusResumo button[data-situacao] { padding: 2px 10px; border-radius: 999px; font-weight: 700; }
+.quadro .qQuartoCel .qStatusChip.qStatusChip { color: var(--pilula-tx); }
 .quadro .qStatusResumo button[data-situacao] :is(b, svg) { color: inherit; }
 .quadro .qStatusResumo button[data-situacao='livre'] { background: #12855a; color: #ffffff; }
 .quadro .qStatusResumo button[data-situacao='ocupado'] { background: #3d3fc4; color: #ffffff; }
@@ -138,8 +136,8 @@
 .quadro .qQuartoCel.qQuartoCel, .quadro .qLinha:hover .qQuartoCel.qQuartoCel { box-shadow: none; }
 .quadro .qQuartoCel .qStatusChip.qStatusChip, .quadro .qStatusResumo button[data-situacao] { position: relative; isolation: isolate; background: none; border-radius: 0; box-shadow: none; }
 .quadro .qQuartoCel .qStatusChip.qStatusChip { width: calc(100% - 4px); height: 28px; margin: 2px 0 0 0; padding: 0 8px; }
-.quadro .qStatusResumo button[data-situacao] { height: 26px; margin: 0 4px; padding: 0 10px; }
-.quadro .qStatusChip.qStatusChip::before, .quadro .qStatusResumo button[data-situacao]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 7px; background: var(--faixa); transform: skewX(20deg); }
+.quadro .qStatusResumo button[data-situacao] { padding: 0 10px; }
+.quadro .qStatusChip.qStatusChip::before, .quadro .qStatusResumo button[data-situacao]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--faixa); transform: skewX(20deg); }
 .quadro .qStatusChip.qStatusChip { --faixa: var(--pilula); }
 .quadro .qStatusResumo button[data-situacao='livre'] { --faixa: #12855a; }
 .quadro .qStatusResumo button[data-situacao='ocupado'] { --faixa: #3d3fc4; }
@@ -214,7 +212,7 @@
 @media (max-width: 800px) { :global(#root) .page.quadro .selHint.selHintMulti { grid-template-columns: 1fr; justify-items: center; gap: 6px; } .quadro .qSelContagem { justify-self: center; } }
 
 .quadro .qDia.qDia { position: relative; isolation: isolate; }
-.quadro .qDia.qDia:not(.qHoje, .qMarcado)::before { content: ''; position: absolute; inset: 4px; z-index: -1; border-radius: 12px; background: transparent; transition: background-color 0.18s ease, box-shadow 0.18s ease; }
+.quadro .qDia.qDia:not(.qHoje, .qMarcado)::before { content: ''; position: absolute; z-index: -1; background: transparent; transition: background-color 0.18s ease, box-shadow 0.18s ease; }
 .quadro .qDia.qDia:not(.qHoje, .qMarcado):hover:not(:disabled)::before { background: color-mix(in srgb, var(--q-acao) 14%, var(--q-folha)); }
 .quadro .qDia.qDia:is(.qHoje, .qMarcado):hover:not(:disabled) { filter: brightness(1.15); }
 @media (prefers-reduced-motion: reduce) { .quadro .qDia.qDia::before { transition: none; } }
@@ -315,30 +313,12 @@
 .quadro .qAptoCorpo { display: flex; flex: 1; flex-direction: column; gap: 14px; min-height: 0; padding: 18px 20px; overflow-y: auto; animation: qPeriodoEntra 0.2s cubic-bezier(0.2, 0, 0, 1); }
 .quadro .qAptoCorpo > * { flex-shrink: 0; }
 .quadro .qAptoCorpo h3 { margin: 4px 0 0; font-size: 14px; font-weight: 700; }
-.quadro .qAptoAgora { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 6px; background: var(--q-acao-suave); }
-.quadro .qAptoAgora :is(span, small) { color: var(--q-tinta-2); font-size: 13px; }
-.quadro .qAptoAgora b { font-size: 17px; }
 .quadro .qAptoAviso { margin: 0; padding: 10px 14px; border-radius: 6px; background: var(--st-solicitada-f); color: var(--st-solicitada-tx); }
-.quadro .qAptoCamas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
-.quadro .qAptoCamas li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; background: var(--q-acao-suave); text-align: center; }
-.quadro .qAptoCamas li:first-child { border-radius: 6px 0 0 6px; }
-.quadro .qAptoCamas li:last-child { border-radius: 0 6px 6px 0; }
-.quadro .qAptoCamas li b { font-size: 22px; line-height: 1; }
-.quadro .qAptoCamas li span { color: var(--q-tinta-2); font-size: 13px; }
-.quadro .qAptoCamas li[data-zero] { background: var(--q-folha-2); color: var(--q-tinta-2); opacity: 0.65; }
-.quadro .qAptoInfo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin: 0; }
-.quadro .qAptoInfo div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--q-linha); }
-.quadro .qAptoInfo dt { color: var(--q-tinta-2); }
-.quadro .qAptoInfo dd { margin: 0; font-weight: 600; text-align: right; }
 .quadro .qAptoVazio { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 32px 0; color: var(--q-tinta-2); text-align: center; }
 .quadro .qAptoBarra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .quadro .qAptoBarra b { margin-right: auto; }
 :global(#root) .page.quadro .qApto .qBtn:not(#_) { border-radius: 6px; }
 :global(#root) .page.quadro .qApto .qBtn.qBtnPrim:not(#_) { border-color: transparent; background: var(--q-acao); color: var(--q-acao-tx); }
-.quadro .qAptoForm { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; border-radius: 6px; background: var(--q-folha-2); }
-.quadro .qAptoForm label { display: flex; flex-direction: column; gap: 4px; color: var(--q-tinta-2); font-size: 13px; }
-.quadro .qAptoForm :is(select, input) { min-height: 40px; padding: 0 10px; border: 1px solid var(--q-linha); border-radius: 6px; background: var(--q-folha); color: var(--q-tinta); font: inherit; font-size: 16px; }
-.quadro .qAptoForm button { grid-column: 1 / -1; justify-content: center; }
 .quadro .qAptoItens { margin: 0; padding: 0; list-style: none; }
 .quadro .qAptoItens li { display: grid; grid-template-columns: minmax(0, 1fr) auto 100px; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--q-linha); }
 .quadro .qAptoItens li > span:first-child { display: flex; flex-direction: column; min-width: 0; }
@@ -352,14 +332,14 @@
 .quadro .qAptoFiltros button[aria-pressed='true'] { background: var(--q-acao); color: var(--q-acao-tx); }
 .quadro .qAptoMes { display: flex; align-items: center; justify-content: space-between; }
 .quadro .qAptoMes button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 6px; background: var(--q-folha-2); color: var(--q-tinta); cursor: pointer; }
-@media (max-width: 600px) { .quadro .qAptoCab { flex-wrap: wrap; gap: 8px; } .quadro .qAptoCab > b { display: none; } .quadro .qAptoCamas { grid-template-columns: repeat(2, 1fr); } .quadro .qAptoInfo, .quadro .qAptoForm { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .quadro .qAptoCab { flex-wrap: wrap; gap: 8px; } .quadro .qAptoCab > b { display: none; } }
 @media (prefers-reduced-motion: reduce) { .quadro .qAptoCorpo { animation: none; } }
 
 .quadro .qAptoRodape { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--q-linha); background: var(--q-folha-2); }
 .quadro .qAptoRodape span { color: var(--q-tinta-2); font-size: 13px; }
 .quadro .qAptoRodape .qBtn { min-width: 160px; justify-content: center; }
 .quadro .qAptoServicos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.quadro .qAptoServicos section { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--q-linha); border-radius: 6px; }
+.quadro .qAptoServicos section { flex-direction: column; justify-content: space-between; padding: 12px 14px; border-radius: 6px; }
 .quadro .qAptoServicos section > div { display: flex; flex-direction: column; gap: 2px; }
 .quadro .qAptoServicos span { color: var(--q-tinta-2); font-size: 13px; }
 .quadro .qAptoServicos .qBtn { justify-content: center; }
@@ -378,7 +358,7 @@
 @media (max-width: 600px) { .quadro .qAptoServicos { grid-template-columns: 1fr; } }
 .quadro :is(.qAptoServicos section, .qAcao)[data-tema='limpeza'] { --tema: #ffb000; --tema-tx: #231700; }
 .quadro :is(.qAptoServicos section, .qAcao)[data-tema='manutencao'] { --tema: #d92d20; --tema-tx: #fff; }
-.quadro .qAptoServicos section { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: space-between; gap: 12px; border: 0; background: color-mix(in srgb, var(--tema) 12%, var(--q-folha)); transition: background-color 0.2s ease; }
+.quadro .qAptoServicos section { display: grid; align-content: space-between; gap: 12px; border: 0; background: color-mix(in srgb, var(--tema) 12%, var(--q-folha)); transition: background-color 0.2s ease; }
 .quadro .qAptoServicos i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; background: var(--tema); color: var(--tema-tx); }
 .quadro .qAptoServicos section[data-ativa] { background: var(--tema); color: var(--tema-tx); }
 .quadro .qAptoServicos section[data-ativa] span { color: inherit; }
@@ -402,15 +382,15 @@
 :global(#root) .qAvisoManut { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; padding: 10px 14px; border-radius: 6px; background: color-mix(in srgb, #d92d20 12%, transparent); font-size: 13px; }
 .quadro .qAcaoDataHora { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 8px; margin: 0; padding: 0; border: 0; }
 .quadro .qAcaoDataHora legend { margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 500; }
-:global(#root) .quadro :is(.qAcaoCampo, .qAptoForm) :is(input, select, textarea):not(#_) { min-height: 48px; border: 1px solid var(--q-linha) !important; border-radius: 12px; background: transparent !important; box-shadow: none !important; }
-:global(#root) .quadro :is(.qAcaoCampo, .qAptoForm) :is(input, select, textarea):focus:not(#_) { outline: 0; border-color: color-mix(in srgb, var(--q-acao) 35%, var(--q-linha)) !important; }
+:global(#root) .quadro :is(.qAcaoCampo) :is(input, select, textarea):not(#_) { min-height: 48px; border: 1px solid var(--q-linha) !important; border-radius: 12px; background: transparent !important; box-shadow: none !important; }
+:global(#root) .quadro :is(.qAcaoCampo) :is(input, select, textarea):focus:not(#_) { outline: 0; border-color: color-mix(in srgb, var(--q-acao) 35%, var(--q-linha)) !important; }
 /* Reservas: checkbox quadrado no lugar da chave estilo iOS do tema global. */
 :global(html body[data-quadro] input[type='checkbox']) {
   width: 20px !important; height: 20px !important; min-width: 20px !important; min-height: 20px !important; max-width: 20px !important;
   border: 1.5px solid var(--q-borda) !important; border-radius: 4px !important; background: var(--q-folha) !important; box-shadow: none !important;
   -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color 0.15s, border-color 0.15s !important;
 }
-:global(html body[data-quadro] input[type='checkbox']:checked) { border-color: var(--q-acao) !important; background: var(--q-acao) !important; }
+:global(html body[data-quadro] input[type='checkbox']:checked) { border-color: var(--q-acao) !important; }
 :global(html body[data-quadro] input[type='checkbox']::after) { display: none !important; content: none !important; }
 :global(html body[data-quadro] input[type='checkbox']:checked) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat, var(--q-acao) !important; }
 :global([data-theme='dark'] body[data-quadro] input[type='checkbox']:checked) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23101628' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat, var(--q-acao) !important; }
@@ -474,7 +454,7 @@
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkDetalhes.bkDetalhes > .bkContato > :is(span, b) { grid-column: 1; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkDetalhes.bkDetalhes > .bkContato > span { grid-row: 1; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkDetalhes.bkDetalhes > .bkContato > b { grid-row: 2; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkDetalhes.bkDetalhes > .bkContato > .bkRedondo { grid-row: 1 / span 2; align-self: center; }
+:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkDetalhes.bkDetalhes > .bkContato > .bkRedondo { align-self: center; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkResumo > .bkSaldo.bkSaldo { grid-column: 2; grid-row: 2 / span 2; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkSaldo dl { padding-top: 10px; border-top: 1px solid var(--q-linha); }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkSaldo dl > div { padding: 2px 0; }
@@ -485,7 +465,7 @@
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkObs.bkObs:focus-within { border-color: var(--q-tinta-2); }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkObs.bkObs > span { color: var(--q-tinta-2); font-size: 13px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkObs.bkObs textarea:not(#_):not(#__) { min-height: 56px; padding: 0; border: 0 !important; border-radius: 0; outline: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--q-tinta); font-size: 15px; resize: none; }
-:global(#root) .page.quadro .qApto .qAptoCab.qAptoNovo { align-items: flex-start; padding: 20px 24px 8px; background: var(--q-acao); color: var(--q-acao-tx); border-top: 6px solid var(--faixa, transparent); }
+:global(#root) .page.quadro .qApto .qAptoCab.qAptoNovo { padding: 20px 24px 8px; background: var(--q-acao); color: var(--q-acao-tx); border-top: 6px solid var(--faixa, transparent); }
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='livre']) { --faixa: #12855a; }
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='ocupado']) { --faixa: #3d3fc4; }
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='dayuse']) { --faixa: #7e3fb5; }
@@ -493,7 +473,6 @@
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='limpeza']) { --faixa: #ffb000; }
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='manutencao']) { --faixa: #d92d20; }
 :global(#root) .page.quadro .qApto:has(.qAptoNovo .qStatusChip[data-situacao='fora']) { --faixa: #667085; }
-:global(#root) .page.quadro .qApto .qAptoNovo h2 { font-size: 22px; line-height: 28px; }
 :global(#root) .page.quadro .qApto .qAptoSub { display: flex; flex-flow: row wrap; align-items: center; gap: 6px 12px; margin-top: 4px; }
 :global(#root) .page.quadro .qApto .qAptoSub > span:first-child { color: var(--q-acao-tx); font-size: 14px; opacity: 0.8; }
 :global(#root) .page.quadro .qApto .qAptoSub .qStatusPar { width: auto; }
@@ -509,7 +488,6 @@
 :global(#root) .page.quadro .qApto .qAptoDados dd > span { display: inline-flex; align-items: center; gap: 6px; }
 :global(#root) .page.quadro .qApto .qAptoServicos { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 :global(#root) .page.quadro .qApto .qAptoServicos section { border-radius: 12px; }
-:global(#root) .page.quadro .qApto .qAptoAgora { border-radius: 12px; }
 @media (max-width: 600px) { :global(#root) .page.quadro .qApto .qAptoColunas { grid-template-columns: minmax(0, 1fr); } }
 :global(#root) .page.quadro .qApto .qAptoCab.qAptoNovo { align-items: center; }
 :global(#root) .page.quadro .qApto .qAptoNovo h2 { font-size: 30px; line-height: 36px; letter-spacing: -0.02em; }
@@ -566,7 +544,6 @@
 :global(#root) .page.quadro .qApto .qAptoBarra b { font-size: 15px; }
 :global(#root) .page.quadro .qApto .qAptoCorpo > .qAptoVazio { margin: 0; padding: 40px 16px; border: 1px solid var(--q-linha); border-radius: 12px; }
 @media (max-width: 600px) { :global(#root) .page.quadro .qApto .qItemForm { grid-template-columns: minmax(0, 1fr); } }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkTopo.bkTopo { align-items: center; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkTopo.bkTopo .bkSit { position: relative; isolation: isolate; display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 38px; padding: 0 22px; color: #fff; font-size: 17px; font-weight: 700; white-space: nowrap; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkTopo.bkTopo .bkSit::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: var(--cor, #667085); transform: skewX(20deg); }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkTopo.bkTopo .bkSit[data-status='hospedado'] { --cor: #12855a; }
@@ -615,43 +592,42 @@
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags > .glDatas > .glPar:first-child .nrRotulo.nrRotulo:last-child > b { font-size: 20px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags > .glDatas > .bkPagRodape { display: flex; justify-content: flex-end; margin: 0; padding: 0; border: 0; }
 @media (max-width: 600px) { :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .qSaldos { grid-template-columns: minmax(0, 1fr); } }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qNovoPagBtn.qNovoPagBtn.qNovoPagBtn { --btn-sheen: none; --btn-primary: var(--q-acao); --btn-primary-foreground: var(--q-acao-tx); display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0 0 12px; border-radius: 6px; font-size: 16px; font-weight: 700; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo > .glDatas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px 16px; margin: 0; padding: 0; border: 0; background: none; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; text-align: left; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child { grid-column: 1 / -1; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > span { color: var(--q-tinta-2); font-size: 13px; text-align: left; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):not(#_):not(#__) { box-sizing: border-box; width: 100%; max-width: none; height: 48px; min-height: 48px; margin: 0; padding: 0 14px !important; border: 1px solid var(--q-linha) !important; border-radius: 12px; background-color: var(--q-folha) !important; box-shadow: none; color: var(--q-tinta); font: inherit; font-size: 15px; text-align: left; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):focus-visible:not(#_):not(#__) { border-color: var(--q-acao) !important; outline: 2px solid var(--q-acao); outline-offset: 1px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > select:not(#_):not(#__) { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { height: 56px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--q-linha); }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { flex: 0 0 auto; width: auto; min-width: 140px; min-height: 44px; margin: 0; border-radius: 6px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar:last-child { --btn-sheen: none; --btn-primary: var(--q-acao); --btn-primary-foreground: var(--q-acao-tx); min-width: 220px; }
-@media (max-width: 600px) { :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo > .glDatas { grid-template-columns: minmax(0, 1fr); } :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { flex: 1; min-width: 0; } }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo > .glDatas { gap: 10px 12px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child { grid-column: auto; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo[data-largo] { grid-column: 1 / -1; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):not(#_):not(#__), :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { flex: 0 0 auto; height: 40px; min-height: 40px; max-height: 40px; border-radius: 6px; font-size: 14px; font-weight: 400; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { font-size: 16px; font-weight: 700; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha { padding-top: 10px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { min-width: 110px; min-height: 40px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar:last-child { min-width: 160px; }
+:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qNovoPagBtn.qNovoPagBtn.qNovoPagBtn { --btn-sheen: none; --btn-primary: var(--q-acao); --btn-primary-foreground: var(--q-acao-tx); display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 0 0 12px; border-radius: 6px; font-weight: 700; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo > .glDatas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; margin: 0; padding: 0; border: 0; background: none; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; text-align: left; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > span { color: var(--q-tinta-2); font-size: 13px; text-align: left; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):not(#_):not(#__) { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 0 14px !important; border: 1px solid var(--q-linha) !important; background-color: var(--q-folha) !important; box-shadow: none; color: var(--q-tinta); font: inherit; text-align: left; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):focus-visible:not(#_):not(#__) { border-color: var(--q-acao) !important; outline: 2px solid var(--q-acao); outline-offset: 1px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > select:not(#_):not(#__) { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { font-variant-numeric: tabular-nums; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--q-linha); }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { flex: 0 0 auto; width: auto; margin: 0; border-radius: 6px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar:last-child { --btn-sheen: none; --btn-primary: var(--q-acao); --btn-primary-foreground: var(--q-acao-tx); }
+@media (max-width: 600px) { :global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo > .glDatas { grid-template-columns: minmax(0, 1fr); } :global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { flex: 1; min-width: 0; } }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo > .glDatas { gap: 10px 12px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child { grid-column: auto; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo[data-largo] { grid-column: 1 / -1; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo > :is(select, input):not(#_):not(#__), :global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { flex: 0 0 auto; height: 40px; min-height: 40px; max-height: 40px; border-radius: 6px; font-size: 14px; font-weight: 400; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .nrRotulo.nrRotulo:first-child > input:not(#_):not(#__) { font-size: 16px; font-weight: 700; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha { padding-top: 10px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar { min-width: 110px; min-height: 40px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo .glAcaoLinha button.glAplicar.glAplicar:last-child { min-width: 160px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qSaldos { gap: 8px; margin-bottom: 8px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qSaldos > div { gap: 0; padding: 8px 12px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qSaldos dd { font-size: 16px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qNovoPagBtn.qNovoPagBtn.qNovoPagBtn { min-height: 40px; font-size: 14px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkTopo button:disabled:not(#_) { opacity: 0.35; cursor: not-allowed; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagFundo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / 0.55); }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal { display: flex; flex-direction: column; width: min(520px, 100%); max-height: 100%; overflow: hidden; border-radius: 12px; background: var(--q-folha); box-shadow: 0 24px 60px rgb(15 23 42 / 0.35); color: var(--q-tinta); outline: none; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--q-acao); color: var(--q-acao-tx); }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal > header h3 { margin: 0; color: inherit; font-size: 17px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal > header button:not(#_) { display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: rgb(255 255 255 / 0.12); color: #fff; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qPagCorpo { padding: 14px 16px 16px; overflow-y: auto; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qSaldos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qSaldos > div { display: flex; flex-direction: column; padding: 8px 12px; border: 1px solid var(--q-linha); border-radius: 12px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qSaldos dt { color: var(--q-tinta-2); font-size: 13px; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qSaldos dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-:global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .qPagModal .qSaldos [data-situacao='pendente'] dd { color: var(--q-alerta, #b45309); }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagFundo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / 0.55); }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal { display: flex; flex-direction: column; width: min(520px, 100%); max-height: 100%; overflow: hidden; border-radius: 12px; background: var(--q-folha); box-shadow: 0 24px 60px rgb(15 23 42 / 0.35); color: var(--q-tinta); outline: none; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--q-acao); color: var(--q-acao-tx); }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal > header h3 { margin: 0; color: inherit; font-size: 17px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal > header button:not(#_) { display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: rgb(255 255 255 / 0.12); color: #fff; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qPagCorpo { padding: 14px 16px 16px; overflow-y: auto; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qSaldos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qSaldos > div { display: flex; flex-direction: column; padding: 8px 12px; border: 1px solid var(--q-linha); border-radius: 12px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qSaldos dt { color: var(--q-tinta-2); font-size: 13px; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qSaldos dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+:global(#root) :is(.page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo), .cadPagHost.cadPagHost) .qPagModal .qSaldos [data-situacao='pendente'] dd { color: var(--q-alerta, #b45309); }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qPagos { margin: 0; padding: 0; list-style: none; border: 1px solid var(--q-linha); border-radius: 12px; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qPagos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 14px; text-align: left; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qPagos li + li { border-top: 1px solid var(--q-linha); }
@@ -676,7 +652,7 @@
 :global(#root) .page.quadro .qApto .qItemForm input:not([type='number']):not(#_):not(#__) { box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--q-linha) !important; border-radius: 12px; background: var(--q-folha) !important; color: var(--q-tinta); font: inherit; font-size: 15px; }
 :global(#root) .page.quadro .qApto .qItemForm footer > b { align-self: center; margin-right: auto; font-size: 16px; }
 :global(#root) .page.quadro .qApto .qItemAcoes { display: flex; justify-content: flex-end; gap: 8px; }
-:global(#root) .quadro .qAcaoPag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; min-inline-size: 0; margin: 0; padding: 12px; border: 1px solid var(--q-linha); border-radius: 12px; }
+:global(#root) .quadro .qAcaoPag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; min-inline-size: 0; margin: 0; border-radius: 12px; }
 :global(#root) .quadro .qAcaoPag legend { padding: 0 6px; font-size: 14px; font-weight: 700; }
 :global(#root) .quadro .qAcaoPag p { grid-column: 1 / -1; margin: 0; color: var(--q-tinta-2); font-size: 13px; }
 :global(#root) .quadro .qAcaoPag:disabled { opacity: 0.5; }
@@ -689,7 +665,7 @@
 :global(#root) .quadro .qAcao .qAptoRodape > span { margin-right: auto; }
 :global(#root) .quadro .qAcao.qAcaoAlto.qAcaoAlto { display: flex; flex-direction: column; height: min(760px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); }
 :global(#root) .quadro .qAcaoAlto > fieldset { flex: 1; min-height: 0; max-height: none; overflow-y: auto; align-content: start; }
-:global(#root) .quadro .qAcaoPag textarea[readonly]:not(#_):not(#__) { field-sizing: content; height: auto; min-height: 48px; padding: 12px 14px; line-height: 1.5; overflow: hidden; }
+:global(#root) .quadro .qAcaoPag textarea[readonly]:not(#_):not(#__) { field-sizing: content; min-height: 48px; padding: 12px 14px; line-height: 1.5; }
 :global(#root) .quadro .qAcaoPag textarea[readonly]:not(#_):not(#__) { flex: 0 0 auto; height: auto !important; max-height: none !important; overflow: visible; font-weight: 400; }
 :global(#root) .quadro .qAcaoPag select:not(#_):not(#__) { display: flex; align-items: center; justify-content: space-between; padding-block: 0 !important; }
 :global(#root) .page.quadro :is(.qDialogo.qDialogo .bkFolha.bkFolha, .slotDireita.slotDireita .bkFolha.bkFolhaGrupo) .bkConteudo .bkPags .qCons { --cor: #b45309; margin-top: 12px; }

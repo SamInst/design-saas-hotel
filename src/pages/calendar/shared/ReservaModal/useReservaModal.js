@@ -20,8 +20,6 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
   const [editCheckin,  setEditCheckin]  = useState(dragValues ? new Date(dragValues.checkin + 'T00:00:00') : new Date(reserva.dataInicio + 'T00:00:00'));
   const [editCheckout, setEditCheckout] = useState(dragValues ? new Date(dragValues.checkout + 'T00:00:00') : new Date(reserva.dataFim + 'T00:00:00'));
 
-  // ── Tabs ───────────────────────────────────────────────────────────────────
-  const [activeTab, setActiveTab] = useState('dados');
 
   // ── Pending ops + dirty tracking ───────────────────────────────────────────
   // Each op: { type: 'addPessoa'|'removePessoa'|'addPagamento'|'cancelPagamento', ...data }
@@ -82,7 +80,6 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
   const [pessoaQuery,     setPessoaQuery]     = useState('');
   const [pessoaResults,   setPessoaResults]   = useState([]);
   const [pessoaSearching, setPessoaSearching] = useState(false);
-  const [showAddPessoa,   setShowAddPessoa]   = useState(false);
   const [pendingPessoa,   setPendingPessoa]   = useState(null); // { titular, selected: Set<id> }
   const pessoaTimerRef = useRef(null);
 
@@ -92,14 +89,10 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
   const [cancelPagId,    setCancelPagId]    = useState(null);
   const [cancelMotivo,   setCancelMotivo]   = useState('');
   const [viewPagamento,      setViewPagamento]      = useState(null);
-  const [confirmPernoite,    setConfirmPernoite]    = useState(false);
   // Decisões da tela em balão sobre o próprio botão: { tipo, anchor, ... }
   const [balao, setBalao] = useState(null);
   const fecharBalao = useCallback(() => setBalao(null), []);
   const setaRef = useRef(null);
-  const [confirmAusente,     setConfirmAusente]     = useState(false);
-  const [confirmCancel,      setConfirmCancel]      = useState(false);
-  const [confirmCancel2,     setConfirmCancel2]     = useState(false);
   const [cancelMotivRes,     setCancelMotivRes]     = useState('');
   const pessoaWrapRef = useRef(null);
   const pessoaDropRef = useRef(null);
@@ -116,7 +109,6 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
 
   // ── Derived ────────────────────────────────────────────────────────────────
   const totalPago  = pagamentos.filter((p) => !p.cancelado && !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0);
-  const pendente   = reserva.valorTotal - totalPago;
   const dias       = diffDays(reserva.dataInicio, reserva.dataFim);
   const cat        = categorias.find((c) => c.quartos.includes(reserva.quarto));
   const allRoomIds = categorias.flatMap((c) => c.quartos);
@@ -236,7 +228,7 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
       setPendingPessoa({ titular: p, selected: new Set() });
     } else {
       handleAddPessoa(p);
-      setShowAddPessoa(false); setPessoaQuery(''); setPessoaResults([]);
+      setPessoaQuery(''); setPessoaResults([]);
     }
   };
 
@@ -254,7 +246,7 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
         .forEach((a) => toAdd.push(a));
     }
     toAdd.forEach((p) => handleAddPessoa(p));
-    setPendingPessoa(null); setShowAddPessoa(false); setPessoaQuery(''); setPessoaResults([]);
+    setPendingPessoa(null); setPessoaQuery(''); setPessoaResults([]);
   };
 
   // ── Caixa flutuante de resultados ────────────────────────────────────────
@@ -501,31 +493,7 @@ export function useReservaModal({ reserva, onClose, onUpdate, onSync, onNotify, 
   // The parent only keeps the current+next month in memory, so navigating the inline
   // calendar to other months would show no occupied nights. Lazily fetch reservations for
   // any month the user navigates to and accumulate them here.
-  const [extraReservas, setExtraReservas] = useState([]);
-  const fetchedMonthsRef = useRef(new Set());
-  const handleEditMonthChange = useCallback((year, month0) => {
-    const key = `${year}-${month0}`;
-    if (fetchedMonthsRef.current.has(key)) return;
-    fetchedMonthsRef.current.add(key);
-    hospedagemApi.buscar({
-      status: ['RESERVA_ATIVA', 'PERNOITE_ATIVO', 'PERNOITE_FINALIZADO'],
-      mes: month0 + 1,
-      ano: year,
-    }).then((data) => {
-      // /hospedagem/buscar returns a FLAT array of reservations (same as loadReservas).
-      const items = Array.isArray(data) ? data : [];
-      const seen = new Set();
-      const norm = [];
-      for (const r of items) {
-        if (!seen.has(r.id)) { seen.add(r.id); norm.push(normalizeReserva(r)); }
-      }
-      const valid = norm.filter((r) => r.dataInicio);
-      setExtraReservas((prev) => {
-        const known = new Set(prev.map((r) => r.id));
-        return [...prev, ...valid.filter((r) => !known.has(r.id))];
-      });
-    }).catch(() => { fetchedMonthsRef.current.delete(key); }); // allow retry on failure
-  }, []);
+  const [extraReservas] = useState([]);
 
   // Occupancy with midday semantics: a stay runs from MIDDAY of check-in to MIDDAY of
   // check-out. So per calendar day we track which half is taken:

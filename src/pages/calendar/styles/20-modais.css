@@ -27,11 +27,11 @@
 :global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:is([class*='_primary_'], [class*='_secondary_'], [class*='_danger_'], .rvBtn, .rcBtn, .balaoBtn) {
   min-height: 44px; padding-inline: 16px; border: 1px solid var(--q-linha); border-radius: 10px; background: var(--q-folha); box-shadow: none; color: var(--q-tinta); font-weight: 600;
 }
-:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:is([class*='_primary_'], .rvBtnPrimary, .rcBtnPrimary) { border-color: var(--q-acao); background: var(--q-acao); color: var(--q-acao-tx); }
+:global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:is([class*='_primary_'], .rvBtnPrimary) { border-color: var(--q-acao); background: var(--q-acao); color: var(--q-acao-tx); }
 :global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button[class*='_danger_'] { color: var(--q-perigo); }
 :global(body[data-quadro]) :is([role='dialog'], .janela, .rvGavetaCriar, .rvGaveta, .balao) button:disabled { opacity: 0.5; }
 
-:global(body[data-quadro]) :is(.nrOpcao, .orcQuartos, .rvAcoesMenu.rvAcoesMenu, .rvRodapeMenu, .balao.balao) { border: 1px solid var(--q-linha); border-radius: 12px; background: var(--q-folha); }
+:global(body[data-quadro]) :is(.orcQuartos, .rvAcoesMenu.rvAcoesMenu, .rvRodapeMenu, .balao.balao) { border: 1px solid var(--q-linha); border-radius: 12px; background: var(--q-folha); }
 :global(body[data-quadro]) :is(.rvAcoesMenu.rvAcoesMenu, .rvRodapeMenu, .balao.balao) { box-shadow: var(--q-sombra); }
 
 :global(#root) .page.quadro :is(.listaFundo, .qDialogo, .qCamada, .slotDireita.slotDireita:not(:empty)) { z-index: 96; }

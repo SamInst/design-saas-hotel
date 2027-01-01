@@ -18,12 +18,11 @@ export function montarEdicao(c, embutido) {
     editActiveTab, inline, goBackFromEdit, sincronizando, editCalcLoading } = c;
   const v = { ...c };
   Object.assign(v, periodoEdicao(v));
-  const { somaDia, podeCheckinDepois, podeCheckoutAntes, podeCheckoutDepois, valGravadas, valPersistidas, valDetalhes, unico, valAdj, valBaseDiarias, valBaseTotal, valAdjResult, valIsDiariaAdj, valDiariaValor, valTotal, valDiff, valPendente, valQuitado, valUnico, valRedundante, valOrigDetalhes, valOrigPorNoite, valDetalhesComAnterior, valGrupos, mostraOcupEd } = v;
+  const { unico,  } = v;
 
   const renderValoresLista = () => valoresLista(v);
 
   Object.assign(v, resumoEdicao(v));
-  const { pessoasMudaram, periodoMudou, totalAntes, difPessoas, mostraDif, pagoAntes, totalNovo, nAddPes, nRemPes, diasNovos, linhaCmp, linhasValores } = v;
 
   const renderComparador = (linhas) => comparador(v, linhas);
 

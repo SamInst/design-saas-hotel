@@ -23,7 +23,7 @@ import { PreviaReserva, PREVIA_ID, textoSaldo } from './components/grade/PreviaR
 import { saldoReserva, totalComConsumo } from './utils/saldo';
 import { AvisoDesfazer } from './components/topo/AvisoDesfazer';
 import { fmtBRL, fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor } from './utils/formatters';
-import { normalizeReserva, tiposDaCategoria, realcaGrupo } from './utils/reservaUtils';
+import { normalizeReserva, realcaGrupo } from './utils/reservaUtils';
 import { DAY_CELL_W, ROOM_H, LEFT_W, LEFT_W_NARROW, LEFT_W_MOBILE, BAR_INSET, VISIBLE_DAYS, DIAS_NA_TELA, CATEGORIA_PREMIUM, CORES_CATEGORIA, STATUS_LABEL, STATUS_FILTER_OPTIONS } from './constants/calendarConstants';
 import { useCalendarPage } from './hooks/useCalendarPage';
 import { useGradeTeclado } from './hooks/useGradeTeclado';
@@ -31,12 +31,12 @@ import { useGavetaFoco } from './hooks/useGavetaFoco';
 import { CalendarioMes, EsqueletoGrade } from './components/grade/CalendarioMes';
 import { Esqueleto, Dica } from './shared/comum';
 import { JanelaCtx, JanelaDirCtx, JanelaSheetCtx } from './shared/janelas/janelas';
-import { Balao, VeuSelecao, BalaoCelula, BalaoAcoes, BalaoConfirma } from './shared/balao';
+import { Balao, VeuSelecao, BalaoCelula, BalaoAcoes } from './shared/balao';
 import { ReservaModal } from './shared/ReservaModal/ReservaModal';
 import { SinoContagem, DayModal } from './components/listas/listas';
 import { GruposModal } from './components/grupos/grupos';
 import { RoomModal } from './components/apartamento/RoomModal';
-import { BuscaFechar, StatusFilterModal } from './components/listas/StatusFilterModal';
+import { StatusFilterModal } from './components/listas/StatusFilterModal';
 import { ResultadoBusca } from './components/listas/ResultadoBusca';
 import { IrParaData } from './components/topo/IrParaData';
 import { OrcamentosModal } from './components/orcamentos/OrcamentosModal';
@@ -53,23 +53,23 @@ export default function CalendarPage() {
     setSoMovimento, verOcupacao, setVerOcupacao, verSazonalidade, setVerSazonalidade, sazonalidadesCal,
     setSazonalidadesCal, listaKey, setListaKey, slotFolha, setSlotFolha, slotLista, setSlotLista,
     viewDate, setViewDate, collapsedCats, setCollapsedCats, selectedReserva, setSelectedReserva,
-    reservaDoGrupo, setReservaDoGrupo, showCreateModal, setShowCreateModal, createInit, setCreateInit,
+    reservaDoGrupo, showCreateModal, setShowCreateModal, createInit, setCreateInit,
     searchTerm, setSearchTerm, showSearchDropdown, setShowSearchDropdown, remoteSearchResults,
     setRemoteSearchResults, remoteSearchLoading, showSolicitacoes, setShowSolicitacoes, showGrupos,
     setShowGrupos, gruposRefreshKey, setGruposRefreshKey, grupoNomes, showOrcamentos, setShowOrcamentos,
     pagamentoModoAtivo, reservasSelecionadas, setReservasSelecionadas, showPagMultiploModal,
     setShowPagMultiploModal, pagMultiploSaving, showPagQuartoPicker, pagQuartoAlvo, setPagQuartoAlvo,
-    winWide, slotDir, setSlotDir, slotEsq, setSlotEsq, orcCount, setOrcCount, fechandoReserva,
+    winWide, slotDir, setSlotDir, fechandoReserva,
     setFechandoReserva, gridScrollRef, gridW, novasIds, setNovasIds, focoNova, setFocoNova, isDesktop,
     winMobile, escolhaGrupo, setEscolhaGrupo, grupoInicial, setGrupoInicial, dayModal, setDayModal,
     diaSel, showMonthPicker, setShowMonthPicker, pickerYear, setPickerYear, roomModal,
-    setRoomModal, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, setVeuHint, veuGrade,
+    setRoomModal, selRoom, selStart, setSelHover, multiSel, setMultiSel, veuHint, veuGrade,
     setVeuGrade, selAncora, setSelAncora, multiAncora, setMultiAncora, sairMulti, selecoes, setSelecoes,
     limparSel, alternarMulti, criarGrupoSelecao, fecharGavetaPorFora, dragState, ghostDrag, notif,
     lastHoverRef, searchRef, monthPickerRef, dragJustHappenedRef, dragEditValues, setDragEditValues,
     notify, loadReservas, days, daysStr, firstDayStr, lastDayStr, shiftMonth, goToToday, shiftDay,
-    monthLabel, showStatusFilter, setShowStatusFilter, statusModalFilter, setStatusModalFilter,
-    statusFilterRef, floatExpanded, setFloatExpanded, allReservas, filteredReservas, searchResults,
+    monthLabel, statusModalFilter, setStatusModalFilter,
+    allReservas, filteredReservas, searchResults,
     remoteSearchByMonth, navigateToReserva, solicitadasCount, pagMultiploValorTotal,
     pagMultiploValorPago, pagMultiploLastPayer, handleApproveSolicitacao, handleRejectSolicitacao,
     handleCellClick, isCellSelected, handleBarMouseDown, handleResizeMouseDown, handleDragHover,
@@ -1049,7 +1049,7 @@ export default function CalendarPage() {
           onNotify={notify}
           onAlterado={loadReservas}
           naAba={false}
-          onCount={setOrcCount} buscaExterna={searchTerm}
+          buscaExterna={searchTerm}
         />
       )}
       </JanelaCtx.Provider>
@@ -1192,9 +1192,3 @@ export default function CalendarPage() {
     </TemaCalendarioContext.Provider>
   );
 }
-
-// Recepção e outras telas montam as gavetas na mesma área da direita do calendário.
-export { styles as calendarStyles, JanelaDirCtx, JanelaCtx, rotuloHospedagemTipo, rotuloReservaTipo, BalaoConfirma, Balao, BalaoAcoes, tiposDaCategoria };
-
-export { normalizeReserva };
-export { ReservaModal, CreateModal };

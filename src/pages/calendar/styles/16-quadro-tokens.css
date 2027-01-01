@@ -42,7 +42,7 @@
 }
 
 :global(#root) .page.quadro,
-:global(#root) .page.quadro :is(.rvGaveta.rvGaveta, .rvGavetaCriar.rvGavetaCriar, .slotDireita .janela.janela, .slotLista .janela.janela, .bkFolha.bkFolha, .sidePanel.lb) {
+:global(#root) .page.quadro :is(.rvGaveta.rvGaveta, .rvGavetaCriar.rvGavetaCriar, .slotDireita .janela.janela, .slotLista .janela.janela, .bkFolha.bkFolha) {
   --l-card: var(--q-folha); --surface: var(--q-folha); --l-bg: var(--q-fundo); --l-fg: var(--q-tinta);
   --l-muted-fg: var(--q-tinta-2); --l-border: var(--q-linha); --border: var(--q-linha);
   --l-primary: var(--q-acao); --violet: var(--q-acao); --l-primary-fg: var(--q-acao-tx);
@@ -53,10 +53,10 @@
 }
 
 :global(#root) .page.quadro {
-  background: var(--q-fundo); color: var(--q-tinta); padding: 0 20px 20px; gap: 0;
+  background: var(--q-fundo); color: var(--q-tinta); gap: 0;
   font-family: 'Geist Variable', system-ui, sans-serif; font-size: 14px; line-height: 20px;
 }
-.quadro :is(.qDia, .qQuarto, .qPeriodo, .qBar, .qStat, .qTopo) { font-variant-numeric: tabular-nums; }
+.quadro :is(.qDia, .qQuarto, .qPeriodo, .qBar, .qTopo) { font-variant-numeric: tabular-nums; }
 .quadro :is(button, input, select, [role='button'], [role='gridcell'], [role='tab']):focus-visible {
   outline: 2px solid var(--q-acao); outline-offset: 2px;
 }

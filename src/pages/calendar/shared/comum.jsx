@@ -1,9 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Info } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
-import { Modal } from '../../../components/ui/Modal';
-import { FormField, Select } from '../../../components/ui/Input';
 import icoPix from '../../../assets/pagamento/pix.png';
 import icoCartao from '../../../assets/pagamento/cartao.png';
 import icoDinheiro from '../../../assets/pagamento/dinheiro.png';
@@ -14,8 +11,7 @@ import styles from '../BookingCalendar.module.css';
 import { tr } from '../../../i18n';
 import { calcAge } from '../utils/dateUtils';
 import { fmtBRL, fmtCpf, diariasTxt } from '../utils/formatters';
-import { ocupComValorCriancas, adicionalMenor, temMenor, opcoesTipo } from '../utils/reservaUtils';
-import { CalendarButton } from '../../../components/ui/CalendarButton';
+import { adicionalMenor, temMenor } from '../utils/reservaUtils';
 
 /** "11/10/2026 15:09:04" → data em cima, hora embaixo. */
 // Sazonalidades das diárias, fora da tabela: nome e as diárias afetadas.
@@ -35,42 +31,6 @@ export function ResumoSazonalidade({ detalhes }) {
           {nums.length === 1 ? tr('Diária {{n}}', { n: nums[0] }) : tr('Diárias {{n}}', { n: nums.join(', ') })}, “{nome}”
         </div>
       ))}
-    </div>
-  );
-}
-
-// Pagamentos lançados na criação, na mesma tabela da view da reserva.
-export function TabelaPagamentosCriar({ lista, tiposPagamento, onRemover }) {
-  const forma = (pg) => tiposPagamento.find((t) => t.id === pg.tipo_pagamento?.id)?.descricao ?? pg.tipo_pagamento?.descricao ?? '';
-  return (
-    <div className={styles.dtScroll}>
-      <table className={styles.dtTable}>
-        <thead><tr>
-          <th>{tr('Forma de pagamento & data hora')}</th><th>{tr('Pagador')}</th><th className={styles.dtDir}>{tr('Valor')}</th><th />
-        </tr></thead>
-        <tbody>
-          {lista.map((pg) => (
-            <tr key={pg._localId}>
-              <td>
-                <span className={styles.dtForma}>
-                  <span className={styles.finPgIcon}>{iconePagamento(forma(pg))}</span>
-                  <span>
-                    <span className={styles.dtCelTit}>{forma(pg) || pg.descricao || tr('Pagamento')}</span>
-                    <span className={styles.dtCelSub}>{pg._criadoEm || '—'}</span>
-                  </span>
-                </span>
-              </td>
-              <td className={[styles.dtQuebra, styles.dtPagador].join(' ')}>{pg.nome_pagador || '—'}</td>
-              <td className={[styles.dtDir, styles.dtValor].join(' ')}>{fmtBRL(pg.valor)}</td>
-              <td className={styles.gdAcaoCel}>
-                <CalendarButton variant="destructive" type="button" className={[styles.rvSecBtn, styles.rvSecBtnPerigo].join(' ')} onClick={() => onRemover(pg)}>
-                  {tr('Remover')}
-                </CalendarButton>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -103,17 +63,6 @@ export function HospedesResumo({ lista, rotuloTitular = tr('Titular'), acoesTitu
   );
 }
 
-export function DataHora({ valor }) {
-  if (!valor) return '—';
-  const [data, hora] = String(valor).split(' ');
-  return (
-    <span className={styles.dtDataHora}>
-      {data}
-      {hora && <small>{hora.slice(0, 5)}</small>}
-    </span>
-  );
-}
-
 export const iconePagamento = (desc) => {
   const d = (desc ?? '').toUpperCase();
   const src = d.includes('PIX') ? icoPix
@@ -128,29 +77,6 @@ export const iconePagamento = (desc) => {
 // Valor antes da sazonalidade, riscado ao lado do valor atual.
 export const SazAntes = ({ valor, acr, qtd = 1 }) => (acr != null && valor != null && Math.abs(acr) >= 0.005
   ? <s className={styles.rcDiariaOld}>{fmtBRL((valor - acr) * qtd)}</s> : null);
-
-export function LinhasDiarias({ grupos }) {
-  return grupos.map((g, _i, todos) => (
-    <div key={g.key} className={styles.grpFinDia}>
-      <span>
-        <small>{[g.meia ? tr('Meia diária') : null, ocupComValorCriancas(g.hosp, g.criancas), `${diariasTxt(g.qtd)} × ${fmtBRL(g.valor)}`].filter(Boolean).join(' · ')}</small>
-        {g.saz && (
-          <span className={styles.gdSaz}>
-            <AlertTriangle size={14} className={styles.gdSazIco} />
-            {tr('Sazonalidade aplicada: {{saz}}', { saz: g.saz })}
-            {g.acr != null && ` (${g.acr > 0 ? '+' : '−'}${fmtBRL(Math.abs(g.acr * g.qtd))})`}
-          </span>
-        )}
-      </span>
-      {(todos.length > 1 || g.acr != null) && (
-        <span>
-          {g.acr != null && <s className={styles.rcDiariaOld}>{fmtBRL((g.valorOriginal - g.acr) * g.qtd)}</s>}
-          {fmtBRL(g.valor * g.qtd)}
-        </span>
-      )}
-    </div>
-  ));
-}
 
 export const linhasMenores = (detalhes) => {
   const porMenor = new Map();
@@ -194,44 +120,6 @@ export function LinhasDiariasGl({ grupos }) {
       )}
     </div>
   ));
-}
-
-export function TipoHospedagemSelect({ value, onChange, compacto = false, vazio = null, opcoes = null }) {
-  const lista = opcoesTipo(opcoes, value);
-  if (compacto) {
-    return (
-      <Select value={value ?? ''} title={tr('Tipo de hospedagem')} aria-label={tr('Tipo de hospedagem')}
-        className={[styles.tipoCompacto, !value ? styles.criarTipoVazio : ''].join(' ')}
-        onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">{vazio ?? tr('Tipo de hospedagem')}</option>
-        {lista.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </Select>
-    );
-  }
-  return (
-    <FormField label={tr('Tipo de hospedagem')}>
-      <Select value={value ?? ''} aria-label={tr('Tipo de hospedagem')} className={!value ? styles.criarTipoVazio : ''} onChange={(e) => onChange(e.target.value || undefined)}>
-        <option value="">{tr('Selecione...')}</option>
-        {lista.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </Select>
-    </FormField>
-  );
-}
-
-// ─── Confirm Modal ────────────────────────────────────────────────────────────
-export function ConfirmModal({ title, message, onConfirm, onCancel }) {
-  return (
-    <Modal open onClose={onCancel} size="sm" title={title}
-      footer={
-        <div className={styles.footerRight}>
-          <CalendarButton as={Button} variant="outline" baseVariant="secondary" onClick={onCancel}>{tr('Cancelar')}</CalendarButton>
-          <CalendarButton as={Button} variant="primary" baseVariant="primary"   onClick={onConfirm}>{tr('Confirmar')}</CalendarButton>
-        </div>
-      }
-    >
-      <p style={{ margin: 0, fontSize: 14, color: 'var(--text)' }}>{message}</p>
-    </Modal>
-  );
 }
 
 // Carregamento em esqueleto: a forma do conteúdo aparece antes dos dados.

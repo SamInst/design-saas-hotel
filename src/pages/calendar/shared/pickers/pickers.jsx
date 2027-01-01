@@ -10,7 +10,7 @@ import { formatDate, calcAge } from '../../utils/dateUtils';
 import { fmtRoom, fmtCpf, rotuloTipo } from '../../utils/formatters';
 import { opcoesTipo } from '../../utils/reservaUtils';
 import { ADULTOS_DO_TIPO, RECENTES_TTL, RECENTES_TAMANHO } from '../../constants/calendarConstants';
-import { Esqueleto, Dica } from '../comum';
+import { Dica } from '../comum';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
 
 // ─── Room Combobox (single or multi-select) ───────────────────────────────────
@@ -227,40 +227,6 @@ export function RoomCombobox({ value, onChange, availableRooms, categorias, room
         }
       </button>
       {dropdown}
-    </div>
-  );
-}
-
-// ─── Sem Cadastro Hospedes Picker (orçamento sem cadastro) ───────────────────
-// Hóspedes sem cadastro (orçamento/solicitação): um campo que abre um painel com tipo de
-// hospedagem e a quantidade de adultos e crianças (idade de cada criança, que entra no preço).
-// O valor continua sendo a lista [{ nome, dataNascimento, _adulto }] usada no salvar.
-export function ChipsApartamentos({ value, onChange, availableRooms, categorias, singleSelect, disabled, loading }) {
-  if (loading) return <Esqueleto linhas={2} avatar={false} />;
-  const escolhidos = value.map(String);
-  const alternar = (q) => {
-    const k = String(q);
-    if (escolhidos.includes(k)) onChange(value.filter((v) => String(v) !== k));
-    else onChange(singleSelect ? [k] : [...value, k]);
-  };
-  return (
-    <div className={styles.chipsApts}>
-      {categorias.map((c) => (
-        <div key={c.id}>
-          <p>{c.nome}</p>
-          <div>
-            {c.quartos.map((q) => {
-              const on = escolhidos.includes(String(q));
-              return (
-                <button key={q} type="button" aria-pressed={on} className={on ? styles.chipOn : ''}
-                  disabled={disabled || (!on && !availableRooms.includes(q))} onClick={() => alternar(q)}>
-                  {fmtRoom(q)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -624,13 +590,24 @@ export function RoomHospedesPicker({ value = [], onChange, extra = null, empresa
             placeholder={isEmpresaMode ? tr('Razão social ou CNPJ') : tr('Buscar por nome ou CPF')} aria-label={tr('Buscar pessoa')} />
           {searching && <Loader2 size={16} className={styles.spin} aria-label={tr('Carregando')} />}
         </div>
-        {value.map((h) => (
-          <div key={h.id} className={styles.nrRotulo}>
-            <span>{h.nome}</span>
-            <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
-            <CalendarButton variant="ghost" type="button" className={styles.nrLixo} onClick={() => rem(h.id)} aria-label={tr('Remover {{nome}}', { nome: h.nome })}><Trash2 size={16} /></CalendarButton>
-          </div>
-        ))}
+        {value.length > 0 && (
+          <ul className={styles.cadPessoas}>
+            {value.map((h, i) => {
+              const partes = String(h.nome ?? '').trim().split(/\s+/);
+              return (
+                <li key={h.id}>
+                  <i aria-hidden="true">{[partes[0]?.[0], partes.length > 1 ? partes.at(-1)[0] : ''].join('').toUpperCase()}</i>
+                  <div><b>{h.nome}</b><small>{h.cpf ? `CPF ${fmtCpf(h.cpf)}` : tr('CPF não informado')}</small></div>
+                  <em data-titular={i === 0 ? '' : undefined}>{i === 0 ? tr('Titular') : tr('Acompanhante')}</em>
+                  {i > 0 && (
+                    <button type="button" title={tr('Tornar titular')} aria-label={tr('Tornar titular')} onClick={() => onChange([h, ...value.filter((x) => x.id !== h.id)])}><Star size={16} /></button>
+                  )}
+                  <button type="button" data-remover="" aria-label={tr('Remover {{nome}}', { nome: h.nome })} onClick={() => rem(h.id)}><Trash2 size={16} /></button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {dropdown}
       </div>
     );

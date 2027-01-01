@@ -1,68 +1,9 @@
 /* ── ReservaModal mobile responsive ─────────────────────────────────────────── */
 @media (max-width: 600px) {
-  /* Stack columns vertically */
-  .rvTwoCol { flex-direction: column; }
-
-  .rvLeft {
-    width: 100%;
-    min-height: unset;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 14px 16px;
-  }
-  .rvLeftFull { border-bottom: none; }
-
-  .rvRight {
-    padding: 14px 16px 16px;
-    overflow-y: unset;
-  }
-
-  /* Header */
-  .rvHeader { padding: 12px 46px 12px 14px; }
-  .rvHeaderTitle { font-size: 14px; }
-  .rvRoomCard { min-width: 44px; width: 44px; height: 44px; }
-  .rvRoomCardNum { font-size: 17px; }
-
-  /* Dates row — shrink text to fit */
-  .rvDateValue { font-size: 13px; }
-  .rvDateTime  { font-size: 10px; }
-  .rvNightsNum { font-size: 16px; }
 
   /* Footer buttons wrap */
-  .rvFooter { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .rvBtn { flex: 1; min-width: 72px; font-size: 12px; padding: 7px 10px; }
 }
-
-/* ── Status filter modal search ──────────────────────────────────────────── */
-.statusFilterSearch {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.statusFilterSearchIcon {
-  position: absolute;
-  left: 8px;
-  color: var(--text-2);
-  pointer-events: none;
-  flex-shrink: 0;
-}
-.statusFilterSearchInput {
-  width: 100%;
-  padding: 6px 8px 6px 28px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 12px;
-  font-family: inherit;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-}
-.statusFilterSearchInput:focus { border-color: var(--violet); }
 
 /* ── Step 3 — card por apartamento ───────────────────────────────────────── */
 .rcCard {
@@ -105,30 +46,7 @@
 }
 :root[data-theme="dark"] .rcChipRed { color: #f87171; }
 /* "Titular" — mesmo verde do avatar do hóspede */
-.rcChipGreen {
-  background: color-mix(in srgb, #10b981 16%, transparent);
-  color: #047857;
-}
-:root[data-theme="dark"] .rcChipGreen { color: #34d399; }
 .rcHeadMeta { font-size: 12px; color: var(--text-2); white-space: nowrap; }
-
-/* Total · Pago · Pendente */
-.rcStats {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px; background: var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.rcStat { background: var(--surface); padding: 12px 16px; min-width: 0; }
-.rcStatLabel { font-size: 12px; color: var(--text-2); margin-bottom: 3px; }
-.rcStatVal { font-size: 19px; font-weight: 600; color: var(--text); white-space: nowrap; }
-.rcStatMuted .rcStatVal { color: var(--text-2); }
-.rcStatOk   .rcStatVal { color: var(--emerald); }
-.rcStatWarn { background: color-mix(in srgb, #f59e0b 24%, var(--surface)); }
-.rcStatWarn .rcStatLabel,
-.rcStatWarn .rcStatVal { color: #b45309; }
-:root[data-theme="dark"] .rcStatWarn { background: color-mix(in srgb, #f59e0b 16%, var(--surface)); }
-:root[data-theme="dark"] .rcStatWarn .rcStatLabel,
-:root[data-theme="dark"] .rcStatWarn .rcStatVal { color: #fbbf24; }
 
 /* Ações */
 .rcActions {
@@ -147,23 +65,11 @@
 }
 .rcBtn:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
 .rcBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-.rcBtnPrimary { background: var(--violet); border-color: var(--violet); color: #fff; }
-.rcBtnPrimary:hover { background: var(--violet-2); border-color: var(--violet-2); color: #fff; }
 /* Pagamento — mesmo tratamento do "Desconto", sem fundo, no violeta */
 .rcBtnPay { border-color: color-mix(in srgb, var(--violet) 45%, var(--border)); color: var(--violet); }
 .rcBtnPay:hover:not(:disabled) {
   border-color: var(--violet); color: var(--violet);
   background: color-mix(in srgb, var(--violet) 10%, transparent);
-}
-/* Desconto — laranja */
-.rcBtnWarn { border-color: color-mix(in srgb, #f97316 45%, var(--border)); color: #f97316; }
-.rcBtnWarn:hover:not(:disabled) {
-  border-color: #f97316; color: #f97316;
-  background: color-mix(in srgb, #f97316 10%, transparent);
-}
-.rcBtnWarnActive {
-  border-color: #f97316; color: #f97316;
-  background: color-mix(in srgb, #f97316 15%, transparent);
 }
 /* Totais do apartamento em lista, logo abaixo das diárias */
 .rcResumoList {
@@ -199,54 +105,11 @@
 .meiaDiariaAviso { font-size: 11px; font-weight: 600; color: #b45309; }
 :root[data-theme="dark"] .meiaDiariaAviso { color: #fbbf24; }
 
-/* ── Caixa de aviso em destaque vermelho ─────────────────────────────────── */
-.avisoBox {
-  display: flex; align-items: flex-start; gap: 10px;
-  padding: 11px 13px; border-radius: 10px;
-  background: color-mix(in srgb, #ef4444 9%, var(--surface));
-  border: 1px solid color-mix(in srgb, #ef4444 38%, transparent);
-  color: #b91c1c;
-}
-.avisoBoxIcon { flex-shrink: 0; margin-top: 1px; color: #dc2626; display: flex; }
-.avisoBoxBody { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.avisoBoxTitle {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
-  color: inherit;
-}
-.avisoBoxText { font-size: 12px; line-height: 1.5; color: inherit; margin: 0; }
-.avisoBoxText b { font-weight: 700; }
-:root[data-theme="dark"] .avisoBox {
-  background: color-mix(in srgb, #ef4444 14%, var(--surface));
-  color: #fca5a5;
-}
-:root[data-theme="dark"] .avisoBoxIcon { color: #f87171; }
-
 /* Valores do grupo — continuam a mesma lista, só separados por um traço */
-.rcResumoGrupo {
-  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  padding-top: 6px; margin-top: 4px;
-}
 .rcResumoGreen  { color: #047857; }
 .rcResumoDanger { color: #b91c1c; }
 :root[data-theme="dark"] .rcResumoGreen  { color: #34d399; }
 :root[data-theme="dark"] .rcResumoDanger { color: #f87171; }
-
-/* Ações compactas no cabeçalho do card (à direita do título do apartamento) */
-.rcHeadActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.rcHeadActions .rcBtn { flex: 0 0 auto; min-width: 0; padding: 6px 10px; font-size: 12px; }
-/* Total do apartamento, à direita do cabeçalho quando o card está recolhido */
-.rcHeadTotal { margin-left: auto; flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-/* Mostrar/ocultar os detalhes do apartamento */
-.rcToggleBtn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; padding: 0;
-  border: none; background: none; border-radius: 3px;
-  color: var(--text-2); cursor: pointer;
-  transition: color 0.12s ease;
-}
-.rcToggleBtn:hover { color: var(--text); }
-.rcToggleOpen { transform: rotate(180deg); transition: transform 0.15s ease; }
 
 /* Seções internas */
 .rcSection { padding: 12px 16px; border-bottom: 1px solid var(--border); }
@@ -279,50 +142,15 @@
 :root[data-theme="dark"] .rcDiariaTag { color: #34d399; }
 
 /* ── View da reserva reaproveitando o card do passo 3 ────────────────────── */
-/* Período — check-in / check-out / diárias, sem fundo nem sombra */
-.rcPeriodRow { display: flex; align-items: stretch; gap: 0; padding: 0; }
-/* Período sozinho na seção: datas à esquerda, contadores empurrados p/ direita */
-.rvPeriodRowFull { width: 100%; }
-.rvPeriodRowFull .ovDateCell + .ovNightsCell { margin-left: auto; }
-
-/* Pago — mesmo tratamento do "Pendente", em verde */
-.rcStatGreen { background: color-mix(in srgb, #10b981 20%, var(--surface)); }
-.rcStatGreen .rcStatLabel,
-.rcStatGreen .rcStatVal { color: #047857; }
-:root[data-theme="dark"] .rcStatGreen { background: color-mix(in srgb, #10b981 14%, var(--surface)); }
-:root[data-theme="dark"] .rcStatGreen .rcStatLabel,
-:root[data-theme="dark"] .rcStatGreen .rcStatVal { color: #34d399; }
-
-/* Total — mesmo fundo/borda do botão "Voucher" (.rvBtnGold) */
-.rcStatGold {
-  background: rgba(245, 158, 11, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.32);
-}
-.rcStatGold .rcStatLabel,
-.rcStatGold .rcStatVal { color: #b45309; }
-:root[data-theme="dark"] .rcStatGold .rcStatLabel,
-:root[data-theme="dark"] .rcStatGold .rcStatVal { color: #fbbf24; }
-
-/* Pendente — saldo em aberto, em vermelho */
-.rcStatDanger { background: color-mix(in srgb, #ef4444 18%, var(--surface)); }
-.rcStatDanger .rcStatLabel,
-.rcStatDanger .rcStatVal { color: #b91c1c; }
-:root[data-theme="dark"] .rcStatDanger { background: color-mix(in srgb, #ef4444 14%, var(--surface)); }
-:root[data-theme="dark"] .rcStatDanger .rcStatLabel,
-:root[data-theme="dark"] .rcStatDanger .rcStatVal { color: #f87171; }
 
 /* Ações centralizadas fora do card — botões maiores, sem bordas de seção */
 .rcActionsCenter {
   justify-content: center;
   padding: 2px 0 0; border-bottom: none;
 }
-.rcActionsCenter .rvAcoesWrap { margin-left: 0; }
-.rcActionsCenter .rvAcoesBtn { min-width: 200px; justify-content: center; padding: 11px 24px; }
 .rcActionsCenter .rvBtn { min-width: 150px; padding: 11px 20px; }
 /* Centralizado: o menu não empurra mais os botões para a direita */
 .rcActionsCenter .rvAcoesWrap { margin-left: 0; }
-/* Sozinho na linha, o menu ocupa a largura confortável de antes */
-.rcActionsCenter .rvAcoesWrap:only-child .rvAcoesBtn { min-width: 260px; }
 /* Menu ancorado no centro do botão, já que ele não fica mais à direita */
 .rcActionsCenter .rvAcoesMenu {
   left: 50%; right: auto; transform: translateX(-50%);
@@ -336,58 +164,12 @@
 /* Pagamentos clicáveis dentro do card */
 .step3PagRow.pagCardClickable:hover .step3PagDesc { color: var(--violet); }
 
-/* Observação — rodapé do card */
-.rcObsToggle {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 12px 16px;
-  background: none; border: none; font-family: inherit; font-size: 13px;
-  color: var(--text-2); cursor: pointer; text-align: left;
-  transition: color 0.12s;
-}
-.rcObsToggle:hover { color: var(--violet); }
-
 /* ── Coluna dos quartos escura, como o cabeçalho do Financeiro ─────────────── */
 .page {
-  --l-hero:     oklch(0.27 0.045 262);
-  --l-hero-cat: oklch(0.225 0.04 262);
   --l-hero-fg:  oklch(0.97 0.005 250);
   --l-hero-mut: oklch(0.76 0.03 258);
   --l-hero-ln:  oklch(1 0 0 / 10%);
 }
-[data-theme='dark'] .page {
-  --l-hero:     oklch(0.33 0.06 264);
-  --l-hero-cat: oklch(0.28 0.05 264);
-}
-.dayHeaderRow { border-bottom: none; }
-.dayHeader { box-shadow: inset 0 -1px 0 var(--border); }
-.cornerCell {
-  background: var(--l-hero); color: var(--l-hero-mut);
-  border-right-color: var(--l-hero-ln); box-shadow: inset 0 -1px 0 var(--l-hero-ln);
-}
-.catRow { border-bottom: none; box-shadow: inset 0 -1px 0 var(--border); }
-.catLabel, .catRow:hover .catLabel {
-  background: var(--l-hero-cat); color: var(--l-hero-fg);
-  box-shadow: inset 0 -1px 0 var(--l-hero-ln), inset -1px 0 0 var(--l-hero-ln);
-}
-.catRow:hover .catLabel { background: color-mix(in oklch, var(--l-hero-cat) 88%, white); }
-.catLabel .chevronIcon { color: var(--l-hero-mut); }
-.roomRow { border-bottom: none; }
-.roomCells::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: var(--border); pointer-events: none;
-}
-.roomLabel {
-  background: var(--surface);
-  border-right-color: var(--border); box-shadow: inset 0 -1px 0 var(--border);
-  transition: background 0.12s;
-}
-.roomLabel:hover { background: color-mix(in oklch, var(--l-accent) 60%, var(--surface)); }
-.roomLabel .roomNum { font-size: 13px; font-weight: 600; color: var(--text); transition: color 0.12s; }
-.roomLabel:hover .roomNum { color: var(--violet); }
-.roomLabel .roomPax { font-size: 12px; font-weight: 400; color: var(--text-2); }
-.catRow, .catRow:hover { background: var(--l-hero-cat); box-shadow: inset 0 -1px 0 var(--l-hero-ln); }
-.catRow:hover, .catRow:hover .catLabel { background: color-mix(in oklch, var(--l-hero-cat) 88%, white); }
-.catLabel, .catRow:hover .catLabel { box-shadow: inset 0 -1px 0 var(--l-hero-ln); }
 
 /* ── Janelas na box da direita ─────────────────────────────────────────────── */
 .direita { position: relative; min-height: 0; display: flex; flex-direction: column; }
@@ -438,11 +220,6 @@
 .page .btnSolid:active { transform: none; }
 .page .btnPrimary { background: var(--l-primary); color: var(--l-primary-fg); }
 .page .btnPrimary:hover { background: color-mix(in oklch, var(--l-primary) 88%, black); color: var(--l-primary-fg); }
-.cornerCell, .roomLabel { padding: 0 12px; }
-.catLabel { padding: 0 12px; }
-
-.sidePanel > * { flex-shrink: 0; }
-.page .sidePanel .btnSolid { width: 100%; min-height: 40px; height: auto; padding: 9px 14px; white-space: normal; }
 
 .janelaChip {
   margin-left: 4px; padding: 2px 9px; border-radius: 999px;
@@ -450,64 +227,22 @@
   font-size: 12px; font-weight: 500;
 }
 
-/* Busca + filtro de status na box da esquerda */
-.sideBusca { display: flex; align-items: center; gap: 8px; }
-.sideBusca .searchWrap { flex: 1; min-width: 0; max-width: none; margin-left: 0; }
-.sideFiltroWrap { position: relative; flex-shrink: 0; }
-.sideFiltroBtn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 3px;
-  background: transparent; color: var(--l-muted-fg); cursor: pointer;
-  transition: background-color .15s, color .15s, border-color .15s;
-}
-.sideFiltroBtn:hover { background: color-mix(in oklch, var(--l-accent) 45%, transparent); color: var(--l-fg); }
-.sideFiltroBtnOn { border-color: var(--l-primary); color: var(--l-primary); }
-.sideFiltroPop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
-  width: 230px; padding: 6px;
-  display: flex; flex-direction: column; gap: 1px;
-  border: 1px solid var(--border); border-radius: var(--l-r-lg);
-  background: var(--l-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-}
-.sideFiltroTit { padding: 6px 8px 4px; font-size: 12px; font-weight: 600; color: var(--l-muted-fg); }
-.sideFiltroItem {
-  display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 8px; border: none; border-radius: var(--l-r-md);
-  background: transparent; color: var(--l-fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
-}
-.sideFiltroItem:hover { background: color-mix(in oklch, var(--l-accent) 55%, transparent); }
-.sideBusca .searchDropdown { min-width: 0; right: -48px; max-height: 420px; }
-
 /* ── Gaveta da reserva (direita) ───────────────────────────────────────────── */
 .slotDireita { pointer-events: none; }
 .slotDireita > * { pointer-events: auto; }
 .rvGaveta {
   position: absolute; top: 0; right: 0; bottom: 0; z-index: 2;
   width: min(440px, 100%);
-  display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
-  border: 1px solid var(--border); border-radius: var(--l-r-xl);
-  background: var(--l-card);
-  box-shadow: -12px 0 32px rgb(15 23 42 / 0.14);
+  display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-radius: var(--l-r-xl);
   animation: gavetaEntra .22s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes gavetaEntra { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rvGaveta { animation: none; } }
 .rvGaveta .rvPainelCorpo { padding: 0; gap: 0; }
 .rvGaveta .rcCard { border: none; border-radius: 0; margin: 0; overflow: visible; }
-.rvGaveta .rvFooter { position: sticky; bottom: 0; margin: auto 0 0; border-radius: 0; flex-wrap: wrap; background: var(--l-card); z-index: 2; }
 .rvGaveta .rvPainelRodape { position: sticky; bottom: 0; }
 
 /* destaque escuro, como o cabeçalho do Financeiro */
 .rvGaveta .rcHead { position: sticky; top: 0; z-index: 3; background: var(--l-card); padding: 14px 18px; }
-.rvGaveta .rcTitle { font-size: 16px; }
-.rvGaveta .rvDestaque { background: var(--l-hero); border-bottom: none; padding: 16px 18px; }
-.rvGaveta .rvDestaque .ovDateLabel  { color: var(--l-hero-mut); }
-.rvGaveta .rvDestaque .ovDateValue  { color: var(--l-hero-fg); font-size: 17px; }
-.rvGaveta .rvDestaque .ovDateTime   { color: var(--l-hero-mut); }
-.rvGaveta .rvDestaque .ovDateArrow  { color: var(--l-hero-mut); }
-.rvGaveta .rvDestaque .ovNightsCell { border-left-color: var(--l-hero-ln); }
-.rvGaveta .rvDestaque .ovNightsNum  { color: var(--l-hero-fg); }
-.rvGaveta .rvDestaque .ovNightsLabel { color: var(--l-hero-mut); }
 .rvGaveta .rcSection { padding-left: 18px; padding-right: 18px; }
 
 /* ── Esqueleto (carregamento) ──────────────────────────────────────────────── */
@@ -525,7 +260,6 @@
 .skFino   { height: 9px; }
 .skAvatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
 .skTag    { width: 64px; height: 18px; border-radius: 999px; flex-shrink: 0; }
-.skNum    { width: 140px; height: 28px; border-radius: var(--l-r-md); }
 .skEscuro {
   background: linear-gradient(90deg, oklch(1 0 0 / 9%) 0%, oklch(1 0 0 / 18%) 50%, oklch(1 0 0 / 9%) 100%);
   background-size: 200% 100%;
@@ -536,14 +270,13 @@
 .skTextos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 
 .skGrade { display: flex; flex-direction: column; min-width: 0; }
-.skGradeTopo { display: flex; height: 64px; border-bottom: 1px solid var(--border); }
+.skGradeTopo { display: flex; border-bottom: 1px solid var(--border); }
 .skGradeCanto { width: var(--lw); flex-shrink: 0; background: var(--l-hero); }
 .skGradeDias { flex: 1; display: flex; overflow: hidden; }
-.skGradeDia {
-  flex: 0 0 185px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+.skGradeDia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
   border-right: 1px solid var(--border);
 }
-.skGradeLinha { display: flex; height: 72px; border-bottom: 1px solid var(--border); }
+.skGradeLinha { display: flex; border-bottom: 1px solid var(--border); }
 .skGradeCat { height: 30px; background: var(--l-hero-cat); border-bottom-color: var(--l-hero-ln); }
 .skGradeQuarto {
   width: var(--lw); flex-shrink: 0; display: flex; align-items: center; padding: 0 12px;
@@ -551,4 +284,4 @@
 }
 .skGradeCat .skGradeQuarto { background: transparent; box-shadow: none; }
 .skGradeCelulas { position: relative; flex: 1; }
-.skBarra { position: absolute; top: 15px; bottom: 7px; height: auto; border-radius: 999px; }
+.skBarra { position: absolute; height: auto; }
