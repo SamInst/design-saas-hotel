@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { BedDouble, BedSingle, Layers, Waves, Sparkles, Wrench, ChevronLeft, ChevronRight, X, Loader2, History } from 'lucide-react';
+import { BedDouble, BedSingle, Layers, Waves, Sparkles, Wrench, ChevronLeft, ChevronRight, X, Loader2, History, Pencil } from 'lucide-react';
 import { hospedagemApi } from '../../../../services/api';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
-import { fmtRoom } from '../../utils/formatters';
+import { fmtRoom, diariasTxt, rotuloTipo } from '../../utils/formatters';
 import { normalizeReserva } from '../../utils/reservaUtils';
 import { ROOM_MES_NOMES } from '../../constants/calendarConstants';
 import { Esqueleto } from '../../shared/comum';
@@ -12,7 +12,8 @@ import { LbLinhaDia, Paginacao } from '../listas/listas';
 import { StatusQuarto } from '../grade/StatusQuarto';
 import { AbaItens } from './AbaItens';
 import { Historico } from './Historico';
-import { periodoTexto } from '../../utils/manutencao';
+import { periodoTexto, paraIso } from '../../utils/manutencao';
+import { formatDate } from '../../utils/dateUtils';
 import { recepcaoApi } from '../../../../services/api';
 
 const CAMAS = [
@@ -22,7 +23,7 @@ const CAMAS = [
   ['rede', tr('Rede'), Waves],
 ];
 
-export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, erro, onMudou, onNotify, pessoas, onAcao, manutencoes = [] }) {
+export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, erro, onMudou, onNotify, pessoas, onAcao, manutencoes = [], tiposPagamento = [] }) {
   const [aba, setAba] = useState('dados');
   const [ocupado, setOcupado] = useState(null);
   const [historico, setHistorico] = useState(null);
@@ -58,8 +59,11 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
   const FILTROS = [['mes', tr('Por mês')], ['anteriores', tr('Anteriores')], ['proximas', tr('Próximas')]];
   const ABAS = [['dados', tr('Dados')], ['itens', tr('Itens')], ['hospedagens', tr('Hospedagens')]];
   const sv = quarto?.servico;
+  const entrada = String(sv?.chegadaPrevista ?? '').split(' ');
+  const saida = String(sv?.saidaPrevista ?? '').split(' ');
   const atual = quarto?.manutencao ? manutencoes.find((m) => m.id === quarto.manutencao.id) : null;
   const outras = manutencoes.filter((m) => m !== atual);
+  const agora = `${formatDate(new Date())}T${new Date().toTimeString().slice(0, 5)}`;
   const encerrar = async (chave, acao, msg) => {
     setOcupado(chave);
     try {
@@ -80,16 +84,17 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
   return (
     <Janela open onClose={onClose} hideHeader>
       <div className={styles.qApto}>
-        <header className={styles.qAptoCab}>
-          <b aria-hidden="true">{fmtRoom(room)}</b>
+        <header className={[styles.qAptoCab, styles.qAptoNovo].join(' ')}>
           <div>
             <h2>{tr('Apartamento')} {fmtRoom(room)}</h2>
-            <span>{[cat?.nome, quarto?.tipoOcupacao].filter(Boolean).join(' · ')}</span>
+            <div className={styles.qAptoSub}>
+              <span>{[cat?.nome || quarto?.categoria, quarto?.tipoOcupacao].filter(Boolean).join(' · ')}</span>
+            </div>
           </div>
           <StatusQuarto quarto={quarto} />
           <button type="button" data-fechar="" onClick={onClose} aria-label={tr('Fechar')}><X size={18} aria-hidden="true" /></button>
         </header>
-        <div className={styles.qAptoAbas} role="tablist">
+        <div className={[styles.qAptoAbas, styles.qAptoNovo].join(' ')} role="tablist">
           {ABAS.map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}>{label}</button>
           ))}
@@ -98,12 +103,35 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
           {aba === 'dados' && (!quarto ? semQuarto : (
             <>
               {sv && (
-                <section className={styles.qAptoAgora}>
-                  <span>{tr('Agora no quarto')}</span>
-                  <b>{sv.titularNome || '—'}</b>
-                  <small>{sv.periodo}{sv.hospedes?.length ? ` · ${sv.hospedes.length} ${sv.hospedes.length === 1 ? tr('pessoa') : tr('pessoas')}` : ''}</small>
-                </section>
+                <div className={styles.qAptoColunas}>
+                  <dl className={styles.qAptoDados}>
+                    <div>
+                      <dt>{tr('Titular')}</dt>
+                      <dd className={styles.qAptoNome} translate="no">{sv.titularNome || '—'}</dd>
+                    </div>
+                    <div><dt>{tr('Tipo de hospedagem')}</dt><dd>{sv.tipoHospedagem ? rotuloTipo(sv.tipoHospedagem) : '—'}</dd></div>
+                  </dl>
+                  <div className={styles.qAptoPeriodo}>
+                    <div><span>{tr('Check-in')}</span><b>{entrada[0] || '—'}</b><small>{entrada[1]?.slice(0, 5)}</small></div>
+                    {sv.totalDiarias > 0 && <i>{diariasTxt(sv.totalDiarias)}</i>}
+                    <div><span>{tr('Check-out')}</span><b>{saida[0] || '—'}</b><small>{saida[1]?.slice(0, 5)}</small></div>
+                  </div>
+                </div>
               )}
+              <div className={styles.qAptoColunas}>
+              <dl className={styles.qAptoDados}>
+                <div>
+                  <dt>{tr('Configuração de Camas')}</dt>
+                  <dd>
+                    {CAMAS.filter(([chave]) => quarto.camas?.[chave]).map(([chave, rotulo, Icone]) => (
+                      <span key={chave}><Icone size={18} aria-hidden="true" />{quarto.camas[chave]} {rotulo}</span>
+                    ))}
+                    {!CAMAS.some(([chave]) => quarto.camas?.[chave]) && '—'}
+                  </dd>
+                </div>
+                {pessoas > 0 && <div><dt>{tr('Capacidade')}</dt><dd>{pessoas} {pessoas === 1 ? tr('pessoa') : tr('pessoas')}</dd></div>}
+                {(quarto.categoriaCheckin || quarto.categoriaCheckout) && <div><dt>{tr('Check-in / Check-out')}</dt><dd>{quarto.categoriaCheckin?.slice(0, 5) || '—'} / {quarto.categoriaCheckout?.slice(0, 5) || '—'}</dd></div>}
+              </dl>
               <div className={styles.qAptoServicos}>
                 <section data-tema="limpeza" data-ativa={!!quarto.limpeza || undefined}>
                   <i aria-hidden="true"><Sparkles size={20} /></i>
@@ -125,42 +153,40 @@ export function RoomModal({ room, onClose, categorias, onSelectReserva, quarto, 
                   </div>
                   <button type="button" className={styles.qAptoHist} onClick={() => setHistorico('manutencao')} aria-label={tr('Histórico de manutenção')} title={tr('Histórico de manutenção')}><History size={18} aria-hidden="true" /></button>
                   {onAcao && quarto.manutencao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => encerrar('atual', () => recepcaoApi.finalizarManutencao(quarto.manutencao.id), tr('Manutenção encerrada.'))}>{girando('atual')}{tr('Encerrar')}</button>}
+                  {onAcao && atual && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => onAcao('manutencao', atual)}>{tr('Editar')}</button>}
                   {onAcao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => onAcao('manutencao')}>{quarto.manutencao ? tr('Agendar nova') : tr('Agendar manutenção')}</button>}
                 </section>
               </div>
+              </div>
               {outras.length > 0 && (
                 <>
-                <h3>{tr('Outras manutenções')}</h3>
-                <ul className={styles.qAptoAgenda}>
+                <h3 className={styles.qManutTit}>{tr('Outras manutenções')}<em>{outras.length}</em></h3>
+                <ul className={styles.qManutLista}>
                   {outras.map((m) => (
                     <li key={m.id}>
-                      <span>
+                      <i aria-hidden="true"><Wrench size={18} /></i>
+                      <div>
                         <b>{m.descricao}</b>
-                        <small>{periodoTexto(m)} · {m.bloqueia === false ? tr('não bloqueia') : tr('bloqueia o quarto')}</small>
-                      </span>
-                      {onAcao && <button type="button" className={styles.qBtn} disabled={!!ocupado} onClick={() => encerrar(m.id, () => recepcaoApi.finalizarManutencao(m.id), tr('Manutenção encerrada.'))}>{girando(m.id)}{tr('Encerrar')}</button>}
+                        <small>{periodoTexto(m)}</small>
+                        <span>
+                          <em>{paraIso(m.data_hora_inicio ?? m.data_hora_registro) > agora ? tr('Agendada') : tr('Em aberto')}</em>
+                          <em data-bloqueia={m.bloqueia === false ? undefined : ''}>{m.bloqueia === false ? tr('não bloqueia') : tr('bloqueia o quarto')}</em>
+                        </span>
+                      </div>
+                      {onAcao && (
+                        <p>
+                          <button type="button" disabled={!!ocupado} onClick={() => onAcao('manutencao', m)}><Pencil size={15} aria-hidden="true" />{tr('Editar')}</button>
+                          <button type="button" disabled={!!ocupado} onClick={() => encerrar(m.id, () => recepcaoApi.finalizarManutencao(m.id), tr('Manutenção encerrada.'))}>{girando(m.id)}{tr('Encerrar')}</button>
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
                 </>
               )}
-              <h3>{tr('Configuração de Camas')}</h3>
-              <ul className={styles.qAptoCamas}>
-                {CAMAS.map(([chave, rotulo, Icone]) => (
-                  <li key={chave} data-zero={!quarto.camas?.[chave] || undefined}>
-                    <Icone size={22} aria-hidden="true" /><b>{quarto.camas?.[chave] || 0}</b><span>{rotulo}</span>
-                  </li>
-                ))}
-              </ul>
-              <dl className={styles.qAptoInfo}>
-                <div><dt>{tr('Categoria')}</dt><dd>{quarto.categoria || '—'}</dd></div>
-                <div><dt>{tr('Tipo de Ocupação')}</dt><dd>{quarto.tipoOcupacao || '—'}</dd></div>
-                {pessoas > 0 && <div><dt>{tr('Capacidade')}</dt><dd>{pessoas} {pessoas === 1 ? tr('pessoa') : tr('pessoas')}</dd></div>}
-                {(quarto.categoriaCheckin || quarto.categoriaCheckout) && <div><dt>{tr('Check-in / Check-out')}</dt><dd>{quarto.categoriaCheckin?.slice(0, 5) || '—'} / {quarto.categoriaCheckout?.slice(0, 5) || '—'}</dd></div>}
-              </dl>
             </>
           ))}
-          {aba === 'itens' && (!quarto ? semQuarto : <AbaItens quarto={quarto} onMudou={onMudou} onNotify={onNotify} />)}
+          {aba === 'itens' && (!quarto ? semQuarto : <AbaItens quarto={quarto} tiposPagamento={tiposPagamento} onMudou={onMudou} onNotify={onNotify} />)}
           {aba === 'hospedagens' && (
             <>
               <div className={styles.qAptoFiltros} role="group" aria-label={tr('Período')}>

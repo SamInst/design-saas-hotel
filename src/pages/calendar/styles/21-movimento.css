@@ -18,7 +18,7 @@
 :global(body[data-quadro]) :is(.qResultados, .qFiltroPainel, .qPrevia, .balao, .rvRodapeMenu, .rvAcoesMenu) { animation: mvAbre var(--mv-medio) var(--mv-suave); }
 :global(#root) .page.quadro :is(.listaFundo, .qDialogo, .qCamada) { animation: mvVeu var(--mv-medio) ease-out; }
 :global(#root) .page.quadro :is(.slotLista, .slotDireita) .janela { animation: qModalSobe var(--mv-lento) var(--mv-mola); }
-:global(#root) .page.quadro .qDialogo.qDialogo > .bkFolha.bkFolha { transition: scale var(--mv-medio) var(--mv-suave), transform var(--mv-medio) var(--mv-suave), opacity var(--mv-medio); }
+:global(#root) .page.quadro :is(.qDialogo.qDialogo > .bkFolha.bkFolha, .slotDireita.slotDireita > .bkFolha.bkFolhaGrupo) { transition: scale var(--mv-medio) var(--mv-suave), transform var(--mv-medio) var(--mv-suave), opacity var(--mv-medio); }
 
 :global(body[data-quadro]) .glGrupo > * { animation: mvSurge var(--mv-lento) var(--mv-suave) backwards; }
 :global(body[data-quadro]) .glGrupo > :nth-child(2) { animation-delay: 30ms; }

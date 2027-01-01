@@ -9,10 +9,38 @@ export function rodapeView(c) {
   const { pernoite, pagamentoDeGrupo, setAcoesOpen, setAbaView, setEditActiveTab, setEditing,
     setShowPayModal, acoesOpen, voucherLoading, handleVoucherClick, setaRef, openGerenciarPreco, temOpcoes,
     reserva, setBalao, quitado, folha, setPagInline, abrirEdicaoReserva, setCancelMotivRes, canCheckin,
-    soVoucher, pagamentoDeGrupo: deGrupo, estadia } = c;
+    soVoucher, pagamentoDeGrupo: deGrupo, estadia, doGrupo, onVerGrupo } = c;
   const acao = acaoPrincipal({ status: reserva.status, podeCheckin: canCheckin, devendo: !quitado && !deGrupo, podeReceberHospedado: folha });
   const receber = () => { setAcoesOpen(false); setAbaView('pagamentos'); if (folha) { setPagInline(true); return; } setEditActiveTab('pagamentos'); setEditing(true); setShowPayModal(true); };
-  const rodapeEl = pernoite ? (
+  const rodapeEl = doGrupo ? (
+    <div className={[styles.rvRodape, styles.bkRodape].join(' ')}>
+      <div className={[styles.rvRodapeMais, styles.bkOpcoes].join(' ')}>
+        {acoesOpen && (
+          <>
+            <div className={styles.rvAcoesBackdrop} onClick={() => setAcoesOpen(false)} />
+            <div className={styles.rvRodapeMenu}>
+              {estadia && (
+                <CalendarButton variant="ghost" className={styles.rvAcoesItem} onClick={() => { setAcoesOpen(false); estadia.consumo(); }}>
+                  <Plus size={15}/> {tr('Adicionar consumo')}
+                </CalendarButton>
+              )}
+              <CalendarButton variant="ghost" className={styles.rvAcoesItem} disabled={voucherLoading} onClick={() => { setAcoesOpen(false); handleVoucherClick(setaRef.current); }}>
+                <FileDown size={15}/> {tr('Voucher')}
+              </CalendarButton>
+            </div>
+          </>
+        )}
+        <CalendarButton variant="ghost" ref={setaRef} type="button" className={styles.opcoesTxt} onClick={() => setAcoesOpen((v) => !v)} data-menu="" aria-expanded={acoesOpen}>
+          {tr('Opções')} {voucherLoading ? <Loader2 size={15} className={styles.spin}/> : <ChevronDown size={15} className={acoesOpen ? styles.rvAcoesBtnChevronOpen : styles.rvAcoesBtnChevron} />}
+        </CalendarButton>
+      </div>
+      {onVerGrupo && (
+        <CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} onClick={() => onVerGrupo(reserva.grupo_id)}>
+          <Users size={15}/> {tr('Ver grupo')}
+        </CalendarButton>
+      )}
+    </div>
+  ) : pernoite ? (
     <div className={styles.rvRodape}>
       <CalendarButton variant="secondary" type="button" className={styles.rvRodapeBtn} disabled={pagamentoDeGrupo}
         title={pagamentoDeGrupo ? tr('Pagamento único do grupo — acerte por "Grupos"') : undefined}

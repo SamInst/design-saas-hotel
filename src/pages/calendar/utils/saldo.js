@@ -9,11 +9,15 @@ export const situacaoSaldo = ({ status, total, pago, grupo = false }) => {
   return falta > 0 ? { tipo: 'devendo', valor: falta } : { tipo: 'quitado', valor: 0 };
 };
 
+export const totalConsumo = (r) => (r?.consumos ?? []).filter((c) => !c.despesaPessoal).reduce((s, c) => s + (c.valorTotal ?? 0), 0);
+
+export const totalComConsumo = (r) => (r?.valorTotal ?? 0) + totalConsumo(r);
+
 export const saldoReserva = (r) => {
   const ativos = (r.pagamentos ?? []).filter((p) => !p.cancelado);
   return situacaoSaldo({
     status: r.status,
-    total: r.valorTotal,
+    total: totalComConsumo(r),
     pago: ativos.filter((p) => !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0),
     grupo: ativos.some((p) => p.grupoId != null),
   });

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, Fragment, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Plus, Pencil, X, Users, Search, CalendarDays, Check, FileText, DollarSign, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Pencil, X, Users, Search, CalendarDays, Check, FileText, DollarSign } from 'lucide-react';
 import { Button } from '../../../../components/ui/Button';
 import { Modal } from '../../../../components/ui/Modal';
 import { FormField, Input } from '../../../../components/ui/Input';
@@ -13,11 +13,14 @@ import { comoBotao } from '../../utils/acessivel';
 import { tr } from '../../../../i18n';
 import { toBrDate, diaSemana, formatDate, diffDays, fmtDateBR, fmtDiaMes } from '../../utils/dateUtils';
 import { fmtBRL, fmtRoom, fmtCpf, diariasTxt, rotuloTipo, grupoColor } from '../../utils/formatters';
-import { isPagamentoPendente, normalizeReserva, ocupComValorCriancas } from '../../utils/reservaUtils';
+import { isPagamentoPendente, normalizeReserva, } from '../../utils/reservaUtils';
 import { TIPO_POR_PESSOAS, STATUS_LABEL } from '../../constants/calendarConstants';
-import { SazAntes, Esqueleto, BalaoTopo } from '../../shared/comum';
+import { Esqueleto, BalaoTopo } from '../../shared/comum';
 import { JanelaCtx, JanelaDirCtx, RodapeOpcoes, Janela } from '../../shared/janelas/janelas';
 import { PagamentoCardGl, PagamentoGl } from '../../shared/pagamento';
+import { BalaoConfirma } from '../../shared/balao';
+import { resumoConsumo } from '../../utils/consumo';
+import { totalConsumo, totalComConsumo } from '../../utils/saldo';
 import { LbTopo } from '../listas/listas';
 import { BuscaFechar } from '../listas/StatusFilterModal';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
@@ -147,7 +150,7 @@ export function DetalhePagamento({ p, onVoltar }) {
   );
 }
 
-export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, onRenomeado, onSelectReserva, onNovaReservaGrupo, onNotify, onAprovarGrupo, onPeriodoAlterado }) {
+export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, onRenomeado, onSelectReserva, onNovaReservaGrupo, onNotify, onAprovarGrupo, onPeriodoAlterado, onAcao, onCheckin, onEditarPessoas }) {
   const naDireita = !!useContext(JanelaCtx);
   const dir = useContext(JanelaDirCtx);
   const gid = grupo.grupo_id;
@@ -234,7 +237,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
   const [perBlocos, setPerBlocos] = useState({});
   const [perRes,    setPerRes]    = useState({});
   const [perSalvando, setPerSalvando] = useState(false);
-  const editaveis = useMemo(() => lista.filter((r) => r.status === 'confirmada' || r.status === 'solicitada'), [lista]);
+  const editaveis = useMemo(() => lista.filter((r) => ['confirmada', 'solicitada', 'hospedado'].includes(r.status)), [lista]);
   const blocosAtuais = useMemo(() => Object.values(editaveis.reduce((acc, r) => {
     const k = `${r.dataInicio}|${r.dataFim}`;
     (acc[k] ??= { k, inicio: r.dataInicio, fim: r.dataFim, itens: [] }).itens.push(r);
@@ -304,37 +307,23 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
   const qtd    = grupo.count ?? grupo.quantidade ?? lista.length;
 
   if (dir) {
-    const ativas   = lista.filter((r) => r.status !== 'cancelado');
-    const inicio   = ativas.reduce((m, r) => (!m || r.dataInicio < m ? r.dataInicio : m), null);
-    const fimGrupo = ativas.reduce((m, r) => (!m || r.dataFim > m ? r.dataFim : m), null);
-    const nPessoas = ativas.reduce((s, r) => s + (r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0))), 0);
-    // Períodos diferentes: o resumo financeiro vem primeiro e as reservas são separadas por período.
-    const porPeriodo = !periodoUnico && lista.length > 0
-      ? Object.values(lista.reduce((acc, r) => {
-          const k = `${r.dataInicio}|${r.dataFim}`;
-          (acc[k] ??= { inicio: r.dataInicio, fim: r.dataFim, itens: [] }).itens.push(r);
-          return acc;
-        }, {})).sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : a.fim < b.fim ? -1 : 1))
-      : null;
-    // Pagamento único quando há lançamento do grupo; individual quando os pagamentos
-    // estão só nas reservas. Sem nenhum pagamento, vale o desenho do pagamento único.
-    const idsGrupo = new Set(pagamentosGrupo.map((p) => p.id));
-    const pagsQuarto = (r) => (r.pagamentos ?? []).filter((p) => !p.cancelado && !idsGrupo.has(p.id));
-    const pagUnicoGrupo = pagamentosGrupo.length > 0 || !lista.some((r) => pagsQuarto(r).length > 0);
-    const finQuarto = (r) => {
-      const pago = pagsQuarto(r).filter((p) => !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0);
-      return { pago, pend: Math.max(0, (r.valorTotal ?? 0) - pago) };
-    };
-    const vivas = lista.filter((r) => r.status !== 'cancelado');
-    const soma = vivas.reduce((s, r) => s + (r.valorTotal ?? 0), 0);
-    const total = resumo?.total ?? soma;
-    const pendente = Math.max(0, resumo?.pendente ?? vivas.reduce((s, r) => s + finQuarto(r).pend, 0));
-    const pago = resumo?.pago ?? Math.max(0, total - pendente);
+    const vivas    = lista.filter((r) => r.status !== 'cancelado' && r.status !== 'ausente');
+    const inicio   = vivas.reduce((m, r) => (!m || r.dataInicio < m ? r.dataInicio : m), null);
+    const fimGrupo = vivas.reduce((m, r) => (!m || r.dataFim > m ? r.dataFim : m), null);
+    const nPessoas = vivas.reduce((s, r) => s + (r.hospedes?.length ?? (1 + (r.quantidadeAcompanhantes ?? 0))), 0);
+    const todosPags = [...new Map(lista.flatMap((r) => r.pagamentos ?? []).map((p) => [p.id, p])).values()];
+    const consumoTotal = vivas.reduce((s, r) => s + totalConsumo(r), 0);
+    const total = resumo?.total ?? vivas.reduce((s, r) => s + totalComConsumo(r), 0);
+    const pago = resumo?.pago ?? todosPags.filter((p) => !p.cancelado && !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0);
+    const pendente = Math.max(0, resumo?.pendente ?? total - pago);
     const quitado = total > 0 && pendente <= 0.005;
-    const periodos = porPeriodo ?? [{ inicio, fim: fimGrupo, itens: lista }];
-    const todosPags = [...pagamentosGrupo, ...lista.flatMap((r) => pagsQuarto(r))];
-    const iniciaisGrupo = String(titulo).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase();
-    const abrirPagamento = () => { setPagVer(null); setPerAberto(false); setAba('pagamentos'); setPagAberto(true); };
+    const periodos = !periodoUnico && lista.length > 0
+      ? Object.values(lista.reduce((acc, r) => {
+          (acc[`${r.dataInicio}|${r.dataFim}`] ??= { inicio: r.dataInicio, fim: r.dataFim, itens: [] }).itens.push(r);
+          return acc;
+        }, {})).sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fim.localeCompare(b.fim))
+      : [{ inicio, fim: fimGrupo, itens: lista }];
+    const hoje = formatDate(new Date());
     const trocaAba = (k) => { setAba(k); setPagAberto(false); setPagVer(null); };
     const opcoes = [
       ...(onAprovarGrupo && lista.some((r) => r.status === 'solicitada') ? [{
@@ -342,85 +331,80 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
         onClick: () => onAprovarGrupo(lista, gid, grupo.descricao ?? ''),
       }] : []),
       ...(editaveis.length > 0 ? [{ label: tr('Alterar período'), icon: <CalendarDays size={15} />, onClick: abrirPeriodo }] : []),
-      ...(!quitado ? [{ label: tr('Pagamento do grupo'), icon: <DollarSign size={15} />, onClick: abrirPagamento }] : []),
       { label: tr('Nova reserva'), icon: <Plus size={15} />, onClick: () => onNovaReservaGrupo(gid, periodoUnico),
         title: periodoUnico ? tr('Já abre em {{v0}} → {{v1}}', { v0: fmtDateBR(periodoUnico.dataInicio), v1: fmtDateBR(periodoUnico.dataFim) }) : undefined },
       { label: tr('Responsável'), icon: <Pencil size={15} />, onClick: () => { setPerAberto(false); trocaAba('resumo'); setNomeEdit(grupo.descricao ?? ''); } },
     ];
-    const rodape = perAberto ? (
-      <div className={styles.bkRodape}>
-        <CalendarButton variant="outline" type="button" className={styles.bkBtn} onClick={() => setPerAberto(false)}>{tr('Cancelar')}</CalendarButton>
-        <CalendarButton variant="primary" aria-busy={perSalvando || perInvalido || perMudadas.length === 0} type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
-          {perSalvando ? tr('Salvando…') : tr('Salvar período')}
-        </CalendarButton>
-      </div>
-    ) : (
-      <div className={styles.bkRodape}>
-        <div className={styles.bkOpcoes}><RodapeOpcoes itens={opcoes} /></div>
-      </div>
+    const saldos = (
+      <dl className={styles.qSaldos}>
+        <div><dt>{tr('Total do grupo')}</dt><dd>{fmtBRL(total)}</dd></div>
+        <div data-situacao="quitado"><dt>{tr('Pago')}</dt><dd>{fmtBRL(pago)}</dd></div>
+        <div data-situacao={quitado ? 'quitado' : 'pendente'}><dt>{tr('Pendente')}</dt><dd>{quitado ? tr('Quitado') : fmtBRL(pendente)}</dd></div>
+      </dl>
     );
-    const cartaoApto = (r) => {
-      const fin = finQuarto(r);
-      const cancelado = r.status === 'cancelado';
-      const tp = r.tipoHospedagem || TIPO_POR_PESSOAS[r.hospedes?.length || 1];
-      const pessoas = r.hospedes?.length ? r.hospedes : [{ nome: r.titularNome }];
-      const diarias = cancelado ? [] : (r.diarias ?? []).reduce((acc, d) => {
-        const porque = [d.meiaDiaria ? tr('Meia diária') : null, ocupComValorCriancas(d.ocupacao, d.valorCriancas)].filter(Boolean).join(' · ');
-        const valor = d.valor ?? 0;
-        const igual = acc.find((g) => g.porque === porque && g.saz === d.sazonalidade && g.acr === (d.acrescimoSaz ?? null) && Math.abs(g.valor - valor) < 0.005);
-        if (igual) igual.qtd += 1;
-        else acc.push({ porque, saz: d.sazonalidade, acr: d.acrescimoSaz ?? null, valor, qtd: 1, id: d.id ?? acc.length });
-        return acc;
-      }, []);
+    const receber = !quitado && (
+      <CalendarButton variant="primary" type="button" className={styles.qNovoPagBtn} onClick={() => { setPerAberto(false); setPagVer(null); setPagAberto(true); }}><Plus size={18} aria-hidden="true" />{tr('Receber pagamento')}</CalendarButton>
+    );
+    const linhaApto = (r) => {
+      const cons = resumoConsumo(r.consumos ?? [], quitado);
+      const nomes = (r.hospedes?.length ? r.hospedes.map((h) => h.nome) : [r.titularNome]).filter(Boolean);
+      const tipo = rotuloTipo(r.tipoHospedagem || TIPO_POR_PESSOAS[Math.min(Math.max(nomes.length, 1), TIPO_POR_PESSOAS.length - 1)]);
+      const ativa = r.status === 'confirmada' || r.status === 'solicitada' || r.status === 'hospedado';
       return (
-        <div key={r.id} className={styles.glDatas} style={cancelado ? { opacity: 0.55 } : undefined}>
-          <button type="button" className={styles.bkAptoCab} onClick={() => onSelectReserva(r)} title={tr('Ver reserva')}>
-            <b>{tr('Apt.')} {fmtRoom(r.quarto)}{tp ? ` · ${rotuloTipo(tp)}` : ''}</b>
-            <span className={styles.bkEtiqueta} data-status={r.status}>{STATUS_LABEL[r.status] ?? r.status}</span>
+        <li key={r.id} className={styles.qGr} data-status={r.status}>
+          <button type="button" className={styles.qGrCab} onClick={() => onSelectReserva(r)} title={tr('Ver reserva')}>
+            <span className={styles.qGrApto}><small>{tr('Apt.')}</small>{fmtRoom(r.quarto)}</span>
+            <span className={styles.qGrInfo}>
+              <b>{r.titularNome}</b>
+              <small>{tipo} · {fmtDiaMes(r.dataInicio)} → {fmtDiaMes(r.dataFim)} · {diariasTxt(diffDays(r.dataInicio, r.dataFim))}</small>
+            </span>
+            <span className={styles.qGrSit}>{STATUS_LABEL[r.status] ?? r.status}</span>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
-          {pessoas.map((h, i) => (
-            <div key={h.id ?? i} className={styles.nrRotulo}>
-              <span>{h.nome}</span>
-              {h.cpf && <small>{fmtCpf(h.cpf)}</small>}
-            </div>
-          ))}
-          {diarias.map((g) => (
-            <div key={g.id} className={styles.nrRotulo}>
-              <span>
-                {[g.porque, diariasTxt(g.qtd)].filter(Boolean).join(' × ')}
-                {g.saz && <small className={styles.bkSaz}><AlertTriangle size={13} aria-hidden="true" />{g.saz}</small>}
-              </span>
-              <b className={g.saz && g.acr != null ? styles.bkNovoValor : undefined}>{g.saz && <SazAntes valor={g.valor} acr={g.acr} qtd={g.qtd} />}{fmtBRL(g.valor * g.qtd)}</b>
-            </div>
-          ))}
-          {!cancelado && <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(r.valorTotal ?? 0)}</b></div>}
-          {!cancelado && !pagUnicoGrupo && (
-            <div className={styles.glPar}>
-              <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(fin.pago)}</b></div>
-              <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Pendente')}</span><b style={{ color: '#b45309' }}>{fmtBRL(fin.pend)}</b></div>
+          {nomes.length > 1 && <p className={styles.qGrNomes}>{nomes.join(', ')}</p>}
+          <dl className={styles.qGrValores}>
+            <div><dt>{tr('Diárias')}</dt><dd>{fmtBRL(r.valorTotal ?? 0)}</dd></div>
+            <div><dt>{tr('Consumo')}</dt><dd>{fmtBRL(cons.total)}</dd></div>
+            <div data-pendente={cons.pendente > 0.005 ? '' : undefined}><dt>{tr('Consumo a pagar')}</dt><dd>{fmtBRL(cons.pendente)}</dd></div>
+          </dl>
+          {ativa && (
+            <div className={styles.qGrAcoes}>
+              {onEditarPessoas && <button type="button" onClick={() => onEditarPessoas(r)}>{tr('Pessoas')}</button>}
+              {onAcao && r.status === 'hospedado' && <button type="button" onClick={() => onAcao('consumo', r)}>{tr('Consumo')}</button>}
+              {onAcao && r.status === 'hospedado' && cons.pendente > 0.005 && <button type="button" onClick={() => onAcao('pagarConsumo', r)}>{tr('Pagar consumo')}</button>}
+              {onAcao && <button type="button" data-perigo="" onClick={() => onAcao(r.status === 'hospedado' ? 'cancelar' : 'cancelarReserva', r)}>{tr('Cancelar')}</button>}
+              {onAcao && r.status === 'hospedado' && <button type="button" data-principal="" onClick={() => onAcao('finalizar', r)}>{tr('Finalizar')}</button>}
+              {onCheckin && r.status === 'confirmada' && r.dataInicio <= hoje && (
+                <BalaoConfirma className={styles.qGrCheckin} label={tr('Check-in')} confirmar={tr('Check-in')}
+                  mensagem={<>{tr('Check-in')} · {tr('Apt.')} {fmtRoom(r.quarto)} · <b>{r.titularNome}</b></>}
+                  onConfirm={async () => { await onCheckin(r); carregar(); }} />
+              )}
             </div>
           )}
-        </div>
+        </li>
       );
     };
     return createPortal(
-      <div className={[styles.bkFolha, styles.bkFolhaGrupo].join(' ')} role="dialog">
+      <div className={[styles.bkFolha, styles.bkFolhaGrupo].join(' ')} role="dialog" aria-label={titulo}>
         <BalaoTopo />
         <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
           {perAberto && <CalendarButton variant="ghost" type="button" className={styles.bkRedondoP} onClick={() => setPerAberto(false)} aria-label={tr('Voltar')}><ChevronLeft size={16} /></CalendarButton>}
           <div>
             {perAberto ? <h2>{tr('Alterar período')}</h2> : (
               <div className={styles.bkAbas} role="group" aria-label={tr('Seções do grupo')}>
-                {[['resumo', tr('Resumo')], ['aptos', tr('Apartamentos')], ['pagamentos', tr('Pagamentos')]].map(([k, rot]) => (
+                {[['resumo', tr('Resumo')], ['aptos', `${tr('Apartamentos')} ${lista.length}`], ['pagamentos', tr('Pagamentos')]].map(([k, rot]) => (
                   <button key={k} type="button" aria-pressed={aba === k} onClick={() => trocaAba(k)}>{rot}</button>
                 ))}
               </div>
             )}
+            <div className={styles.bkResumoTopo}>
+              <b translate="no">{titulo}</b>
+              <span>{tr('Grupo #')}{gid} · {qtd} {tr('apartamento')}{qtd !== 1 ? 's' : ''} · {nPessoas} {tr('pessoa')}{nPessoas !== 1 ? 's' : ''}</span>
+            </div>
           </div>
           <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} onClick={onClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>
         </header>
-        <div className={styles.bkMiolo}>
+        <div className={styles.bkMiolo} inert={pagAberto ? '' : undefined}>
           <div className={styles.bkConteudo}>
             {loading && lista.length === 0 ? <Esqueleto linhas={4} /> : perAberto ? (
               <div className={styles.gpCorpo}>
@@ -435,7 +419,6 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                       onClick={() => setPerModo(m)}>{rot}</CalendarButton>
                   ))}
                 </div>
-
                 {perModo === 'grupo' && (
                   <section className={styles.gpBloco}>
                     <p className={styles.gpAjuda}>
@@ -446,7 +429,6 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     {camposData(perUnico, setPerUnico)}
                   </section>
                 )}
-
                 {perModo === 'periodo' && blocosAtuais.map((b, i) => (
                   <section key={b.k} className={styles.gpBloco}>
                     <div className={styles.gpBlocoCab}>
@@ -456,7 +438,6 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     {camposData(perBlocos[b.k] ?? {}, (v) => setPerBlocos((p) => ({ ...p, [b.k]: v })))}
                   </section>
                 ))}
-
                 {perModo === 'reserva' && editaveis.map((r) => (
                   <section key={r.id} className={styles.gpBloco}>
                     <div className={styles.gpBlocoCab}>
@@ -466,29 +447,18 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     {camposData(perRes[r.id] ?? {}, (v) => setPerRes((p) => ({ ...p, [r.id]: v })))}
                   </section>
                 ))}
-
                 {blocosAtuais.length > 1 && (
                   <CalendarButton variant="secondary" type="button" className={styles.gpAddPer}
                     onClick={() => { setPerAberto(false); onNovaReservaGrupo(gid, null); }}>
                     <Plus size={15} /> {tr('Adicionar período')}
                   </CalendarButton>
                 )}
-
                 {perMudadas.length > 0 && !perInvalido && (
-                  <p className={styles.gpAjuda}>
-                    {tr('{{n}} reserva(s) serão alteradas. As diárias e o valor são recalculados.', { n: perMudadas.length })}
-                  </p>
+                  <p className={styles.gpAjuda}>{tr('{{n}} reserva(s) serão alteradas. As diárias e o valor são recalculados.', { n: perMudadas.length })}</p>
                 )}
               </div>
             ) : aba === 'resumo' ? (
-              <div className={styles.bkResumo}>
-                <div className={styles.bkPessoa}>
-                  <span className={styles.bkAvatar}>{iniciaisGrupo}</span>
-                  <div>
-                    <b>{titulo}</b>
-                    <small>{tr('Reserva em grupo')} · {tr('Grupo #')}{gid}</small>
-                  </div>
-                </div>
+              <div className={styles.bkPags}>
                 {nomeEdit != null && (
                   <div className={styles.glDatas}>
                     <div className={styles.nrRotulo}>
@@ -503,65 +473,70 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
                     </div>
                   </div>
                 )}
-                <div className={styles.glDatas}>
-                  <div className={styles.glPar}>
-                    <div className={styles.nrRotulo}><span>{tr('Apartamentos')}</span><b>{lista.map((r) => fmtRoom(r.quarto)).join(', ') || qtd}</b></div>
-                    <div className={styles.nrRotulo}><span>{tr('Pessoas')}</span><b>{nPessoas}</b></div>
+                {saldos}
+                {receber}
+                <dl className={styles.qGrValores} data-conta="">
+                  <div><dt>{tr('Diárias')}</dt><dd>{fmtBRL(total - consumoTotal)}</dd></div>
+                  <div><dt>{tr('Consumo')}</dt><dd>{fmtBRL(consumoTotal)}</dd></div>
+                </dl>
+                {periodos.map((pr, i) => pr.inicio && (
+                  <div key={`${pr.inicio}|${pr.fim}`} className={styles.bkEstadia}>
+                    <div><span>{tr('Check-in')}</span><b>{toBrDate(pr.inicio)}</b><small>{diaSemana(pr.inicio)}</small></div>
+                    <i>{diariasTxt(diffDays(pr.inicio, pr.fim))}</i>
+                    <div><span>{tr('Check-out')}</span><b>{toBrDate(pr.fim)}</b><small>{periodos.length > 1 ? pr.itens.map((r) => fmtRoom(r.quarto)).join(', ') : diaSemana(pr.fim)}</small></div>
                   </div>
-                  {porPeriodo ? porPeriodo.map((pr, i) => (
-                    <div key={`${pr.inicio}|${pr.fim}`} className={styles.nrRotulo}>
-                      <span>{tr('Período')} {i + 1}</span>
-                      <b>{fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)} · {diariasTxt(diffDays(pr.inicio, pr.fim))}</b>
-                    </div>
-                  )) : inicio && fimGrupo && (<>
-                    <div className={styles.glPar}>
-                      <div className={styles.nrRotulo}><span>{tr('Check-in')}</span><b>{toBrDate(inicio)} · {diaSemana(inicio)}</b></div>
-                      <div className={styles.nrRotulo}><span>{tr('Check-out')}</span><b>{toBrDate(fimGrupo)} · {diaSemana(fimGrupo)}</b></div>
-                    </div>
-                    <div className={styles.nrRotulo}><span>{tr('Quantidade de diárias')}</span><b>{diffDays(inicio, fimGrupo)}</b></div>
-                  </>)}
-                  <div className={styles.nrRotulo}><span>{tr('Forma de cobrança')}</span><b>{pagUnicoGrupo ? tr('Pagamento único para o grupo') : tr('Pagamento individual por quarto')}</b></div>
-                </div>
-                <div className={styles.glDatas}>
-                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Total')}</span><b>{fmtBRL(total)}</b></div>
-                  <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(pago)}</b></div>
-                  <div className={[styles.nrRotulo, styles.glTotal].join(' ')}><span>{tr('Pendente')}</span><b className={quitado ? styles.nrRsQuitado : styles.glPend}>{fmtBRL(pendente)}</b></div>
-                </div>
+                ))}
               </div>
             ) : aba === 'aptos' ? (
               <>
                 {lista.length === 0 && <p className={styles.bkVazio}>{tr('Nenhuma reserva neste grupo.')}</p>}
                 {periodos.map((pr, i) => (
                   <Fragment key={`${pr.inicio}|${pr.fim}|${i}`}>
-                    {porPeriodo && <h3 className={styles.glCab}>{tr('Período')} {i + 1} · {fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)}</h3>}
-                    {pr.itens.map(cartaoApto)}
+                    {periodos.length > 1 && <h3 className={styles.glCab}>{tr('Período')} {i + 1} · {fmtDiaMes(pr.inicio)} → {fmtDiaMes(pr.fim)}</h3>}
+                    <ul className={styles.qGrLista}>{pr.itens.map(linhaApto)}</ul>
                   </Fragment>
                 ))}
               </>
             ) : (
               <div className={styles.bkPags}>
                 {pagVer ? <DetalhePagamento key={pagVer.id} p={pagVer} onVoltar={() => setPagVer(null)} /> : (<>
-                  <div className={styles.glDatas}>
-                    <div className={styles.glPar}>
-                      <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(pago)}</b></div>
-                      <div className={styles.nrRotulo}><span style={{ color: '#b45309' }}>{tr('Pendente')}</span><b style={{ color: '#b45309' }}>{fmtBRL(pendente)}</b></div>
-                    </div>
-                  </div>
-                  {pagAberto && !quitado ? (
-                    <PagamentoGl onClose={() => setPagAberto(false)} onConfirm={registrarPagamento}
-                      tiposPagamento={tiposPagamento} isSubmitting={salvando}
-                      titularNome={lista[0]?.titularNome ?? null} valorTotal={total} valorPago={pago} />
-                  ) : (<>
-                    {todosPags.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setPagVer} recolhivel={todosPags.length > 1} />)}
-                    {todosPags.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
-                    <div className={styles.bkAcao}><CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagAberto(true)}>{tr('Registrar pagamento')}</CalendarButton></div>
-                  </>)}
+                  {saldos}
+                  {receber}
+                  {todosPags.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setPagVer} recolhivel={todosPags.length > 1} />)}
+                  {todosPags.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
                 </>)}
               </div>
             )}
           </div>
         </div>
-        <footer className={styles.bkPe}>{rodape}</footer>
+        <footer className={styles.bkPe}>
+          {perAberto ? (
+            <div className={styles.bkRodape}>
+              <CalendarButton variant="outline" type="button" className={styles.bkBtn} onClick={() => setPerAberto(false)}>{tr('Cancelar')}</CalendarButton>
+              <CalendarButton variant="primary" type="button" className={[styles.bkBtn, styles.bkPrimario].join(' ')} disabled={perSalvando || perInvalido || perMudadas.length === 0} onClick={salvarPeriodo}>
+                {perSalvando ? tr('Salvando…') : tr('Salvar período')}
+              </CalendarButton>
+            </div>
+          ) : (
+            <div className={styles.bkRodape}><div className={styles.bkOpcoes}><RodapeOpcoes itens={opcoes} /></div></div>
+          )}
+        </footer>
+        {pagAberto && !quitado && (
+          <div className={styles.qPagFundo} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (!salvando) setPagAberto(false); } }}>
+            <div className={styles.qPagModal} role="dialog" aria-modal="true" aria-label={tr('Novo pagamento')} tabIndex={-1}
+              ref={(el) => { if (el && !el.contains(document.activeElement)) el.focus(); }}>
+              <header>
+                <h3>{tr('Pagamento do grupo')}</h3>
+                <CalendarButton variant="ghost" type="button" disabled={salvando} onClick={() => setPagAberto(false)} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>
+              </header>
+              <div className={styles.qPagCorpo}>
+                {saldos}
+                <PagamentoGl onClose={() => setPagAberto(false)} onConfirm={registrarPagamento} isSubmitting={salvando}
+                  tiposPagamento={tiposPagamento} titularNome={lista[0]?.titularNome ?? null} valorTotal={total} valorPago={pago} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>,
       dir,
     );
@@ -721,7 +696,7 @@ export function GrupoDetalheModal({ grupo, refreshKey, tiposPagamento, onClose, 
 /** Reservas em grupo: lista os grupos em aberto (o back-end esconde os que tiveram
  *  a última reserva finalizada). Abrir um grupo empilha o modal de conteúdo por
  *  cima — esta listagem continua aberta atrás. */
-export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onNovaReservaGrupo, onNotify, grupoInicial = null, onAprovarGrupo, onPeriodoAlterado }) {
+export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReserva, onNovaReservaGrupo, onNotify, grupoInicial = null, onAprovarGrupo, onPeriodoAlterado, onAcao, onCheckin, onEditarPessoas }) {
   const naDireita = !!useContext(JanelaCtx);
   const dir = useContext(JanelaDirCtx);
   const [grupos,  setGrupos]  = useState([]);
@@ -768,6 +743,9 @@ export function GruposModal({ onClose, refreshKey, tiposPagamento, onSelectReser
         onNotify={onNotify}
         onAprovarGrupo={onAprovarGrupo}
         onPeriodoAlterado={onPeriodoAlterado}
+        onAcao={onAcao}
+        onCheckin={onCheckin}
+        onEditarPessoas={onEditarPessoas}
       />
     );
   }

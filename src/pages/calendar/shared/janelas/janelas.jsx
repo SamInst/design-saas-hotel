@@ -298,14 +298,14 @@ export function Janela({ open, onClose, title, acaoTopo = null, children, footer
 }
 
 // No desktop o detalhe da reserva abre numa gaveta à direita, por cima do calendário.
-export function PainelReserva({ folha = false, inline, acao = false, pag = false, sobre = false, estreito = false, diarias = false, largo = false, naView = false, pagamentos = false, fecharX = false, saindo = false, sobreGrupo = false, lateral = null, footer, children, ...modal }) {
+export function PainelReserva({ folha = false, inline, acao = false, pag = false, sobre = false, estreito = false, diarias = false, largo = false, naView = false, pagamentos = false, fecharX = false, saindo = false, travado = false, sobreGrupo = false, lateral = null, footer, children, ...modal }) {
   const slot = useContext(JanelaCtx);
   if (!inline || !slot) return <Modal {...modal} footer={footer}>{children}</Modal>;
   if (folha) return createPortal(
     <div className={[styles.bkFolha, saindo ? styles.bkFolhaSai : ''].join(' ')} role="dialog">
       <BalaoTopo />
       {children}
-      {footer && <footer className={styles.bkPe}>{footer}</footer>}
+      {footer && <footer className={styles.bkPe} inert={travado ? '' : undefined}>{footer}</footer>}
       {lateral}
     </div>,
     slot,

@@ -68,7 +68,7 @@ export function abaDiarias(c) {
 }
 
 export function abaPagamentos(c) {
-  const { abaAtiva, pagamentos, setViewPagamento, cardTotal, totalPago, temOpcoes, setAcoesOpen,
+  const { abaAtiva, pagamentos, setViewPagamento, totalGeral: cardTotal, totalPago, temOpcoes, setAcoesOpen,
     setEditActiveTab, setEditing, setShowPayModal } = c;
   return (
     abaAtiva === 'pagamentos' && (

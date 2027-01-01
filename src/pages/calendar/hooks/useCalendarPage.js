@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { totalComConsumo } from '../utils/saldo';
 import { gerarVoucherReserva } from '../shared/gerarVoucherReserva';
 import { reservaApi, quartoApi, quartoCategoriApi, enumApi, userStorage, orcamentoApi, hospedagemApi } from '../../../services/api';
 import { useCalendarSocket } from '../../../hooks/useCalendarSocket';
@@ -297,15 +298,16 @@ export function useCalendarPage() {
     return () => document.removeEventListener('mousedown', h);
   }, [showMonthPicker]);
 
-  // Remote search — single request without mes/ano to cover all months
+  // Remote search — all statuses and dates
   useEffect(() => {
     const term = searchTerm.trim();
     if (term.length < 2) { setRemoteSearchResults([]); setRemoteSearchLoading(false); return; }
     setRemoteSearchLoading(true);
+    setRemoteSearchResults([]);
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const data = await hospedagemApi.buscar({ status: 'RESERVA_ATIVA', nomeTitular: term });
+        const data = await hospedagemApi.buscar({ nomeTitular: term });
         if (cancelled) return;
         const flat = Array.isArray(data) ? data : [];
         const seen = new Set();
@@ -379,21 +381,21 @@ export function useCalendarPage() {
         normalizeStr(r.titularNome).includes(searchNorm) ||
         (r.empresaNome && normalizeStr(r.empresaNome).includes(searchNorm)) ||
         (r.pessoasOrcamento ?? []).some((p) => normalizeStr(p.nome).includes(searchNorm))
-      ).slice(0, 8)
+      )
     : [];
 
-  // Remote results grouped by month for the dropdown separator
+  // All results grouped by month, most recent first
   const remoteSearchByMonth = (() => {
-    if (!remoteSearchResults.length) return [];
+    const porId = new Map([...remoteSearchResults, ...searchResults].map((r) => [r.id, r]));
     const groups = {};
-    for (const r of remoteSearchResults) {
+    for (const r of [...porId.values()].filter((x) => x.dataInicio).sort((a, b) => b.dataInicio.localeCompare(a.dataInicio))) {
       const d = new Date(r.dataInicio + 'T00:00:00');
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       const label = d.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
       if (!groups[key]) groups[key] = { key, label, items: [] };
       groups[key].items.push(r);
     }
-    return Object.values(groups).sort((a, b) => a.key.localeCompare(b.key));
+    return Object.values(groups).sort((a, b) => b.key.localeCompare(a.key));
   })();
 
   const navigateToReserva = (r) => {
@@ -417,7 +419,7 @@ export function useCalendarPage() {
     const uniquePags = Array.from(seen.values());
     uniquePags.sort((a, b) => (b.dataRegistro ?? '').localeCompare(a.dataRegistro ?? ''));
     return {
-      pagMultiploValorTotal: selecionadas.reduce((s, r) => s + (r.valorTotal ?? 0), 0),
+      pagMultiploValorTotal: selecionadas.reduce((s, r) => s + totalComConsumo(r), 0),
       pagMultiploValorPago:  uniquePags.filter((p) => !isPagamentoPendente(p.formaPagamento)).reduce((s, p) => s + (p.valor ?? 0), 0),
       pagMultiploLastPayer:  uniquePags[0]?.nomePagador ?? null,
     };
@@ -507,6 +509,11 @@ export function useCalendarPage() {
     if (changed) {
       dragJustHappenedRef.current = true;
       setTimeout(() => { dragJustHappenedRef.current = false; }, 300);
+      if (r.grupo_id != null && (gd.dataInicio !== r.dataInicio || gd.dataFim !== r.dataFim)) {
+        notify(tr('Reserva em grupo: altere o período pelo grupo.'), 'error');
+        setDragState(null); setGhostDrag(null); lastHoverRef.current = null;
+        return;
+      }
       // Open edit modal with the ghost values pre-filled
       setDragEditValues({ quarto: gd.quarto, checkin: gd.dataInicio, checkout: gd.dataFim });
       setSelectedReserva(r);

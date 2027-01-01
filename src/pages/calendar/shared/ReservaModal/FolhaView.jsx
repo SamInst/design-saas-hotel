@@ -1,79 +1,64 @@
-import { ChevronLeft, Loader2, X, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, Loader2, X, AlertTriangle, BedDouble, CalendarCheck, Inbox, FileText, CheckCheck, XCircle, UserX, Plus } from 'lucide-react';
 import styles from '../../BookingCalendar.module.css';
 import { tr } from '../../../../i18n';
-import { fmtDiaMes, addDaysStr, diffDays } from '../../utils/dateUtils';
-import { situacaoSaldo, acaoPrincipal } from '../../utils/saldo';
-import { textoSaldo } from '../../components/grade/PreviaReserva';
-import { fmtBRL, fmtCpf, fmtRoom, diariasTxt, rotuloTipo } from '../../utils/formatters';
+import { fmtDiaMes, addDaysStr, fmtDataHoraPag } from '../../utils/dateUtils';
+import { fmtBRL, fmtCpf, fmtRoom, rotuloTipo } from '../../utils/formatters';
 import { STATUS_LABEL } from '../../constants/calendarConstants';
 import { adicionalMenor } from '../../utils/reservaUtils';
 import { Dica } from '../comum';
-import { PagamentoCardGl, PagamentoGl } from '../pagamento';
+import { resumoConsumo } from '../../utils/consumo';
+import { PagamentoGl } from '../pagamento';
 import { CalendarButton } from '../../../../components/ui/CalendarButton';
+
+const ICONE_STATUS = { hospedado: BedDouble, confirmada: CalendarCheck, solicitada: Inbox, orcamento: FileText, finalizado: CheckCheck, cancelado: XCircle };
 
 export function cabecalhoFolha(c, ativa, titulo) {
   const { onVoltar, handleClose, abasView, showAdjPreco, setShowAdjPreco, trocaAba, reserva, guestList,
-    cardTotal, totalPago, pagamentoDeGrupo, carregandoView } = c;
-  const saldo = situacaoSaldo({ status: reserva.status, total: cardTotal, pago: totalPago, grupo: pagamentoDeGrupo });
+    catNome, travado } = c;
+  const Icone = ICONE_STATUS[reserva.status] ?? UserX;
   return (
     <header className={[styles.bkTopo, styles.bkTopoAbas].join(' ')}>
-      {onVoltar && <CalendarButton variant="ghost" type="button" className={styles.bkRedondoP} data-fechar="" onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></CalendarButton>}
+      {onVoltar && <CalendarButton variant="ghost" type="button" className={styles.bkRedondoP} disabled={travado} data-fechar="" onClick={handleClose} aria-label={tr('Voltar')}><ChevronLeft size={16} /></CalendarButton>}
       <div>
         {titulo ? <h2>{titulo}</h2> : (
           <div className={styles.bkAbas} role="group" aria-label={tr('Seções da reserva')}>
-            {abasView.map(([k, rotulo]) => <button key={k} type="button" aria-pressed={ativa === k} onClick={() => { if (showAdjPreco) setShowAdjPreco(false); trocaAba(k); }}>{rotulo}</button>)}
+            {abasView.map(([k, rotulo]) => <button key={k} type="button" aria-pressed={ativa === k} disabled={travado && ativa !== k} onClick={() => { if (showAdjPreco) setShowAdjPreco(false); trocaAba(k); }}>{rotulo}</button>)}
           </div>
         )}
         <div className={styles.bkResumoTopo}>
           <b translate="no">{guestList[0]?.nome ?? reserva.titularNome ?? '—'}</b>
-          <span>{tr('Apto')} {fmtRoom(reserva.quarto)}{reserva.tipoHospedagem ? ` · ${rotuloTipo(reserva.tipoHospedagem)}` : ''}</span>
-          <span className={styles.bkEtiqueta} data-status={reserva.status}>{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
-          <div className={styles.bkDatas}>
-            <span><small>{tr('Check-in')}</small><b>{fmtDiaMes(reserva.dataInicio)}</b></span>
-            <i>{diariasTxt(diffDays(reserva.dataInicio, reserva.dataFim))}</i>
-            <span><small>{tr('Check-out')}</small><b>{fmtDiaMes(reserva.dataFim)}</b></span>
-          </div>
-          {textoSaldo(saldo) && <strong data-saldo={saldo.tipo}>{carregandoView ? '…' : textoSaldo(saldo)}</strong>}
+          <span>{[`${tr('Apto')} ${fmtRoom(reserva.quarto)}`, catNome, reserva.tipoHospedagem && rotuloTipo(reserva.tipoHospedagem)].filter(Boolean).join(' · ')}</span>
         </div>
       </div>
-      {!onVoltar && <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} data-fechar="" onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>}
+      <span className={styles.bkSit} data-status={reserva.status}><Icone size={18} aria-hidden="true" />{STATUS_LABEL[reserva.status] ?? tr('Ausente')}</span>
+      {!onVoltar && <CalendarButton variant="ghost" type="button" className={[styles.rcCloseBtn, styles.bkRedondoP].join(' ')} data-fechar="" disabled={travado} onClick={handleClose} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>}
     </header>
   );
 }
 
 export function folhaPessoas(c) {
   const { abaVista, guestList, rotuloTitular, reserva } = c;
+  if (abaVista !== 'hospedes') return null;
+  const idades = reserva.idadesCriancas ?? [];
+  const linha = (chave, nome, detalhe, papel) => {
+    const partes = String(nome ?? '').trim().split(/\s+/);
+    return (
+      <li key={chave}>
+        <i aria-hidden="true">{[partes[0]?.[0], partes.length > 1 ? partes.at(-1)[0] : ''].join('').toUpperCase()}</i>
+        <div><b>{nome}</b><small>{detalhe}</small></div>
+        {papel}
+      </li>
+    );
+  };
   return (
-    abaVista === 'hospedes' && <div>
-      {guestList.length > 0 && <h3 className={styles.glCab}>{rotuloTitular}<Dica texto={tr('Responsável pela reserva. O titular não pode ser removido; para trocar, marque outra pessoa como titular.')} /></h3>}
-      {guestList.slice(0, 1).map((h) => (
-        <div key={h.id ?? h.nome} className={styles.glDatas}>
-          <div className={styles.nrRotulo}><span>{h.nome}</span><small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small></div>
-        </div>
-      ))}
-      {guestList.length > 1 && <h3 className={styles.glCab}>{guestList.length > 2 ? tr('Acompanhantes') : tr('Acompanhante')}</h3>}
-      {guestList.length > 1 && (
-        <div className={styles.glDatas}>
-          {guestList.slice(1).map((h) => (
-            <div key={h.id ?? h.nome} className={styles.nrRotulo}>
-              <span>{h.nome}</span>
-              <small>{h.cpf ? fmtCpf(h.cpf) : '—'}</small>
-            </div>
-          ))}
-        </div>
-      )}
-      {(reserva.idadesCriancas?.length ?? 0) > 0 && <h3 className={styles.glCab}>{reserva.idadesCriancas.length > 1 ? tr('Crianças') : tr('Criança')}<Dica texto={tr('Idades informadas na reserva, sem cadastro. Não alteram o valor.')} /></h3>}
-      {(reserva.idadesCriancas?.length ?? 0) > 0 && (
-        <div className={styles.glDatas}>
-          {reserva.idadesCriancas.map((idade, i) => (
-            <div key={i} className={styles.nrRotulo}>
-              <span>{tr('Criança {{n}}', { n: i + 1 })}</span>
-              <small>{idade === 0 ? tr('Menos de 1 ano') : `${idade} ${idade === 1 ? tr('ano') : tr('anos')}`}</small>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <ul className={styles.qPessoas}>
+      {guestList.map((h, i) => linha(h.id ?? h.nome, h.nome, h.cpf ? `CPF ${fmtCpf(h.cpf)}` : tr('CPF não informado'),
+        i === 0
+          ? <em data-titular="">{rotuloTitular}<Dica texto={tr('Responsável pela reserva. O titular não pode ser removido; para trocar, marque outra pessoa como titular.')} /></em>
+          : <em>{tr('Acompanhante')}</em>))}
+      {idades.map((idade, i) => linha(`c${i}`, tr('Criança {{n}}', { n: i + 1 }), idade === 0 ? tr('Menos de 1 ano') : `${idade} ${idade === 1 ? tr('ano') : tr('anos')}`,
+        <em>{tr('Criança')}<Dica texto={tr('Idades informadas na reserva, sem cadastro. Não alteram o valor.')} /></em>))}
+    </ul>
   );
 }
 
@@ -81,60 +66,138 @@ export function folhaValores(c) {
   const { abaVista, effectiveDetalhes, reserva, isDiariaAdj, diariaAdjValor, resumoFinEl } = c;
   return (
     abaVista === 'diarias' && <>
-      <div className={styles.glDatas}>
+      <ul className={styles.qDiarias}>
         {effectiveDetalhes.map((d, i) => {
           const ini = addDaysStr(reserva.dataInicio, i);
+          const sazonal = !isDiariaAdj && d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005;
+          const valor = isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0) - adicionalMenor(d);
           return (
-            <div key={i} className={styles.nrRotulo}>
-              <span>
-                {tr('{{n}}ª Diária', { n: i + 1 })} · {fmtDiaMes(ini)} → {fmtDiaMes(addDaysStr(ini, 1))}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}
-                {d.sazonalidade?.descricao && <small style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 7, color: 'var(--q-alerta, #b45309)', fontSize: 12 }}><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></small>}
-              </span>
-              {!isDiariaAdj && d.sazonalidade && Math.abs(d.acrescimo_sazonalidade ?? 0) >= 0.005
-                ? <b><s style={{ color: 'var(--soft)', fontWeight: 400, marginRight: 6 }}>{fmtBRL((d.valor_final ?? 0) - adicionalMenor(d) - d.acrescimo_sazonalidade)}</s><span style={{ color: 'var(--q-alerta, #b45309)' }}>{fmtBRL((d.valor_final ?? 0) - adicionalMenor(d))}</span></b>
-                : <b>{fmtBRL(isDiariaAdj ? diariaAdjValor : (d.valor_final ?? 0) - adicionalMenor(d))}</b>}
-            </div>
+            <li key={i}>
+              <div>
+                <b>{tr('{{n}}ª Diária', { n: i + 1 })}{d.meia_diaria ? ` · ${tr('Meia diária')}` : ''}</b>
+                <small>{fmtDiaMes(ini)} → {fmtDiaMes(addDaysStr(ini, 1))}</small>
+                {d.sazonalidade?.descricao && <span><AlertTriangle size={13} aria-hidden="true" />{d.sazonalidade.descricao}<Dica texto={tr('Sazonalidade é um acréscimo ou desconto automático na diária em datas especiais, como feriados, fins de semana e alta temporada. Ela é configurada nos preços de cada categoria.')} /></span>}
+              </div>
+              <p>
+                {sazonal && <s>{fmtBRL((d.valor_final ?? 0) - adicionalMenor(d) - d.acrescimo_sazonalidade)}</s>}
+                <strong data-sazonal={sazonal ? '' : undefined}>{fmtBRL(valor)}</strong>
+              </p>
+            </li>
           );
         })}
-      </div>
-      {resumoFinEl && <div className={styles.bkCartao}>{resumoFinEl}</div>}
+      </ul>
+      {resumoFinEl && <div className={styles.qTotais}>{resumoFinEl}</div>}
     </>
   );
 }
 
 export function folhaPagamentos(c) {
-  const { abaVista, totalPago, cardTotal, pagInline, quitado, setPagInline, salvarPagamento, saving,
-    tiposPagamento, reserva, pagamentos, setViewPagamento, temOpcoes, canCheckin } = c;
-  const rodapeRecebe = acaoPrincipal({ status: reserva.status, podeCheckin: canCheckin, devendo: !quitado }) === 'receber';
+  const { abaVista, totalPago, totalGeral, quitado, setPagInline,
+    reserva, pagamentos, temOpcoes } = c;
   return (
     abaVista === 'pagamentos' && <div className={styles.bkPags}>
-      <div className={styles.glDatas}>
-        <div className={styles.glPar}>
-          <div className={styles.nrRotulo}><span>{tr('Pago')}</span><b>{fmtBRL(totalPago)}</b></div>
-          <div className={styles.nrRotulo}><span style={{ color: 'var(--q-alerta, #b45309)' }}>{tr('Pendente')}</span><b style={{ color: 'var(--q-alerta, #b45309)' }}>{fmtBRL(Math.max(0, cardTotal - totalPago))}</b></div>
+      <dl className={styles.qSaldos}>
+        <div><dt>{tr('Total')}</dt><dd>{fmtBRL(totalGeral)}</dd></div>
+        <div><dt>{tr('Pago')}</dt><dd>{fmtBRL(totalPago)}</dd></div>
+        {totalGeral - totalPago > 0.005
+          ? <div data-situacao="pendente"><dt>{tr('Pendente')}</dt><dd>{fmtBRL(totalGeral - totalPago)}</dd></div>
+          : <div data-situacao="quitado"><dt>{tr('Pendente')}</dt><dd>{tr('Quitado')}</dd></div>}
+      </dl>
+      <>
+        {(temOpcoes || reserva.status === 'hospedado') && !quitado && <CalendarButton variant="primary" type="button" className={styles.qNovoPagBtn} onClick={() => setPagInline(true)}><Plus size={18} aria-hidden="true" />{tr('Receber pagamento')}</CalendarButton>}
+        {pagamentos.length > 0 && (
+          <ul className={styles.qPagos}>
+            {pagamentos.map((p) => {
+              const [desc, local] = String(p.descricao || '').split(' · ');
+              const nomes = String(p.funcionario || '').trim().split(/\s+/);
+              const registrador = nomes.length > 1 ? `${nomes[0]} ${nomes.at(-1)}` : nomes[0];
+              return (
+                <li key={p.id} data-cancelado={p.cancelado ? '' : undefined}>
+                  <b>{[p.formaPagamento || '—', desc, p.cancelado && tr('Cancelado')].filter(Boolean).join(' · ')}</b>
+                  <strong>{fmtBRL(p.valor)}</strong>
+                  <small>{[fmtDataHoraPag(p.dataRegistro), local].filter(Boolean).join(' · ')}</small>
+                  <small>{[p.nomePagador && `${tr('Pagador')}: ${p.nomePagador}`, registrador && `${tr('Registrado por')}: ${registrador}`].filter(Boolean).join(' · ')}</small>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
+      </>
+    </div>
+  );
+}
+
+export function folhaConsumo(c) {
+  const { abaVista, reserva, estadia, quitado } = c;
+  if (abaVista !== 'consumo') return null;
+  const consumos = reserva.consumos ?? [];
+  const { grupos, pago, pendente, total } = resumoConsumo(consumos, quitado);
+  const secoes = [['pendente', tr('A pagar'), pendente], ['pago', tr('Pago'), pago], ['pessoal', tr('Despesa pessoal'), null]];
+  return (
+    <div className={styles.bkPags}>
+      <dl className={styles.qSaldos}>
+        <div><dt>{tr('Total consumido')}</dt><dd>{fmtBRL(total)}</dd></div>
+        <div data-situacao="quitado"><dt>{tr('Pago')}</dt><dd>{fmtBRL(pago)}</dd></div>
+        <div data-situacao={pendente > 0.005 ? 'pendente' : undefined}><dt>{tr('A pagar')}</dt><dd>{fmtBRL(pendente)}</dd></div>
+      </dl>
+      {estadia && <CalendarButton variant="primary" type="button" className={styles.qNovoPagBtn} onClick={estadia.consumo}><Plus size={18} aria-hidden="true" />{tr('Adicionar consumo')}</CalendarButton>}
+      {consumos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum consumo registrado.')}</p>}
+      {secoes.map(([situacao, rotulo, soma]) => grupos[situacao].length > 0 && (
+        <section key={situacao} className={styles.qCons} data-situacao={situacao}>
+          <h3>{rotulo} ({grupos[situacao].length}){soma != null && <b>{fmtBRL(soma)}</b>}</h3>
+          {situacao === 'pendente' && estadia && (
+            <CalendarButton variant="primary" type="button" className={styles.qNovoPagBtn} onClick={estadia.pagarConsumo}>{tr('Pagar {{v}}', { v: fmtBRL(soma) })}</CalendarButton>
+          )}
+          <ul className={styles.qPagos}>
+            {grupos[situacao].map((x) => (
+              <li key={x.id}>
+                <b>{x.descricao}</b>
+                <strong>{fmtBRL(x.valorTotal)}</strong>
+                <small>{[`${x.quantidade} × ${fmtBRL(x.valorUnitario)}`, x.data && fmtDataHoraPag(x.data)].filter(Boolean).join(' · ')}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function janelaNovoPagamento(c) {
+  const { setPagInline, salvarPagamento, saving, tiposPagamento, reserva, pagamentos, totalGeral, totalPago } = c;
+  const fechar = () => { if (!saving) setPagInline(false); };
+  return (
+    <div className={styles.qPagFundo} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); fechar(); } }}>
+      <div className={styles.qPagModal} role="dialog" aria-modal="true" aria-label={tr('Novo pagamento')} tabIndex={-1}
+        ref={(el) => { if (el && !el.contains(document.activeElement)) el.focus(); }}>
+        <header>
+          <h3>{tr('Novo pagamento')}</h3>
+          <CalendarButton variant="ghost" type="button" disabled={saving} onClick={fechar} aria-label={tr('Fechar')}><X size={16} /></CalendarButton>
+        </header>
+        <div className={styles.qPagCorpo}>
+          <dl className={styles.qSaldos}>
+            <div><dt>{tr('Total')}</dt><dd>{fmtBRL(totalGeral)}</dd></div>
+            <div><dt>{tr('Pago')}</dt><dd>{fmtBRL(totalPago)}</dd></div>
+            <div data-situacao="pendente"><dt>{tr('Pendente')}</dt><dd>{fmtBRL(Math.max(0, totalGeral - totalPago))}</dd></div>
+          </dl>
+          <PagamentoGl onClose={fechar} onConfirm={salvarPagamento} isSubmitting={saving} tiposPagamento={tiposPagamento}
+            titularNome={reserva.titularNome} lastPayerName={pagamentos.filter((p) => !p.cancelado).at(-1)?.nomePagador ?? null} valorTotal={totalGeral} valorPago={totalPago} />
         </div>
       </div>
-      {pagInline && !quitado ? (
-        <PagamentoGl onClose={() => setPagInline(false)} onConfirm={salvarPagamento} isSubmitting={saving} tiposPagamento={tiposPagamento}
-          titularNome={reserva.titularNome} lastPayerName={pagamentos.filter((p) => !p.cancelado).at(-1)?.nomePagador ?? null} valorTotal={cardTotal} valorPago={totalPago} />
-      ) : (<>
-        {pagamentos.map((p) => <PagamentoCardGl key={p.id} p={p} onDetalhes={setViewPagamento} recolhivel={pagamentos.length > 1} />)}
-        {pagamentos.length === 0 && <p className={styles.bkVazio}>{tr('Nenhum pagamento registrado.')}</p>}
-        {temOpcoes && !rodapeRecebe && <div className={styles.bkAcao}><CalendarButton variant="secondary" type="button" className={styles.bkBtn} disabled={quitado} title={quitado ? tr('Pagamento total efetuado') : undefined} onClick={() => setPagInline(true)}>{tr('Receber pagamento')}</CalendarButton></div>}
-      </>)}
     </div>
   );
 }
 
 export function folhaReserva(c) {
-  const { edicao, editActiveTab, abaAtiva, abaEdicao, cabFolha, resumoViewEl, reserva, temOpcoes, obsEl } = c;
+  const { travado, edicao, editActiveTab, abaAtiva, abaEdicao, cabFolha, resumoViewEl, reserva, temOpcoes, obsEl } = c;
     const mostraEd = !!edicao && (editActiveTab === 'reserva' || abaAtiva === abaEdicao);
     const abaVista = mostraEd ? null : abaAtiva;
     const vEd = edicao?.valores;
     return (
     <>
       {cabFolha(abaVista, mostraEd && editActiveTab === 'reserva' ? tr('Editar reserva') : null)}
-      <div className={styles.bkMiolo}>
+      <div className={styles.bkMiolo} inert={travado ? '' : undefined}>
         <div className={styles.bkConteudo}>
           {mostraEd && vEd && (
             <div className={styles.glDatas}>
@@ -162,6 +225,7 @@ export function folhaReserva(c) {
           {folhaPessoas({ ...c, abaVista })}
           {folhaValores({ ...c, abaVista })}
           {folhaPagamentos({ ...c, abaVista })}
+          {folhaConsumo({ ...c, abaVista })}
         </div>
       </div>
     </>

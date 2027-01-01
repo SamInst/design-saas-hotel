@@ -159,6 +159,7 @@ export const normalizeReserva = (r) => {
         valorUnitario:  c.valor ?? 0,
         valorTotal:     (c.valor ?? 0) * (c.quantidade ?? 1),
         despesaPessoal: c.despesa_pessoal ?? false,
+        pago:           !!c.pagamento && !c.pagamento.cancelado,
         data:           c.data_hora_registro ?? '',
       })),
   };

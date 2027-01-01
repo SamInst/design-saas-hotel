@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { computeAdjustedTotal, novoPrecoToState } from '../../../../components/ui/PriceAdjustmentModal';
 import { gerarVoucherReserva } from '../gerarVoucherReserva';
 import { userStorage, hospedagemApi } from '../../../../services/api';
@@ -6,6 +7,7 @@ import { tr } from '../../../../i18n';
 import { formatDate, calcAge } from '../../utils/dateUtils';
 import { fmtCpf } from '../../utils/formatters';
 import { normalizeReserva, detalhesDasDiarias, meiaPorUltimo, alvoDe } from '../../utils/reservaUtils';
+import { totalConsumo } from '../../utils/saldo';
 import { useReservaModal } from './useReservaModal';
 import { BalaoConfirma } from '../balao';
 import { PainelReserva } from '../janelas/janelas';
@@ -14,14 +16,14 @@ import { balaoReserva } from './BalaoReserva';
 import { montarEdicao } from './EdicaoReserva';
 import { resumoFinanceiro, observacaoView, resumoView } from './ResumoView';
 import { rodapeView } from './RodapeView';
-import { cabecalhoFolha, folhaReserva } from './FolhaView';
+import { cabecalhoFolha, folhaReserva, janelaNovoPagamento } from './FolhaView';
 import { cartaoReserva } from './CartaoReserva';
 import { janelaEscopoVoucher, janelaConsumoVoucher } from './JanelasVoucher';
 import { janelaPagamento, janelaDetalhePagamento } from './JanelasPagamento';
 import { janelaDescarte } from './JanelaDescarte';
 import { janelaPreco } from './JanelaPreco';
 
-export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onActivate, onMoverPernoite, onUpdate, onSync, onNotify, categorias, tiposPagamento, roomDescMap = {}, dragValues = null, onApprove, onReject, onAusente, reservas = [], overnight = null, limpeza = null, allowHospedarAnytime = false, groupInfo = null, onVoucherGrupo = null, inline = false, saindo = false, onVoltar = null, carregarDetalhes = false, onAprovarSolicitacao = null, pernoite = null, dialogo = false }) {
+export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onActivate, onMoverPernoite, onUpdate, onSync, onNotify, categorias, tiposPagamento, roomDescMap = {}, dragValues = null, onApprove, onReject, onAusente, reservas = [], overnight = null, limpeza = null, allowHospedarAnytime = false, groupInfo = null, onVoucherGrupo = null, inline = false, saindo = false, onVoltar = null, carregarDetalhes = false, onAprovarSolicitacao = null, pernoite = null, dialogo = false, onVerGrupo = null, abrirEm = null }) {
   const {
     isOvernight, limpezaBtnInfo, editing, setEditing, editQuarto, setEditQuarto, editCheckin,
     editCheckout, setEditCheckout, pendingOps, setPendingOps, editTipo, editActiveTab, setEditActiveTab,
@@ -129,7 +131,7 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
     else requestVoucher(anchor);
   };
   const salvarPagamento = async (payment) => {
-    const pendente = Math.max(0, cardTotal - totalPago);
+    const pendente = Math.max(0, totalGeral - totalPago);
     if (!(payment.valor > 0) || payment.valor > pendente + 0.005) {
       onNotify?.(tr('O valor precisa ser maior que zero e não pode passar do pendente.'), 'error');
       return;
@@ -199,6 +201,15 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
     temMeiaEdit, meiaMudou, idadesDaEdicao, editSaving, handleSaveEdit, canSave, hasChangedDatesOrRoom,
     hasChangedData, abrirEdicaoReserva, goBackFromEdit, handleDownloadVoucher, requestVoucher,
     handleVoucherClick, salvarPagamento, contatoTitular, acoesPessoa, renderBalao });
+  const doGrupo = reserva.grupo_id != null && !pernoite && !isOvernight;
+  const [grupoConta, setGrupoConta] = useState(null);
+  useEffect(() => {
+    if (!doGrupo) return undefined;
+    let vivo = true;
+    hospedagemApi.resumoGrupo(reserva.grupo_id).then((g) => { if (vivo) setGrupoConta(g); }).catch((e) => onNotify?.(e.message, 'error'));
+    return () => { vivo = false; };
+  }, [reserva]);
+  useEffect(() => { if (abrirEm === 'pessoas') abreEdicaoPessoas(); }, [abrirEm]);
   if (editing && !inline) return montarEdicao(c);
 
   // ── View mode render ───────────────────────────────────────────────────────
@@ -209,7 +220,7 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   const roomDesc = roomDescMap[reserva.quarto] || roomDescMap[String(reserva.quarto)] || '';
   const catNome = cat?.nome || reserva.categoria || '';
   const displayTotal = reserva.valorTotal;
-  const displayPendente = Math.max(0, displayTotal - totalPago);
+  const displayPendente = Math.max(0, displayTotal + totalConsumo(reserva) - totalPago);
   const checkinTime = reserva.chegadaPrevista?.split(' ')[1]?.slice(0, 5) || '12:00';
   const checkoutTime = reserva.saidaPrevista?.split(' ')[1]?.slice(0, 5) || '12:00';
 
@@ -266,21 +277,22 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   // grupo, não a este apartamento. Aqui ficam só as diárias — lista de pagamentos,
   // pago/pendente e o selo de quitado saem de cena, e o acerto é feito em
   // "Grupos", único lugar que lança pagamento do grupo.
-  const pagamentoDeGrupo = pagamentos.some((p) => !p.cancelado && p.grupoId != null);
-  const pagoIntegral = !pagamentoDeGrupo && cardTotal > 0 && totalPago >= cardTotal - 0.005;
+  const pagamentoDeGrupo = doGrupo || pagamentos.some((p) => !p.cancelado && p.grupoId != null);
+  const totalGeral = cardTotal + totalConsumo(reserva);
+  const pagoIntegral = !pagamentoDeGrupo && totalGeral > 0 && totalPago >= totalGeral - 0.005;
 
-  const quitado = cardTotal - totalPago <= 0.005;
+  const quitado = doGrupo ? !!grupoConta && grupoConta.pendente <= 0.005 : totalGeral - totalPago <= 0.005;
 
   // Reserva em aberto: as opções (Hospedar, Voucher, edição…) ficam no período, ao lado das pessoas.
-  const temOpcoes = !isOvernight && !['orcamento', 'solicitada', 'hospedado', 'finalizado', 'cancelado', 'ausente'].includes(reserva.status);
+  const temOpcoes = !doGrupo && !isOvernight && !['orcamento', 'solicitada', 'hospedado', 'finalizado', 'cancelado', 'ausente'].includes(reserva.status);
   // Hospedado/finalizado: sobra só o Voucher, que ocupa o mesmo lugar das opções.
-  const soVoucher = !isOvernight && !pernoite && ['hospedado', 'finalizado', 'ausente'].includes(reserva.status);
+  const soVoucher = !doGrupo && !isOvernight && !pernoite && ['hospedado', 'finalizado', 'ausente'].includes(reserva.status);
   // Botões fixos no rodapé da view: pagamento, hospedar e o menu com as demais opções.
   const carregandoView = !editing && (sincronizando || infoCarregando);
 
   Object.assign(c, { canCheckin, catNome, checkinTime, checkoutTime, effectiveDetalhes, priceAdj, baseTotal,
-    isDiariaAdj, cardTotal, guestList, headChip, diariaAdjValor, pagamentoDeGrupo, pagoIntegral, quitado,
-    temOpcoes, soVoucher, carregandoView, estadia });
+    isDiariaAdj, cardTotal, totalGeral, guestList, headChip, diariaAdjValor, pagamentoDeGrupo, pagoIntegral, quitado,
+    temOpcoes, soVoucher, carregandoView, estadia, doGrupo, onVerGrupo });
   const resumoFinEl = resumoFinanceiro(c);
 
   const rotuloTitular = reserva.status === 'solicitacao' ? tr('Solicitante') : tr('Titular');
@@ -310,6 +322,7 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
     ['hospedes', `${tr('Pessoas')} ${guestList.length + (reserva.idadesCriancas?.length ?? 0)}`],
     ...(effectiveDetalhes.length > 0 || abaEdicao === 'diarias' ? [['diarias', tr('Valores')]] : []),
     ...(reserva.status !== 'orcamento' && (!pagamentoDeGrupo || abaEdicao === 'pagamentos') ? [['pagamentos', tr('Pagamentos')]] : []),
+    ...(reserva.status === 'hospedado' ? [['consumo', tr('Consumo')]] : []),
   ];
   const abaAtiva = abasView.some(([k]) => k === abaView) ? abaView : 'resumo';
   // Em edição, trocar de aba leva a edição junto quando a aba tem edição própria.
@@ -323,15 +336,16 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   const obsEl = observacaoView({
     temOpcoes, obsAberta, obsTexto, reserva, setAcoesOpen, setObsTexto, setObsAberta, obsSaving, handleSaveObs,
   });
-  const resumoViewEl = () => resumoView(c);
+  const resumoViewEl = () => resumoView(grupoConta ? { ...c, groupInfo: grupoConta } : c);
 
   const folha = inline && (!editing || !!edicao) && !isOvernight && !pernoite;
   Object.assign(c, { obsEl, resumoViewEl, folha });
   const rodapeEl = rodapeView(c);
+  const travado = !!(folha && !edicao && pagInline && !quitado);
   const iniciais = (nome) => String(nome).split(/\s+/).filter(Boolean).map((p) => p[0]).filter((_, k, l) => k === 0 || k === l.length - 1).join('').toUpperCase();
   const editarAba = (aba, tipo, pagar = false) => { setAcoesOpen(false); setAbaView(aba); setEditActiveTab(tipo); setEditing(true); if (pagar) setShowPayModal(true); };
   const rodapeFolha = () => {
-    if (temOpcoes || soVoucher) return rodapeEl;
+    if (temOpcoes || soVoucher || doGrupo) return rodapeEl;
     const botoes = [
       limpezaBtnInfo && <CalendarButton variant="secondary" key="limpeza" type="button" className={styles.bkBtn} onClick={() => limpezaBtnInfo.onFinalizar()}>{tr('Finalizar Limpeza')}</CalendarButton>,
       reserva.status === 'orcamento' && <CalendarButton variant="destructive" key="cancelar" type="button" className={[styles.bkBtn, styles.bkPerigo].join(' ')} onClick={(e) => { setCancelMotivRes(''); setBalao({ tipo: 'cancelar', anchor: e.currentTarget }); }}>{tr('Cancelar')}</CalendarButton>,
@@ -343,12 +357,12 @@ export function ReservaModal({ estadia = null, reserva, onClose, onCancel, onAct
   const cabFolha = (ativa, titulo) => cabecalhoFolha(c, ativa, titulo);
   const folhaEl = () => folhaReserva(c);
 
-  Object.assign(c, { rodapeEl, cabFolha });
+  Object.assign(c, { rodapeEl, cabFolha, travado });
   return (
     <>
       {/* Card único no mesmo desenho do passo "Resumo & Pagamento" da criação. */}
       {!(showAdjPreco && inline) && folha && (
-      <PainelReserva folha inline saindo={saindo} lateral={edicao?.lateral ?? null} footer={edicao ? edicao.rodape : rodapeEl && carregandoView ? <div className={styles.rvBloqueado} aria-busy="true">{rodapeFolha()}</div> : rodapeFolha()}>
+      <PainelReserva folha inline travado={travado} saindo={saindo} lateral={edicao?.lateral ?? (travado ? janelaNovoPagamento(c) : null)} footer={edicao ? edicao.rodape : rodapeEl && carregandoView ? <div className={styles.rvBloqueado} aria-busy="true">{rodapeFolha()}</div> : rodapeFolha()}>
         {folhaEl()}
       </PainelReserva>
       )}

@@ -6,7 +6,7 @@ import { AcaoEstadia } from './components/apartamento/AcaoEstadia';
 import { transicao } from './utils/transicao';
 import { StatusQuarto, ResumoStatus, useStatusQuartos, naSituacao } from './components/grade/StatusQuarto';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, ChevronDown, X, Users, Search, Check, FileText, SlidersHorizontal, DollarSign, CopyPlus, Clock, Building2, Inbox, Layers, CheckCheck, UserX, CalendarRange, Menu } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, ChevronDown, X, Users, Search, Check, FileText, SlidersHorizontal, DollarSign, CopyPlus, Clock, Building2, Inbox, Layers, CheckCheck, UserX, CalendarRange, Menu, Wrench } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Modal, ModalGavetaCtx } from '../../components/ui/Modal';
 import { DatePicker } from '../../components/ui/DatePicker';
@@ -20,7 +20,7 @@ import { acaoDoAtalho } from './utils/atalhos';
 import { useArrasteCriacao } from './hooks/useArrasteCriacao';
 import { ConfirmarArraste } from './components/grade/ConfirmarArraste';
 import { PreviaReserva, PREVIA_ID, textoSaldo } from './components/grade/PreviaReserva';
-import { saldoReserva } from './utils/saldo';
+import { saldoReserva, totalComConsumo } from './utils/saldo';
 import { AvisoDesfazer } from './components/topo/AvisoDesfazer';
 import { fmtBRL, fmtRoom, diariasTxt, rotuloReservaTipo, rotuloHospedagemTipo, grupoColor } from './utils/formatters';
 import { normalizeReserva, tiposDaCategoria, realcaGrupo } from './utils/reservaUtils';
@@ -90,9 +90,11 @@ export default function CalendarPage() {
   const statusQuartos = useStatusQuartos(reservas);
   const { hasTela } = usePermissions();
   const [acaoEstadia, setAcaoEstadia] = useState(null);
+  const [pessoasDe, setPessoasDe] = useState(null);
   const concluirAcao = async (tipo) => {
+    setGruposRefreshKey((k) => k + 1);
     if (tipo === 'finalizar' || tipo === 'cancelar') fecharReserva();
-    if (tipo === 'consumo' && selectedReserva) {
+    if ((tipo === 'consumo' || tipo === 'pagarConsumo') && selectedReserva) {
       await hospedagemApi.buscarPorId(selectedReserva.id)
         .then((h) => handleSyncReserva(normalizeReserva(h), { silencioso: true }))
         .catch((e) => notify(e.message, 'error'));
@@ -372,9 +374,8 @@ export default function CalendarPage() {
 
   const buscaItens = (
     <>
-      {searchResults.map((r) => <ResultadoBusca key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
       {remoteSearchLoading && <Esqueleto linhas={2} />}
-      {!remoteSearchLoading && remoteSearchByMonth.map((group) => (
+      {remoteSearchByMonth.map((group) => (
         <div key={group.key}>
           <div className={styles.searchDropSeparator}>{group.label}</div>
           {group.items.map((r) => <ResultadoBusca key={r.id} r={r} onClick={() => navigateToReserva(r)} />)}
@@ -382,10 +383,6 @@ export default function CalendarPage() {
       ))}
     </>
   );
-  const buscaSecoes = [
-    ...(searchResults.length > 0 ? [{ key: 'calendario', label: tr('No calendário'), items: searchResults }] : []),
-    ...(remoteSearchLoading ? [] : remoteSearchByMonth),
-  ];
   const buscando = searchTerm.trim().length >= 2;
   const abrirNova = () => {
     abrirCriacao({ room: null, start: null, end: null, available: null, kind: 'reserva' });
@@ -929,7 +926,20 @@ export default function CalendarPage() {
                               </div>
                             );
                           })}
-                          <div className={styles.qBarras} role="gridcell">{renderBars(room)}</div>
+                          <div className={styles.qBarras} role="gridcell">
+                            {renderBars(room)}
+                            {statusQuartos.manutencoes.filter((m) => String(m.quarto?.id) === String(room)).map((m) => {
+                              const inicio = daysStr.findIndex((d) => cobreDia(m, d));
+                              if (inicio < 0) return null;
+                              const dias = daysStr.filter((d) => cobreDia(m, d)).length;
+                              return (
+                                <span key={m.id} className={styles.qManut} data-bloqueia={m.bloqueia === false ? undefined : ''} aria-hidden="true"
+                                  style={{ left: inicio * cellW + 3, width: dias * cellW - 6 }}>
+                                  <span><Wrench size={12} />{tr('Manutenção')}{m.descricao ? ` · ${m.descricao}` : ''}</span>
+                                </span>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -954,7 +964,9 @@ export default function CalendarPage() {
       <JanelaCtx.Provider value={slotCentro}>
       <JanelaDirCtx.Provider value={slotCentro}>
         {selectedReserva && <ReservaModal inline dialogo saindo={fechandoReserva} key={selectedReserva.id} reserva={selectedReserva} onVoltar={reservaDoGrupo && (showGrupos || showOrcamentos) ? true : null} onClose={() => { setFechandoReserva(true); desfazer.desarmar(); setTimeout(() => { fecharReserva(); setDragEditValues(null); }, 200); }} onCancel={handleCancelReserva} onActivate={handleActivateReserva} onMoverPernoite={handleMoverPernoite} onUpdate={handleUpdateReserva} onSync={handleSyncReserva} carregarDetalhes onAprovarSolicitacao={abrirAprovacao} onNotify={notify} categorias={categorias} tiposPagamento={tiposPagamento} roomDescMap={roomDescMap} dragValues={dragEditValues} onApprove={handleApproveSolicitacao} onReject={handleRejectSolicitacao} onAusente={handleMarcarAusente} reservas={allReservas}
-          estadia={selectedReserva.status === 'hospedado' && hasTela('DASHBOARD') ? Object.fromEntries(['consumo', 'limpeza', 'finalizar', 'cancelar'].map((tipo) => [tipo, () => setAcaoEstadia({ tipo, reserva: selectedReserva })])) : null} />}
+          abrirEm={selectedReserva.id === pessoasDe ? 'pessoas' : null}
+          onVerGrupo={(gid) => { const jaAberto = reservaDoGrupo && showGrupos; setSelectedReserva(null); if (!jaAberto) abrirGrupo(gid); }}
+          estadia={selectedReserva.status === 'hospedado' && hasTela('DASHBOARD') ? Object.fromEntries(['consumo', 'pagarConsumo', 'limpeza', 'finalizar', 'cancelar'].map((tipo) => [tipo, () => setAcaoEstadia({ tipo, reserva: selectedReserva })])) : null} />}
       </JanelaDirCtx.Provider>
       </JanelaCtx.Provider>
       {showCreateModal && (
@@ -987,7 +999,7 @@ export default function CalendarPage() {
         <DayModal dateStr={dayModal.dateStr} lista={diaSel.lista} loading={diaSel.loading} erro={diaSel.erro} onRecarregar={diaSel.recarregar} onClose={() => transicao(() => setDayModal(null))} categorias={categorias} grupoNomes={grupoNomes} onAbrirGrupo={abrirGrupo}
           onSelectReserva={(r) => setSelectedReserva(r)} />
       )}
-        {roomModal && <RoomModal onAcao={hasTela('DASHBOARD') ? (tipo) => setAcaoEstadia({ tipo, numero: roomModal.room }) : undefined} manutencoes={statusQuartos.manutencoes.filter((m) => String(m.quarto?.id) === String(roomModal.room))} quarto={statusQuartos.mapa[String(roomModal.room)]} erro={statusQuartos.erro} onMudou={statusQuartos.carregar} onNotify={notify} pessoas={roomPaxMap[roomModal.room]} room={roomModal.room} onClose={() => transicao(() => setRoomModal(null))} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
+        {roomModal && <RoomModal tiposPagamento={tiposPagamento} onAcao={hasTela('DASHBOARD') ? (tipo, manutencao) => setAcaoEstadia({ tipo, manutencao, numero: roomModal.room }) : undefined} manutencoes={statusQuartos.manutencoes.filter((m) => String(m.quarto?.id) === String(roomModal.room))} quarto={statusQuartos.mapa[String(roomModal.room)]} erro={statusQuartos.erro} onMudou={statusQuartos.carregar} onNotify={notify} pessoas={roomPaxMap[roomModal.room]} room={roomModal.room} onClose={() => transicao(() => setRoomModal(null))} categorias={categorias} onSelectReserva={(r) => { if (!isDesktop) setRoomModal(null); setSelectedReserva(r); }} />}
       {showGrupos && (
         <GruposModal
           key={grupoInicial ?? 'lista'}
@@ -998,7 +1010,10 @@ export default function CalendarPage() {
           onNotify={notify}
           onAprovarGrupo={abrirAprovacao}
           onPeriodoAlterado={loadReservas}
-          onSelectReserva={abrirReservaDaLista}
+          onSelectReserva={(r) => { setPessoasDe(null); abrirReservaDaLista(r); }}
+          onEditarPessoas={(r) => { setPessoasDe(r.id); abrirReservaDaLista(r); }}
+          onAcao={hasTela('DASHBOARD') ? (tipo, reserva) => setAcaoEstadia({ tipo, reserva }) : null}
+          onCheckin={async (r) => { await handleMoverPernoite(r.id); setGruposRefreshKey((k) => k + 1); }}
           onNovaReservaGrupo={(grupoId, periodo) => {
             fecharGrupo();
             abrirCriacao({
@@ -1077,7 +1092,7 @@ export default function CalendarPage() {
         >
           <div className={styles.dayRoomList}>
             {allReservas.filter((r) => reservasSelecionadas.has(r.id)).map((r) => {
-              const pendente = Math.max(0, (r.valorTotal ?? 0) - (r.totalPago ?? 0));
+              const pendente = Math.max(0, totalComConsumo(r) - (r.totalPago ?? 0));
               const alvo = pagQuartoAlvo?.id === r.id;
               return (
                 <div key={r.id}
@@ -1090,7 +1105,7 @@ export default function CalendarPage() {
                   <div className={[styles.dayRoomBadge, styles[`dayRoomBadge_${r.status}`]].join(' ')}>{fmtRoom(r.quarto)}</div>
                   <div className={styles.searchDropInfo}>
                     <div className={styles.searchDropName}>{r.titularNome}</div>
-                    <div className={styles.searchDropMeta}>{tr('Total')} {fmtBRL(r.valorTotal)} {tr('· Pendente')} {fmtBRL(pendente)}</div>
+                    <div className={styles.searchDropMeta}>{tr('Total')} {fmtBRL(totalComConsumo(r))} {tr('· Pendente')} {fmtBRL(pendente)}</div>
                   </div>
                   <ChevronRight size={14} style={{ color: alvo ? 'var(--violet)' : 'var(--text-2)', flexShrink: 0 }} />
                 </div>
@@ -1114,7 +1129,7 @@ export default function CalendarPage() {
         lastPayerName={pagQuartoAlvo
           ? ((pagQuartoAlvo.pagamentos ?? []).filter((p) => !p.cancelado).at(-1)?.nomePagador ?? null)
           : pagMultiploLastPayer}
-        valorTotal={pagQuartoAlvo ? (pagQuartoAlvo.valorTotal ?? 0) : pagMultiploValorTotal}
+        valorTotal={pagQuartoAlvo ? totalComConsumo(pagQuartoAlvo) : pagMultiploValorTotal}
         valorPago={pagQuartoAlvo ? (pagQuartoAlvo.totalPago ?? 0) : pagMultiploValorPago}
       />
 

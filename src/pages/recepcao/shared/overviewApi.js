@@ -225,7 +225,7 @@ function _normalizeServico(h, q) {
   const pessoas    = (h.pessoas     ?? []).map(_normalizePessoa);
 
   const totalPago  = pagamentos.filter(p => !p.cancelado).reduce((s, p) => s + p.valor, 0);
-  const consumoSum = consumos.filter(c => !c.cancelado).reduce((s, c) => s + (c.valorTotal ?? 0), 0);
+  const consumoSum = consumos.filter(c => !c.cancelado && !c.despesaPessoal).reduce((s, c) => s + (c.valorTotal ?? 0), 0);
   const valorTotal = (h.valor_total ?? 0) + consumoSum;
   const titular    = pessoas.find(p => p.titular) ?? pessoas[0];
 
@@ -515,12 +515,9 @@ export const overviewApi = {
 
   async adicionarConsumo(id, consumo) {
     const room       = _find(id);
-    const diarias    = room?.servico?.diarias ?? [];
-    const diariaAtual = room?.servico?.diariaAtual ?? 0;
-    const diaria     = diarias.find(d => d.num === diariaAtual) ?? diarias[diarias.length - 1];
 
-    if (diaria?.id && consumo.produtoId) {
-      await recepcaoApi.adicionarConsumos(diaria.id, [{ fk_item: consumo.produtoId, quantidade: consumo.quantidade ?? 1 }]);
+    if (room?.servico?.tipo === 'pernoite' && consumo.produtoId) {
+      await recepcaoApi.adicionarConsumos(room.servico.id, { itens: [{ item: { id: consumo.produtoId }, quantidade: consumo.quantidade ?? 1, despesa_pessoal: false }] });
       await _reload();
       return _find(id);
     }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { descricaoConsumo } from '../calendar/utils/consumo';
 import { createPortal } from 'react-dom';
 import {
   Plus, Search, BedDouble, BedSingle, Layers, Waves,
@@ -1822,28 +1823,29 @@ export default function RecepcaoPage() {
     setShowConsumoPag(false);
     setConsumoSaving(true);
     try {
-      const diarias     = selectedRoom.servico?.diarias ?? [];
-      const diariaAtual = selectedRoom.servico?.diariaAtual ?? 0;
-      const diaria      = diarias.find((d) => d.num === diariaAtual) ?? diarias[diarias.length - 1];
-      if (!diaria?.id) throw new Error(tr('Diária atual não encontrada.'));
+      const hospedagemId = selectedRoom.servico?.id;
+      if (!hospedagemId) throw new Error(tr('Hospedagem não encontrada.'));
 
       const isDespesa = !!pag?.despesa_pessoal;
       const hasPag    = !isDespesa && pag?.tipo_pagamento?.id && pag?.nome_pagador;
-      const body = consumoCart.map((item) => ({
-        item:            { id: item.itemId },
-        quantidade:      item.qtd,
-        despesa_pessoal: isDespesa,
+      const body = {
         ...(hasPag && {
           pagamento: {
             tipo_pagamento: { id: Number(pag.tipo_pagamento?.id) },
-            valor:          item.preco * item.qtd,
+            valor:          consumoCart.reduce((s, item) => s + item.preco * item.qtd, 0),
             nome_pagador:   pag.nome_pagador,
-            ...(pag.descricao ? { descricao: pag.descricao } : {}),
+            descricao:      descricaoConsumo(selectedRoom.id, pag.nome_pagador, consumoCart),
           },
         }),
-      }));
+        itens: consumoCart.map((item) => ({
+          item:            { id: item.itemId },
+          quantidade:      item.qtd,
+          despesa_pessoal: isDespesa,
+          ...(item.tipo === 'interno' && { quarto: { id: selectedRoom.id } }),
+        })),
+      };
 
-      await recepcaoApi.adicionarConsumos(diaria.id, body);
+      await recepcaoApi.adicionarConsumos(hospedagemId, body);
       notify(tr('{{length}} item(s) adicionado(s) ao consumo.', { length: consumoCart.length }));
       setShowAddConsumoModal(false);
       setConsumoCart([]); setConsumoCartPag(null); setDetailConsumoCat('');
